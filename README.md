@@ -1,1 +1,124 @@
-# Bil372_Project
+# Dijital Oyun Mağazası — BİL372 Veritabanı Sistemleri Projesi
+
+Steam ve Epic Games Store örnek alınarak tasarlanan bir dijital oyun mağazasının PostgreSQL veritabanı ve JavaFX masaüstü uygulaması.
+
+| | |
+| --- | --- |
+| Ders | BİL372 Veritabanı Sistemleri, TOBB ETÜ |
+| Ekip | Melih Türker (231101023), Muhammed Mustafa Tekin (231101009) |
+| VTYS | PostgreSQL 16 |
+| Uygulama | Java 21 + JavaFX, JDBC ile iki katmanlı |
+| Son rapor teslimi | 3 Aralık 2026, 23:59 |
+
+## Durum
+
+| Aşama | Durum |
+| --- | --- |
+| Gereksinim analizi, EER, mantıksal tasarım | Tamamlandı (ara rapor, 20 Ekim 2026) |
+| Tablolar ve kısıtlar (`sql/01_schema.sql`) | Yazıldı, gerçek sunucuda henüz çalıştırılmadı |
+| Roller, view'lar, saklı yordamlar, indeksler | Yapılacak |
+| Sentetik veri üretimi ve yükleme | Yapılacak |
+| Analitik sorgular ve indeks ölçümleri | Yapılacak |
+| JavaFX uygulaması | Yapılacak |
+| Son rapor ve demo | Yapılacak |
+
+Ayrıntılı iş listesi: [docs/06-checklist.md](docs/06-checklist.md)
+
+## Klasör yapısı
+
+Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar henüz oluşturulmadı.
+
+```text
+372proje/
+├── README.md
+├── Proje_Tanımı.docx            Dersin proje rehberi
+├── docs/                        Proje dokümantasyonu
+├── rapor/                       Ara rapor (Word, PDF); son rapor buraya gelecek
+├── sql/
+│   ├── 01_schema.sql            Tablolar, anahtarlar, kısıtlar, ON DELETE kuralları
+│   ├── 02_roles.sql             (planlandı) Roller, GRANT/REVOKE, Row Level Security
+│   ├── 03_views.sql             (planlandı) v_catalog, v_publisher_sales, v_player_profile, v_refund_eligibility
+│   ├── 04_functions.sql         (planlandı) authenticate, create_order, purchase_item, finalize_order, process_refund
+│   ├── 05_indexes.sql           (planlandı) Performans indeksleri
+│   ├── 06_queries.sql           (planlandı) 7 analitik sorgu
+│   └── 07_index_benchmark.sql   (planlandı) İndeksli/indekssiz EXPLAIN ANALYZE karşılaştırması
+├── data-gen/                    (planlandı) Python + Faker ile sentetik veri üretimi
+│   ├── generate.py
+│   ├── load.sql                 COPY komutları
+│   └── requirements.txt
+└── app/                         (planlandı) Maven tabanlı JavaFX uygulaması
+    ├── pom.xml
+    └── src/main/java/...
+```
+
+## Kurulum
+
+### Gerekli yazılımlar
+
+- PostgreSQL 16 (pgAdmin ile birlikte)
+- Java 21 JDK ve Maven 3.9+
+- Python 3.11+ (veri üretimi için)
+
+### Veritabanını kurma
+
+```bash
+createdb -U postgres game_store
+```
+
+```bash
+psql -U postgres -d game_store -f sql/01_schema.sql
+```
+
+Betik `store` şemasını sıfırdan kurar: varsa önce siler. Diğer betikler yazıldıkça şu sırayla çalıştırılacak:
+
+1. `01_schema.sql`
+2. `03_views.sql`
+3. `04_functions.sql`
+4. `02_roles.sql` (view ve fonksiyonlara yetki verdiği için onlardan sonra)
+5. Veri yükleme ve `ANALYZE`
+6. `05_indexes.sql` (veriden sonra; nedeni [TK-11](docs/05-teknik-kararlar.md))
+7. `06_queries.sql`, `07_index_benchmark.sql`
+
+### Veri üretme ve yükleme (planlandı)
+
+```bash
+pip install -r data-gen/requirements.txt
+```
+
+```bash
+python data-gen/generate.py --out data-gen/out
+```
+
+```bash
+psql -U postgres -d game_store -f data-gen/load.sql
+```
+
+### Uygulamayı çalıştırma (planlandı)
+
+```bash
+mvn -f app/pom.xml javafx:run
+```
+
+Bağlantı bilgileri `app/src/main/resources/db.properties` dosyasından okunacak. Bu dosya parola içerdiği için paylaşılmaz; örnek dosya `db.properties.example` olarak tutulacak.
+
+## Dokümanlar
+
+| Doküman | İçerik |
+| --- | --- |
+| [01 Proje özeti](docs/01-proje-ozeti.md) | Problem, miniworld, kullanıcılar, kavramlar sözlüğü |
+| [02 Gereksinimler](docs/02-gereksinimler.md) | İş kuralları, fonksiyonel ve fonksiyonel olmayan gereksinimler, ders şartlarının izlenebilirliği |
+| [03 Kapsam](docs/03-kapsam.md) | Kapsam içi ve dışı, varsayımlar, kısıtlar, teslimler |
+| [04 Mimari](docs/04-mimari.md) | Katmanlar, veritabanı nesneleri, uygulama paketleri, akışlar |
+| [05 Teknik kararlar](docs/05-teknik-kararlar.md) | Alınan kararlar, alternatifler ve gerekçeleri |
+| [06 Checklist](docs/06-checklist.md) | Teslime kadar yapılacak işler, sorumlular ve tarihler |
+| [07 Test planı](docs/07-test-plani.md) | Kısıt, transaction, yetki ve performans testleri |
+| [08 Demo senaryosu](docs/08-demo-senaryosu.md) | Dönem sonu sunumunun akışı |
+| [09 Son rapor planı](docs/09-son-rapor-plani.md) | Son raporun bölümleri ve kaynakları |
+| [10 Riskler ve açık sorular](docs/10-riskler-ve-acik-sorular.md) | Karar bekleyen konular ve riskler |
+
+## Çalışma kuralları
+
+- Her iki üye de projenin bütün aşamalarında görev alır (ders şartı). İşler [checklist](docs/06-checklist.md) üzerinden paylaştırılır.
+- Şemada yapılan her değişiklik aynı gün ilgili dokümana (özellikle [02](docs/02-gereksinimler.md) ve [04](docs/04-mimari.md)) işlenir.
+- Parolalar ve bağlantı bilgileri hiçbir dosyada açık yazılmaz.
+- Üretilen CSV dosyaları (`data-gen/out/`) büyük olduğu için paylaşılmaz; betikten yeniden üretilir.
