@@ -27,6 +27,9 @@ Durum sütununu test edildikçe doldurun: **Geçti**, **Kaldı** (nedeniyle), bo
 | T-12 | Uygun bir iadeyi onayla / 2 saatten fazla oynanmış bir ürünün iadesini onaylamaya çalış | İlkinde bakiye artar, REFUND hareketi yazılır, ürün ve DLC'leri kütüphaneden çıkar; ikincisinde hata, hiçbir şey değişmez; ilkinde o oyunun oturum ve başarım kayıtları da silinmiş olur (BR-14) | |
 | T-25 | Toplam 50 dakika oynanmış oyuna değerlendirme yaz / 61 dakika oynanmış oyuna yaz | İlki trigger hatasıyla reddedilir; ikincisi eklenir (BR-04b) | |
 | T-26 | `is_listed = false` olan bir ürünün uygun iadesini onayla | İade yapılır; ürün `is_listed = false` olarak kalır (BR-13) | |
+| T-27 | Oyuncunun satın aldığı bir DLC'si ve hediye aldığı bir DLC'si olan ana oyunun iadesini onayla | Ana oyun ve iki DLC kütüphaneden çıkar; satın alınan DLC için ek `APPROVED` iade ve `REFUND` hareketi oluşur, hediye DLC için para iadesi olmaz (BR-17) | |
+| T-28 | Arkadaş olmayan bir oyuncuya hediye gönder | `GS005`; hiçbir şey yazılmaz (BR-16) | |
+| T-29 | Hediye alan oyuncu, aldığı ürün için `request_refund` çağırsın | `GS010`; talebi yalnızca ödeyen oluşturabilir (BR-18) | |
 
 ## 3. Yetkiler
 

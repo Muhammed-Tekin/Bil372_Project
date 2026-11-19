@@ -14,7 +14,7 @@ flowchart LR
     end
     subgraph DB["Katman 2 — PostgreSQL 16"]
         T["22 tablo + kısıtlar"]
-        V["4 view"]
+        V["5 view"]
         F["Saklı fonksiyonlar<br/>create_order, purchase_item,<br/>finalize_order, process_refund"]
         R["Roller + RLS"]
     end
@@ -32,7 +32,7 @@ Bütün nesneler `store` şemasındadır. Betikler numara sırasıyla çalışt�
 | --- | --- | --- |
 | `01_schema.sql` | 22 tablo, PK/FK/UNIQUE/CHECK/EXCLUDE, ON DELETE/UPDATE kuralları | — |
 | `02_roles.sql` | Grup rolleri, giriş rolleri, GRANT/REVOKE, RLS politikaları | 01, 03, 04 (view ve fonksiyon yetkileri için) |
-| `03_views.sql` | `v_catalog`, `v_publisher_sales`, `v_player_profile`, `v_refund_eligibility` | 01 |
+| `03_views.sql` | `v_catalog`, `v_publisher_sales`, `v_player_profile`, `v_player_directory`, `v_refund_eligibility` | 01 |
 | `04_functions.sql` | Satın alma, iade, kimlik doğrulama fonksiyonları; değerlendirme trigger'ı | 01, 03 |
 | `05_indexes.sql` | 7 performans indeksi | Veri yüklendikten sonra |
 | `06_queries.sql` | 7 analitik sorgu | Veri |
@@ -112,10 +112,10 @@ sequenceDiagram
     S->>DB: create_order() → order_id
     loop Sepetteki her ürün
         S->>DB: purchase_item(order_id, product_id, recipient_id)
-        Note over DB: bakiyeyi FOR UPDATE ile kilitle<br/>sahiplik ve DLC kontrolü<br/>order_items + library yaz
+        Note over DB: bakiyeyi FOR UPDATE ile kilitle<br/>sahiplik, DLC ve arkadaşlık kontrolü<br/>fiyatı bakiyeden düş<br/>order_items + library yaz
     end
     S->>DB: finalize_order(order_id)
-    Note over DB: total_amount yaz, bakiyeden düş,<br/>PURCHASE hareketi ekle
+    Note over DB: total_amount yaz,<br/>tek PURCHASE hareketi ekle
     alt Hata yok
         S->>DB: COMMIT
         S-->>U: "Satın alma tamamlandı"
@@ -127,9 +127,9 @@ sequenceDiagram
 
 ### İade
 
-1. Oyuncu "Siparişlerim" ekranından talep oluşturur; `refunds` tablosuna `PENDING` kayıt yazılır.
+1. Oyuncu "Siparişlerim" ekranından talep oluşturur; `request_refund` ile `refunds` tablosuna `PENDING` kayıt yazılır.
 2. Admin "İade talepleri" ekranında talepleri `v_refund_eligibility` ile birlikte görür.
-3. Onay tek transaction'dır: `process_refund(refund_id, admin_id)` uygunluğu tekrar kontrol eder, talebi `APPROVED` yapar, cüzdana `REFUND` hareketi yazar, ürünü ve ona ait DLC'leri kütüphaneden siler, siparişin durumunu günceller.
+3. Onay tek transaction'dır: `process_refund(refund_id, approve)` uygunluğu tekrar kontrol eder, talebi `APPROVED` yapar, ödeyenin cüzdanına `REFUND` hareketi yazar, ürünü ve ona ait DLC'leri alıcının kütüphanesinden siler, siparişin durumunu günceller. Admin kimliği parametreyle değil `app.user_id` ile alınır. Ayrıntı: [12 SQL spesifikasyonu](12-sql-spesifikasyonu.md).
 
 ### İndeks karşılaştırması (performans ekranı)
 

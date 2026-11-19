@@ -22,7 +22,7 @@ Rehber bu başlıkları açıkça sayıyor:
 1. **Mimari:** İki katmanlı yapı, JDBC ile erişim ([04 Mimari](04-mimari.md)).
 2. **Yazılım, donanım ve VTYS bilgileri:** İşletim sistemi, işlemci, RAM, disk türü; PostgreSQL sürümü ve önemli ayarlar (`shared_buffers`, `work_mem`); Java, JavaFX, JDBC sürücüsü, Python sürümleri.
 3. **Tabloların oluşturulması:** Betik özeti, kısıtlar ve ON DELETE kuralları tablosu.
-4. **Görüntüler (view):** 4 view'ın tanımı ve hangi ekranda kullanıldığı.
+4. **Görüntüler (view):** 5 view'ın tanımı ve hangi ekranda kullanıldığı.
 5. **Roller ve yetkiler:** GRANT/REVOKE tablosu, RLS politikası.
 6. **Veri yükleme:** Üretim yöntemi, tutarlılık kuralları, tablo başına satır sayısı ve yükleme süresi.
 7. **İndisler (index):** 7 indeksin her biri için gerekçe.

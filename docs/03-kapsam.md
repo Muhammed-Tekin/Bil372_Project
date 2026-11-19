@@ -6,7 +6,7 @@ Proje, bir dijital oyun mağazasının veri katmanını eksiksiz, uygulama katma
 
 ### Veritabanı
 - 22 tablo, bütün anahtarlar, UNIQUE ve CHECK kısıtları, iş kuralına uygun ON DELETE/UPDATE kuralları
-- 4 view: `v_catalog`, `v_publisher_sales`, `v_player_profile`, `v_refund_eligibility`
+- 5 view: `v_catalog`, `v_publisher_sales`, `v_player_profile`, `v_player_directory`, `v_refund_eligibility`
 - Saklı fonksiyonlar: `create_order`, `purchase_item`, `finalize_order`, `process_refund`, `authenticate` ve gerekirse değerlendirme kuralı için trigger
 - Üç rol (`admin_role`, `publisher_role`, `player_role`), GRANT/REVOKE ve yayıncı için Row Level Security
 - 7 performans indeksi ve bunların öncesi/sonrası ölçümleri

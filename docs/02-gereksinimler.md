@@ -26,6 +26,9 @@ Her kuralın hangi katmanda zorlandığı önemlidir. Veritabanında zorlanan ku
 | BR-13 | Mağazadan kaldırılmış (`is_listed = false`) bir ürün de iade kurallarına uyuyorsa iade edilebilir; iade ürünü mağazaya geri eklemez | `process_refund` `is_listed` değerine bakmaz | Planlandı (S-02) |
 | BR-14 | İade onaylanınca ürün ve ona ait DLC'ler kütüphaneden çıkar; o oyunun oturum ve başarım kayıtları da silinir | `play_sessions` ve `player_achievements` üzerinde `library`'ye `ON DELETE CASCADE` | Yazıldı (CASCADE) / Planlandı (fonksiyon) (S-03) |
 | BR-15 | Aynı sepette bir ürün hem kendine hem farklı arkadaşlara alınabilir | `UNIQUE (order_id, product_id, recipient_id)` | Yazıldı (S-06) |
+| BR-16 | Hediye yalnızca kabul edilmiş arkadaşa gönderilebilir | `purchase_item` içinde arkadaşlık kontrolü (`GS005`) | Planlandı (S-09) |
+| BR-17 | Ana oyun iade edilince oyuncunun o oyuna ait ücretli DLC'leri de otomatik iade edilir ve parası geri verilir; ücretsiz veya hediye alınmış DLC'ler yalnızca kütüphaneden çıkar | `process_refund` içinde | Planlandı (S-07) |
+| BR-18 | Hediye edilen ürünün iadesini yalnızca ödeyen ister; para ödeyene döner, ürün alıcının kütüphanesinden çıkar, oynama süresi alıcınınkidir | `request_refund`, `v_refund_eligibility` | Planlandı (S-08) |
 
 ## 2. Fonksiyonel gereksinimler
 
@@ -85,7 +88,7 @@ Proje rehberindeki her şartın projede nerede karşılandığı:
 | Kullanıcı etkileşimli uygulama | JavaFX masaüstü uygulaması | Planlandı |
 | İki veya üç katmanlı mimari, ODBC/JDBC | İki katmanlı, PostgreSQL JDBC sürücüsü | Planlandı |
 | Transaction yönetimi (BEGIN/COMMIT/ROLLBACK) | Satın alma, hediye, iade akışları | Planlandı |
-| View'lar | `sql/03_views.sql` (4 view) | Planlandı |
+| View'lar | `sql/03_views.sql` (5 view) | Planlandı |
 | En az 5 analitik sorgu (3+ tablo JOIN, subquery, GROUP BY/HAVING veya window) | `sql/06_queries.sql` (7 sorgu) | Planlandı |
 | Sorgu maliyeti analizi ve indeks karşılaştırması | `sql/07_index_benchmark.sql`, performans ekranı | Planlandı |
 | Yazılım, donanım ve VTYS bilgileri | Son rapor bölüm 5 | Planlandı |
