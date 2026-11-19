@@ -37,14 +37,15 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 ├── sql/
 │   ├── 01_schema.sql            Tablolar, anahtarlar, kısıtlar, ON DELETE kuralları
 │   ├── 02_roles.sql             (planlandı) Roller, GRANT/REVOKE, Row Level Security
-│   ├── 03_views.sql             (planlandı) v_catalog, v_publisher_sales, v_player_profile, v_refund_eligibility
+│   ├── 03_views.sql             (planlandı) v_catalog, v_publisher_sales, v_player_profile, v_player_directory, v_refund_eligibility
 │   ├── 04_functions.sql         (planlandı) authenticate, create_order, purchase_item, finalize_order, process_refund
 │   ├── 05_indexes.sql           (planlandı) Performans indeksleri
 │   ├── 06_queries.sql           (planlandı) 7 analitik sorgu
 │   └── 07_index_benchmark.sql   (planlandı) İndeksli/indekssiz EXPLAIN ANALYZE karşılaştırması
 ├── data-gen/                    (planlandı) Python + Faker ile sentetik veri üretimi
 │   ├── generate.py
-│   ├── load.sql                 COPY komutları
+│   ├── load.sql                 \copy komutları, sequence ayarı
+│   ├── demo.sql                 Demo hesapları ve güncel tarihli demo verisi
 │   └── requirements.txt
 └── app/                         (planlandı) Maven tabanlı JavaFX uygulaması
     ├── pom.xml
@@ -115,6 +116,10 @@ Bağlantı bilgileri `app/src/main/resources/db.properties` dosyasından okunaca
 | [08 Demo senaryosu](docs/08-demo-senaryosu.md) | Dönem sonu sunumunun akışı |
 | [09 Son rapor planı](docs/09-son-rapor-plani.md) | Son raporun bölümleri ve kaynakları |
 | [10 Riskler ve açık sorular](docs/10-riskler-ve-acik-sorular.md) | Karar bekleyen konular ve riskler |
+| [11 Kodlama rehberi](docs/11-kodlama-rehberi.md) | Yazılacak dosyalar, sıra, sorumlular, ortak kurallar, commit biçimi |
+| [12 SQL spesifikasyonu](docs/12-sql-spesifikasyonu.md) | View'lar, fonksiyon imzaları, hata kodları, roller, RLS, indeksler, sorgular |
+| [13 Veri üretimi](docs/13-veri-uretimi.md) | Sentetik veri kuralları, satır sayıları, yükleme ve demo verisi |
+| [14 Uygulama spesifikasyonu](docs/14-uygulama-spesifikasyonu.md) | JavaFX projesi, sınıflar, ekranlar, hata mesajları |
 
 ## Çalışma kuralları
 

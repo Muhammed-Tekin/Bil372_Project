@@ -1,0 +1,161 @@
+# Uygulama Spesifikasyonu (JavaFX)
+
+`app/` klasöründeki masaüstü uygulamasının yapısını, sınıflarını ve ekranlarını tanımlar. Mimari özet: [04 Mimari](04-mimari.md) bölüm 3. Veritabanı tarafındaki fonksiyonlar ve hata kodları: [12 SQL spesifikasyonu](12-sql-spesifikasyonu.md).
+
+## Proje kurulumu
+
+| | |
+| --- | --- |
+| Derleme | Maven, `app/pom.xml` |
+| groupId / artifactId | `tr.edu.etu.bil372` / `game-store` |
+| Java | 21 (`maven.compiler.release` = 21) |
+| Bağımlılıklar | `org.openjfx:javafx-controls` ve `javafx-fxml` 21.0.x; `org.postgresql:postgresql` 42.7.x |
+| Eklenti | `org.openjfx:javafx-maven-plugin` 0.0.8, `mainClass` = `tr.edu.etu.bil372.store.App` |
+| Çalıştırma | `mvn -f app/pom.xml javafx:run` |
+
+Başka kütüphane eklenmez (ORM, bağlantı havuzu vb. yok; [TK-02](05-teknik-kararlar.md)).
+
+### db.properties
+
+`app/src/main/resources/db.properties` (`.gitignore`'da). Depoda yalnızca değerleri boş `db.properties.example` bulunur.
+
+```properties
+db.url=jdbc:postgresql://localhost:5432/game_store
+auth.user=app_auth
+auth.password=
+player.user=app_player
+player.password=
+publisher.user=app_publisher
+publisher.password=
+admin.user=app_admin
+admin.password=
+```
+
+## Paketler ve sınıflar
+
+Kök paket: `tr.edu.etu.bil372.store`
+
+### db
+
+| Sınıf | Sorumluluk |
+| --- | --- |
+| `Database` | `db.properties`'i okur. `Connection openAuth()` ve `Connection openFor(Role role, int userId)` sağlar. `openFor`, bağlantıyı açar ve hemen `SELECT set_config('app.user_id', ?, false)` çalıştırır ([TK-06](05-teknik-kararlar.md)). |
+| `Role` | `PLAYER`, `PUBLISHER`, `ADMIN` enum'u; `users.user_type` değerleriyle aynı adlar |
+| `Session` | Giriş yapan kullanıcının `userId`, `username`, `role` bilgisi ve tek bir açık `Connection`. Çıkışta bağlantıyı kapatır. |
+| `Tx` | Transaction yardımcısı (aşağıda) |
+| `DbErrors` | `SQLException`'ı kullanıcıya gösterilecek Türkçe mesaja çevirir |
+
+`Tx` kalıbı; çok tablolu her yazma işlemi bununla yapılır:
+
+```java
+public static <T> T inTransaction(Connection c, SqlWork<T> work) throws SQLException {
+    boolean old = c.getAutoCommit();
+    c.setAutoCommit(false);          // BEGIN
+    try {
+        T result = work.run(c);
+        c.commit();                  // COMMIT
+        return result;
+    } catch (SQLException | RuntimeException e) {
+        c.rollback();                // ROLLBACK
+        throw e;
+    } finally {
+        c.setAutoCommit(old);
+    }
+}
+```
+
+`DbErrors` eşlemesi:
+
+| SQLSTATE | Mesaj |
+| --- | --- |
+| `GS001` | Bakiyeniz yetersiz. |
+| `GS002` | Bu ürün zaten kütüphanenizde (veya alıcının kütüphanesinde). |
+| `GS003` | Bu DLC için önce ana oyuna sahip olmalısınız. |
+| `GS004` | Bu ürün artık satışta değil. |
+| `GS005` | Hediye yalnızca arkadaşlarınıza gönderilebilir. |
+| `GS006` | Sepetiniz boş. |
+| `GS007` | Bu satın alma iade koşullarını sağlamıyor (2 saat / 14 gün). |
+| `GS008` | Bu talep zaten sonuçlandırılmış. |
+| `GS009` | Değerlendirme yazmak için oyunu en az 1 saat oynamış olmalısınız. |
+| `GS010` | Bu işlem için yetkiniz yok. |
+| `GS011` | Kullanıcı adı veya parola hatalı. |
+| `23xxx` (kısıt ihlali) | Kaydedilemedi: girilen bilgiler kurallara uymuyor. (Ayrıntı log'a yazılır.) |
+| `42501` (yetki) | Bu işlem için yetkiniz yok. |
+| Diğer | Beklenmeyen bir veritabanı hatası oluştu. (Ayrıntı log'a yazılır.) |
+
+### model
+
+Salt veri sınıfları, Java `record` olarak: `CatalogItem`, `CartLine`, `LibraryItem`, `OrderSummary`, `WalletTx`, `RefundRow`, `Achievement`, `Friend`, `Review`, `PlayerProfile`, `PublisherProduct`, `SalesRow`, `QueryResult` (sütun adları + satırlar), `PlanComparison`.
+
+### repository
+
+Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` nesneleri döndürür. Kendi başına commit yapmaz; `Connection` dışarıdan verilir.
+
+`CatalogRepository`, `LibraryRepository`, `OrderRepository`, `WalletRepository`, `RefundRepository`, `SocialRepository` (arkadaşlık, istek listesi, değerlendirme), `PublisherRepository`, `AdminRepository`.
+
+### service
+
+| Sınıf | Temel metotlar | Transaction |
+| --- | --- | --- |
+| `AuthService` | `Session login(String username, String password)`; `logout()` | — |
+| `PurchaseService` | `BigDecimal checkout(List<CartLine> cart)` | `create_order` → her satır için `purchase_item` → `finalize_order`; tek transaction (FR-04) |
+| `WalletService` | `deposit(BigDecimal)`, `history()` | `deposit` tek çağrı |
+| `PlayService` | `start(gameId)` (zamanı bellekte tutar), `stop()` → `record_session` | — |
+| `RefundService` | `request(itemId, reason)`; `decide(refundId, approve)` (admin) | `process_refund` transaction içinde (FR-18) |
+| `SocialService` | arkadaş arama/istek/kabul, istek listesi, değerlendirme | Tek tablolu işlemler |
+| `PublisherService` | ürün ekleme (products + games/dlcs + game_genres + game_languages), fiyat, indirim, başarım | Ürün ekleme tek transaction |
+| `ReportService` | `QueryResult run(int queryNo)`; `PlanComparison compare(int queryNo, String indexName)` | `compare` aşağıda |
+
+`ReportService.compare` adımları ([04 Mimari](04-mimari.md) bölüm 4):
+
+1. Sorguyu `qN.sql` dosyasından oku; `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)` ile bir kez ısınma, sonra ölç.
+2. `setAutoCommit(false)`; `DROP INDEX store.<indeks>`; tekrar ölç; `rollback()`.
+3. İki planı ve `Execution Time` değerlerini döndür.
+
+İndeks adları kullanıcı girdisi değildir; ekrandaki açılır listeden, [12](12-sql-spesifikasyonu.md)'deki sabit listeden seçilir. `DROP INDEX` SQL'i bu listeyle doğrulanmadan çalıştırılmaz.
+
+### ui
+
+Her ekran bir FXML dosyası ve bir controller. Uzun işlemler (raporlar, karşılaştırma, satın alma) `javafx.concurrent.Task` ile arka planda çalışır; bu sırada düğmeler devre dışı kalır. Hata `DbErrors` mesajıyla bir `Alert` içinde gösterilir.
+
+## Ekranlar
+
+Öncelik sütunu [checklist](06-checklist.md) sırasına göredir: 1 = demo için zorunlu.
+
+| Ekran | FXML | Veri kaynağı / çağrı | FR | Öncelik |
+| --- | --- | --- | --- | --- |
+| Giriş | `login.fxml` | `authenticate` | FR-01 | 1 |
+| Oyuncu ana menü | `player/main.fxml` | — | FR-01 | 1 |
+| Mağaza | `player/store.fxml` | `v_catalog`; filtreler: başlık (`ILIKE`), tür, fiyat aralığı, yayıncı, yalnızca indirimdekiler; sayfa başına 50 satır | FR-02 | 1 |
+| Ürün detayı | `player/product.fxml` | `v_catalog`, achievements, reviews; DLC listesi | FR-03 | 1 |
+| Sepet | `player/cart.fxml` | Sepet bellekte tutulur; her satırda alıcı seçimi (kendim / arkadaş) | FR-04 | 1 |
+| Cüzdan | `player/wallet.fxml` | `deposit`, wallet_transactions | FR-05 | 1 |
+| Kütüphane | `player/library.fxml` | library + oynama süresi; Başlat/Bitir | FR-06 | 1 |
+| Siparişlerim | `player/orders.fxml` | orders, `v_refund_eligibility`; "İade iste" yalnızca `is_eligible` satırlarda aktif | FR-08 | 1 |
+| Başarımlarım | `player/achievements.fxml` | player_achievements + nadirlik yüzdesi | FR-07 | 3 |
+| Arkadaşlar | `player/friends.fxml` | `v_player_directory`, friendships, `friend_library` | FR-09 | 3 |
+| İstek listesi | `player/wishlist.fxml` | wishlist + `v_catalog.discount_pct` | FR-10 | 3 |
+| Profil | `player/profile.fxml` | `v_player_profile`, reviews | FR-11, FR-12 | 3 |
+| Yayıncı ana menü | `publisher/main.fxml` | — | FR-01 | 2 |
+| Ürünlerim | `publisher/products.fxml` | products (RLS) | FR-13 | 2 |
+| Fiyat ve indirim | `publisher/pricing.fxml` | products, discounts | FR-14 | 2 |
+| Başarımlar | `publisher/achievements.fxml` | achievements | FR-15 | 3 |
+| Satış raporları | `publisher/sales.fxml` | `v_publisher_sales` | FR-16 | 2 |
+| Admin ana menü | `admin/main.fxml` | — | FR-01 | 1 |
+| Kullanıcı yönetimi | `admin/users.fxml` | users, publishers | FR-17 | 3 |
+| İade talepleri | `admin/refunds.fxml` | refunds + `v_refund_eligibility`; Onayla/Reddet | FR-18 | 1 |
+| Analitik raporlar | `admin/reports.fxml` | 7 sorgudan biri seçilir; sonuç dinamik `TableView` | FR-19 | 1 |
+| Performans | `admin/performance.fxml` | Sorgu + indeks seçimi; iki plan yan yana, süreler | FR-20 | 1 |
+
+## Kurallar
+
+- SQL metni yalnızca `repository` ve `ReportService`'te bulunur; controller'lar SQL bilmez.
+- Kullanıcı girdisi SQL metnine eklenmez; her zaman `PreparedStatement` parametresi (T-24).
+- Para değerleri `BigDecimal`; ekranda `"#,##0.00 TL"` biçiminde.
+- Zamanlar `LocalDateTime`; JDBC'de `getObject(i, LocalDateTime.class)`.
+- Uygulama kapanırken `Session` bağlantısını kapatır.
+- Log: `java.util.logging`, `app.log` dosyasına; parolalar log'a yazılmaz.
+
+## Kabul
+
+Ekran testleri: [07 Test planı](07-test-plani.md) T-21–T-24. Demo akışındaki her adım ([08](08-demo-senaryosu.md)) arayüzden yapılabiliyorsa uygulama teslime hazırdır.
