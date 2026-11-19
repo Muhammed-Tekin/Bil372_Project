@@ -1,0 +1,72 @@
+# Test Planı
+
+Testler elle, `psql` veya pgAdmin üzerinden çalıştırılır; uygulama testleri arayüzden yapılır. Her testin beklenen sonucu yazılıdır. Sonuçlar son raporda kanıt olarak kullanılabilir; özellikle hata veren testlerin ekran görüntüsünü alın.
+
+Durum sütununu test edildikçe doldurun: **Geçti**, **Kaldı** (nedeniyle), boş = henüz denenmedi.
+
+## 1. Kısıtlar
+
+| No | Test | Beklenen | Durum |
+| --- | --- | --- | --- |
+| T-01 | Bir oyuncunun bakiyesini `UPDATE` ile negatife çek (admin olarak) | `CHECK (wallet_balance >= 0)` ihlali, satır değişmez | |
+| T-02 | Aynı (player_id, product_id) çiftini `library`'ye ikinci kez ekle | Birincil anahtar ihlali | |
+| T-03 | Aynı ürün için zaman aralığı çakışan ikinci indirim ekle | `EXCLUDE` ihlali | |
+| T-04 | Oyuncunun kütüphanesinde olmayan bir oyun için `play_sessions` satırı ekle | Bileşik FK ihlali | |
+| T-05 | Siparişi olan bir oyuncuyu sil / siparişi olmayan bir oyuncuyu sil | İlki RESTRICT hatası; ikincisinde kütüphane, istek listesi, oturumlar CASCADE ile silinir, değerlendirmelerde player_id NULL olur | |
+| T-06 | İade kararı vermiş bir admini sil | `refunds.decided_by` NULL olur, iade kaydı kalır | |
+
+## 2. Fonksiyonlar ve transaction'lar
+
+| No | Test | Beklenen | Durum |
+| --- | --- | --- | --- |
+| T-07 | Yeterli bakiyeyle iki ürünlü sepet satın al | 1 sipariş, 2 kalem, 2 kütüphane satırı, 1 PURCHASE hareketi; bakiye toplam kadar azalır | |
+| T-08 | Yetersiz bakiyeyle satın al | Hata; sipariş, kalem, kütüphane ve hareket tablolarında yeni satır yok | |
+| T-09 | Üç ürünlü sepet; üçüncüsüne zaten sahip | Bütün transaction geri alınır; ilk iki ürün de kütüphanede yok | |
+| T-10 | Ana oyuna sahip olmadan DLC satın al / hediye et | Hata; hiçbir şey yazılmaz | |
+| T-11 | İki `psql` oturumunda aynı oyuncu için eşzamanlı satın alma (birincisi COMMIT etmeden ikincisini başlat; bakiye yalnızca birine yeter) | İkinci oturum bekler; birincisi commit edince ikincisi bakiye yetersiz hatasıyla geri alınır | |
+| T-12 | Uygun bir iadeyi onayla / 2 saatten fazla oynanmış bir ürünün iadesini onaylamaya çalış | İlkinde bakiye artar, REFUND hareketi yazılır, ürün ve DLC'leri kütüphaneden çıkar; ikincisinde hata, hiçbir şey değişmez; ilkinde o oyunun oturum ve başarım kayıtları da silinmiş olur (BR-14) | |
+| T-25 | Toplam 50 dakika oynanmış oyuna değerlendirme yaz / 61 dakika oynanmış oyuna yaz | İlki trigger hatasıyla reddedilir; ikincisi eklenir (BR-04b) | |
+| T-26 | `is_listed = false` olan bir ürünün uygun iadesini onayla | İade yapılır; ürün `is_listed = false` olarak kalır (BR-13) | |
+
+## 3. Yetkiler
+
+| No | Test | Beklenen | Durum |
+| --- | --- | --- | --- |
+| T-13 | `app_player` ile bağlanıp `UPDATE players SET wallet_balance = …` ve `INSERT INTO orders …` çalıştır | İkisi de `permission denied` | |
+| T-14 | `app_publisher` ile, `app.user_id` = yayıncı A iken ürünleri listele | Yalnızca A'nın ürünleri görünür (RLS) | |
+
+## 4. Veri
+
+| No | Test | Beklenen | Durum |
+| --- | --- | --- | --- |
+| T-15 | Her oyuncu için `wallet_balance` ile cüzdan hareketlerinin toplamını karşılaştır | Fark eden oyuncu sayısı 0 | |
+| T-16 | Tablo satır sayıları | play_sessions, player_achievements, wallet_transactions ≥ 250.000; diğerleri hedeflere yakın | |
+| T-17 | Zaman tutarlılığı: edinme tarihinden önce başlayan oturum, oturumu olmayan oyunda açılmış başarım | İkisi de 0 satır | |
+
+Örnek sorgu (T-15):
+
+```sql
+SELECT count(*)
+FROM store.players p
+LEFT JOIN (SELECT player_id, sum(amount) AS s
+           FROM store.wallet_transactions GROUP BY player_id) w
+       ON w.player_id = p.user_id
+WHERE p.wallet_balance <> coalesce(w.s, 0);
+```
+
+## 5. Performans
+
+| No | Test | Beklenen | Durum |
+| --- | --- | --- | --- |
+| T-18 | Yükleme sonrası `ANALYZE` ve her indeks için EXPLAIN ANALYZE öncesi/sonrası | Planda Seq Scan yerine Index Scan / Bitmap Index Scan; süre azalır | |
+| T-19 | 7 analitik sorgunun her biri | Hatasız çalışır, anlamlı sonuç döndürür, süresi kaydedilir | |
+| T-20 | Her sorgu ders şartına uygun | Şart kontrol tablosu ([09](09-son-rapor-plani.md)) dolu | |
+
+## 6. Uygulama
+
+| No | Test | Beklenen | Durum |
+| --- | --- | --- | --- |
+| T-21 | Üç demo hesabıyla giriş; yanlış parola | Her rol kendi menüsünü görür; yanlış parolada anlaşılır mesaj | |
+| T-22 | Arayüzden T-08 ve T-09 senaryoları | Türkçe hata mesajı; veritabanında iz kalmaz | |
+| T-23 | Performans ekranında bir sorguyu karşılaştır | İki plan ve iki süre görünür; indeks ekrandan sonra hâlâ var | |
+| T-24 | Mağaza aramasına `' OR 1=1 --` yaz | Normal arama gibi davranır (PreparedStatement), hata veya fazladan sonuç yok | |

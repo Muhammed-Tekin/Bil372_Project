@@ -1,0 +1,28 @@
+# Riskler ve Açık Sorular
+
+Açık sorular kodlamaya başlamadan önce karara bağlanmalı; her kararı ilgili dokümana işleyin ve burada "Karar" sütununu doldurun.
+
+## Açık sorular
+
+| No | Soru | Neden önemli | Öneri | Karar |
+| --- | --- | --- | --- | --- |
+| S-01 | Değerlendirme yazmak için en az kaç saat oynamış olmak gerekir? Ara rapordaki iş kuralı 4 "belirli bir saat" diyor, sayı vermiyor. | Trigger ve test (BR-04b) bu sayıya bağlı | 1 saat; iade sınırı olan 2 saatten küçük olsun ki oyuncu iade süresi içinde de görüş bildirebilsin | **Kapandı (19 Kasım):** En az 1 saat toplam oynama. BR-04b, T-25 |
+| S-02 | Ara rapordaki FR-4 "ürün kütüphaneden kaldırılmalıdır (Mağazadan kaldırılmışsa geri eklenmelidir)" diyor. Neyin neye geri ekleneceği belirsiz. | İade fonksiyonunun ne yapacağı değişir | Ürün mağazadan kaldırılmışsa (`is_listed = false`) iade yine yapılır, ürün mağazaya geri eklenmez. Cümle son raporda netleştirilmeli | **Kapandı (19 Kasım):** Öneri kabul. BR-13, T-26; son raporda FR-4 cümlesi düzeltilecek |
+| S-03 | İade onaylanınca o oyunun oturum ve başarım kayıtları silinsin mi? | `library` silindiğinde CASCADE ile siliniyorlar | Silinsin ([05](05-teknik-kararlar.md) TK-13) | **Kapandı (19 Kasım):** Silinsin. BR-14, TK-13, T-12 |
+| S-04 | Analitik sorguların her birinde alt sorgu zorunlu mu? | Rehberdeki cümle iki türlü okunabilir; ara rapordaki 2 sorguda (2 ve 5 numaralı) alt sorgu yok | Her sorguya anlamlı bir alt sorgu veya CTE ekleyin; gerekirse dersin asistanına sorun | **Kapandı (19 Kasım):** Her sorguda alt sorgu veya CTE olacak. [09](09-son-rapor-plani.md) |
+| S-05 | Demo tarihi ve süresi | Senaryonun uzunluğu buna göre ayarlanacak | Duyurulduğunda [08](08-demo-senaryosu.md) güncellenecek | Açık: tarih duyurulmadı |
+| S-06 | Bir sepette aynı ürün hem kendine hem bir arkadaşa alınabilir mi? | `UNIQUE (order_id, product_id, recipient_id)` buna izin veriyor | İzin verilsin; şema zaten destekliyor | **Kapandı (19 Kasım):** İzin verilir. BR-15 |
+
+## Riskler
+
+| No | Risk | Olasılık | Etki | Önlem |
+| --- | --- | --- | --- | --- |
+| R-01 | Teslime 14 gün kaldı; uygulamanın bütün ekranları yetişmeyebilir | Yüksek | Orta | Checklist'teki öncelik sırası: önce transaction'lar, raporlar ve performans ekranı. Sosyal ekranlar en sona |
+| R-02 | `01_schema.sql` henüz gerçek bir sunucuda çalıştırılmadı (yalnızca sözdizimi kontrol edildi) | Orta | Yüksek | İlk gün çalıştırın (checklist 0) |
+| R-03 | Sentetik veride tablolar arası tutarlılık (tarih sırası, bakiye toplamı) bozulabilir; `COPY` FK hatasıyla yarıda kalabilir | Orta | Yüksek | Üretim sırası ve kurallar [04](04-mimari.md) bölüm 5'te; önce küçük ölçekte (ör. 500 oyuncu) deneyin, T-15–T-17 testlerini çalıştırın |
+| R-04 | Rapordaki tasarım ile kod birbirinden uzaklaşır (fonksiyon adları, yeni tablolar) | Yüksek | Orta | Her şema değişikliğinde [02](02-gereksinimler.md) ve [05](05-teknik-kararlar.md) aynı gün güncellenir; rapor yazılırken checklist 5'teki tutarlılık maddesi |
+| R-05 | Küçük tablolarda indeks etkisi görünmeyebilir; planlayıcı Seq Scan'i seçebilir | Orta | Orta | Ölçümleri büyük tablolarda (play_sessions, player_achievements) yapın; `ANALYZE` unutulmasın. İndeksin işe yaramadığı durum da raporda anlatılabilir |
+| R-06 | Performans ekranındaki `DROP INDEX` tabloyu kilitler | Düşük | Orta | Yalnızca admin kullanır, transaction içinde yapılıp ROLLBACK ile geri alınır; demo dışında kullanılmaz |
+| R-07 | JavaFX ve Maven kurulumu iki bilgisayarda farklı davranabilir | Orta | Orta | `javafx-maven-plugin` kullanın; ilk gün iki bilgisayarda boş bir pencere açarak deneyin |
+| R-08 | Demo bilgisayarında kurulum veya veri yükleme uzun sürer | Orta | Yüksek | Demodan önce `pg_dump` yedeği; geri yükleme süresini ölçün |
+| R-09 | Eşit katkının gösterilememesi | Düşük | Orta | Checklist'teki sorumlular; ortak depo kullanılıyorsa commit geçmişi |
