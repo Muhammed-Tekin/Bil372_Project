@@ -1,0 +1,15 @@
+# IDE
+.idea/
+*.iml
+
+# Office geçici dosyaları
+~$*
+
+# Üretilen veri ve derleme çıktıları
+data-gen/out/
+app/target/
+__pycache__/
+.venv/
+
+# Parola içeren yerel ayarlar
+app/src/main/resources/db.properties
