@@ -30,6 +30,8 @@ Fonksiyonlar iş kuralı ihlalinde `RAISE EXCEPTION … USING ERRCODE = '<kod>'`
 | `GS009` | REVIEW_NOT_ALLOWED | Oyuna sahip değil ya da toplam oynama 60 dakikadan az |
 | `GS010` | NOT_AUTHORIZED | `app.user_id` yok ya da işlem başka bir kullanıcıya ait |
 | `GS011` | INVALID_CREDENTIALS | Kullanıcı adı veya parola hatalı ya da hesap pasif |
+| `GS012` | INVALID_AMOUNT | Yükleme tutarı 0 veya negatif ya da 5.000'den büyük (`deposit`) |
+| `GS013` | REFUND_ALREADY_REQUESTED | Kalem için zaten bekleyen (`PENDING`) bir iade talebi var (`request_refund`) |
 
 ### Oturumdaki kullanıcı
 
@@ -165,7 +167,7 @@ finalize_order(p_order_id integer) RETURNS numeric   -- toplam tutar
 request_refund(p_item_id integer, p_reason text) RETURNS integer   -- refund_id
 ```
 
-Kalemin siparişi `app_user_id()`'ye ait değilse `GS010` (iadeyi yalnızca ödeyen ister, [S-08](10-riskler-ve-acik-sorular.md)). `v_refund_eligibility.is_eligible` false ise `GS007`. `PENDING` talep ekler, `amount = unit_price`.
+Kalemin siparişi `app_user_id()`'ye ait değilse `GS010` (iadeyi yalnızca ödeyen ister, [S-08](10-riskler-ve-acik-sorular.md)). Kalem için zaten `PENDING` talep varsa `GS013`. `v_refund_eligibility.is_eligible` false ise `GS007`. `PENDING` talep ekler, `amount = unit_price`.
 
 ### process_refund
 
@@ -175,16 +177,18 @@ process_refund(p_refund_id integer, p_approve boolean) RETURNS void
 
 Yalnızca admin çağırır (yetkiyle sınırlanır).
 
-1. Talebi `FOR UPDATE` ile kilitle; `PENDING` değilse `GS008`.
+1. Talebi `FOR UPDATE` ile kilitle; talep yoksa `P0002` (no_data_found), `PENDING` değilse `GS008`.
 2. Red: `status = 'REJECTED'`, `decided_at = now()`, `decided_by = app_user_id()`; bitti.
 3. Onay: uygunluğu tekrar kontrol et, değilse `GS007`. Ürün mağazadan kaldırılmış olabilir; bu kontrol edilmez (BR-13).
 4. Ödeyenin bakiyesine `amount` ekle; `REFUND` hareketi yaz (`order_id` = kalemin siparişi).
 5. Alıcının kütüphanesinden ürünü sil. CASCADE ile o oyunun oturumları ve başarımları da silinir (BR-14).
 6. Ürün oyunsa, alıcının kütüphanesindeki bu oyuna ait DLC'leri de sil (BR-17, [S-07](10-riskler-ve-acik-sorular.md)):
-   - DLC satın alınmışsa (`source = 'PURCHASE'` ve kalemi iade edilmemişse): o kalem için `APPROVED` bir `refunds` satırı ekle (`reason` = 'Ana oyun iadesi', `decided_by` = `app_user_id()`), tutarını kalemin ödeyenine `REFUND` hareketiyle geri ver ve o siparişin durumunu da güncelle. 2 saat / 14 gün kuralı bu otomatik iadelerde aranmaz.
+   - DLC satın alınmışsa (`source = 'PURCHASE'` ve kalemi iade edilmemişse): o kalem için `APPROVED` bir `refunds` satırı ekle (o kalem için daha önce açılmış bir talep varsa o kayıt `APPROVED` yapılır) (`reason` = 'Ana oyun iadesi', `decided_by` = `app_user_id()`), tutarını kalemin ödeyenine `REFUND` hareketiyle geri ver ve o siparişin durumunu da güncelle. 2 saat / 14 gün kuralı bu otomatik iadelerde aranmaz.
    - DLC hediye (`GIFT`) veya ücretsiz (`FREE`) alınmışsa: yalnızca kütüphaneden sil.
    - Hediye alınmış bir DLC'nin parası, onu hediye eden oyuncuya iade edilmez; bu bilinçli bir basitleştirmedir ve raporda belirtilmelidir.
 7. Talebi `APPROVED` yap. Siparişin bütün kalemleri iade edildiyse sipariş `REFUNDED`, bir kısmıysa `PARTIALLY_REFUNDED` olur.
+
+Uygulama notları: Tutarı 0 olan kalemlerde `REFUND` hareketi yazılmaz (`wallet_transactions.amount <> 0` kısıtı). Bakiyeye ekleme ve hareket yazma `refund_to_wallet`, sipariş durumu `refresh_order_status` yardımcı fonksiyonlarıyla yapılır; bu ikisine rollere EXECUTE yetkisi verilmez.
 
 ### deposit
 
@@ -192,7 +196,7 @@ Yalnızca admin çağırır (yetkiyle sınırlanır).
 deposit(p_amount numeric) RETURNS numeric   -- yeni bakiye
 ```
 
-`p_amount` 0'dan büyük ve en fazla 5.000 olmalı. Bakiyeyi artırır, `DEPOSIT` hareketi yazar.
+`p_amount` 0'dan büyük ve en fazla 5.000 olmalı, değilse `GS012`. Tutar 2 haneye yuvarlanır. Bakiyeyi artırır, `DEPOSIT` hareketi yazar. Çağıran oyuncu değilse `GS010`.
 
 ### start_session / end_session
 
@@ -215,7 +219,18 @@ Oyuncu `app_user_id()`; kütüphane kontrolü bileşik FK ile yapılır (BR-04a)
 trg_reviews_rules  BEFORE INSERT OR UPDATE OF player_id, game_id ON reviews
 ```
 
-`player_id` NULL değilse: oyuncu oyuna sahip değilse veya `play_sessions` toplamı 60 dakikadan azsa `GS009` (BR-04b). Veri yüklenirken devre dışı bırakılır ([13](13-veri-uretimi.md)).
+Trigger fonksiyonu: `reviews_rules()`. `player_id` NULL değilse: oyuncu oyuna sahip değilse veya `play_sessions` toplamı 60 dakikadan azsa `GS009` (BR-04b). Veri yüklenirken devre dışı bırakılır ([13](13-veri-uretimi.md)).
+
+Ek güvenlik kontrolü: `app.user_id` ayarlıysa (uygulama bağlantısı) ve `player_id` bu değerden farklıysa `GS010`; admin hariç. `reviews` tablosu RLS listesinde olmadığı için bu kontrol, bir oyuncunun başkası adına değerlendirme yazmasını engeller.
+
+### friend_library
+
+```sql
+friend_library(p_friend_id integer)
+  RETURNS TABLE (product_id integer, title text, product_type text, acquired_at timestamp, play_minutes bigint)
+```
+
+`app_user_id()` ile `p_friend_id` arasında `ACCEPTED` arkadaşlık yoksa `GS005`. Arkadaşın kütüphanesini önce oyunlar, sonra DLC'ler olmak üzere başlığa göre sıralı döndürür; `play_minutes` arkadaşın o oyundaki toplam oynama süresidir (DLC için 0).
 
 ## 02_roles.sql
 
