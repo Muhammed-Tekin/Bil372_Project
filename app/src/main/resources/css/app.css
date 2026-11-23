@@ -1,0 +1,70 @@
+/* Dijital Oyun Mağazası — ortak stil */
+
+.root {
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #f4f5f7;
+}
+
+/* Giriş ekranı */
+.login-root {
+    -fx-background-color: #1f2933;
+}
+.login-card {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+}
+.title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+.subtitle {
+    -fx-text-fill: #616e7c;
+    -fx-padding: 0 0 8 0;
+}
+.error {
+    -fx-text-fill: #c0392b;
+}
+
+/* Düğmeler */
+.button.primary {
+    -fx-background-color: #2f6fde;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+/* Ana menü */
+.top-bar {
+    -fx-background-color: #1f2933;
+    -fx-padding: 10 16;
+    -fx-alignment: center-left;
+}
+.top-bar .label {
+    -fx-text-fill: white;
+}
+.app-name {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+.side-menu {
+    -fx-background-color: white;
+    -fx-padding: 12;
+    -fx-pref-width: 190;
+    -fx-border-color: transparent #e4e7eb transparent transparent;
+}
+.side-menu .button {
+    -fx-background-color: transparent;
+    -fx-alignment: center-left;
+    -fx-padding: 8 12;
+}
+.side-menu .button:hover {
+    -fx-background-color: #eef2f7;
+}
+.side-menu .button.selected {
+    -fx-background-color: #e1ebfc;
+    -fx-font-weight: bold;
+}
+.placeholder {
+    -fx-text-fill: #9aa5b1;
+    -fx-font-size: 15px;
+}

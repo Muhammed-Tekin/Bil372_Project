@@ -13,3 +13,6 @@ __pycache__/
 
 # Parola içeren yerel ayarlar
 app/src/main/resources/db.properties
+# Uygulama log dosyası
+app.log
+app.log.lck

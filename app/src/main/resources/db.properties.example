@@ -1,0 +1,18 @@
+# Veritabanı bağlantı ayarları.
+# Bu dosyayı aynı klasöre db.properties adıyla kopyalayın ve parolaları doldurun.
+# db.properties .gitignore'dadır; parolalar depoya girmez.
+# Giriş rollerinin parolaları psql'de verilir, ör.:  ALTER ROLE app_player PASSWORD '...';
+
+db.url=jdbc:postgresql://localhost:5432/game_store
+
+auth.user=app_auth
+auth.password=
+
+player.user=app_player
+player.password=
+
+publisher.user=app_publisher
+publisher.password=
+
+admin.user=app_admin
+admin.password=
