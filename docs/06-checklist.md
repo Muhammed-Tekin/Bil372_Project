@@ -19,21 +19,21 @@ Sorumlular öneridir: ders, her üyenin bütün aşamalarda görev almasını is
 
 - [ ] PostgreSQL 16, pgAdmin, Java 21, Maven, Python iki bilgisayara da kuruldu (M, T)
 - [x] Ortak paylaşım: GitHub özel deposu (Muhammed-Tekin/Bil372_Project) kuruldu ve ilk commit'ler gönderildi (M) — 19 Kasım
-- [ ] `sql/01_schema.sql`'e `CREATE EXTENSION IF NOT EXISTS pgcrypto;` eklendi ve betik gerçek sunucuda hatasız çalıştı (T) — eklendi 23 Kasım; kendi sunucumuzda çalıştırılınca işaretlenecek
+- [x] `sql/01_schema.sql`'e `CREATE EXTENSION IF NOT EXISTS pgcrypto;` eklendi ve betik PostgreSQL 16'da hatasız çalıştı (T) — 23 Kasım
 - [x] Açık sorular S-07, S-08, S-09 karara bağlandı; BR-16–BR-18 ve T-27–T-29 eklendi ([10](10-riskler-ve-acik-sorular.md)) (M, T) — 19 Kasım
 - [x] Açık sorular S-01, S-02, S-03, S-04, S-06 karara bağlandı ([10](10-riskler-ve-acik-sorular.md)) (M, T) — 19 Kasım
 - [x] Kararlar [02](02-gereksinimler.md) (BR-04b, BR-13–BR-15), [05](05-teknik-kararlar.md) (TK-13) ve [07](07-test-plani.md) (T-25, T-26) dokümanlarına işlendi; şemada değişiklik gerekmedi — 19 Kasım
 
 ## 1. Veritabanı nesneleri — 23 Kasım
 
-- [ ] `03_views.sql`: app_user_id() ve v_catalog, v_publisher_sales, v_player_profile, v_player_directory, v_refund_eligibility (T) — 23 Kasım'da yazıldı; kendi sunucumuzda çalıştırılıp diğer üye okuyunca işaretlenecek
+- [x] `03_views.sql`: app_user_id() ve v_catalog, v_publisher_sales, v_player_profile, v_player_directory, v_refund_eligibility (T) — 23 Kasım; örnek veriyle test edildi
 Ayrıntılar: [12 SQL spesifikasyonu](12-sql-spesifikasyonu.md)
 
 - [ ] `04_functions.sql`: authenticate (M) — `app_user_id` artık `03_views.sql`'de (T, 23 Kasım; [TK-14](05-teknik-kararlar.md)); burada tekrar tanımlanmaz
 - [ ] `04_functions.sql`: create_order, purchase_item, finalize_order (M)
-- [ ] `04_functions.sql`: request_refund, process_refund (T)
-- [ ] `04_functions.sql`: deposit, record_session, friend_library (T)
-- [ ] `04_functions.sql`: değerlendirme kuralı trigger'ı — en az 1 saat oynama (BR-04b) (T)
+- [x] `04_functions.sql`: request_refund, process_refund (T) — 23 Kasım; T-12, T-26, T-27, T-29 geçti
+- [x] `04_functions.sql`: deposit, record_session, friend_library (T) — 23 Kasım
+- [x] `04_functions.sql`: değerlendirme kuralı trigger'ı — en az 1 saat oynama (BR-04b) (T) — 23 Kasım; T-25 geçti
 - [ ] `02_roles.sql`: grup rolleri, giriş rolleri, GRANT/REVOKE (M)
 - [ ] `02_roles.sql`: yayıncı için Row Level Security (M)
 - [ ] Kısıt, transaction ve yetki testleri T-01–T-14, T-25–T-29 geçti ([07](07-test-plani.md)) (M, T)
