@@ -22,7 +22,7 @@ Steam ve Epic Games Store örnek alınarak tasarlanan bir dijital oyun mağazas�
 | İndeksler | Yapılacak |
 | Sentetik veri üretimi ve yükleme | Yapılacak |
 | Analitik sorgular ve indeks ölçümleri | Yapılacak |
-| JavaFX uygulaması | Yapılacak |
+| JavaFX uygulaması | İskelet hazır: giriş, role göre menü, `db` katmanı; ekranlar yapılacak |
 | Son rapor ve demo | Yapılacak |
 
 Ayrıntılı iş listesi: [docs/06-checklist.md](docs/06-checklist.md)
@@ -51,9 +51,12 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 │   ├── load.sql                 \copy komutları, sequence ayarı
 │   ├── demo.sql                 Demo hesapları ve güncel tarihli demo verisi
 │   └── requirements.txt
-└── app/                         (planlandı) Maven tabanlı JavaFX uygulaması
+└── app/                         Maven tabanlı JavaFX uygulaması
     ├── pom.xml
-    └── src/main/java/...
+    ├── mvnw, mvnw.cmd           Maven Wrapper (Maven kurmadan derler)
+    └── src/main/
+        ├── java/tr/edu/etu/bil372/store/   App, db, repository, service, ui
+        └── resources/                      fxml/, css/, db.properties.example
 ```
 
 ## Kurulum
@@ -61,7 +64,7 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 ### Gerekli yazılımlar
 
 - PostgreSQL 16 (pgAdmin ile birlikte)
-- Java 21 JDK ve Maven 3.9+
+- Java 21 veya üstü JDK (Maven kurmak gerekmez; `app/mvnw` kullanılır)
 - Python 3.11+ (veri üretimi için)
 
 ### Veritabanını kurma
@@ -98,13 +101,29 @@ python data-gen/generate.py --out data-gen/out
 psql -U postgres -d game_store -f data-gen/load.sql
 ```
 
-### Uygulamayı çalıştırma (planlandı)
+### Uygulamayı çalıştırma
+
+1. Giriş rollerine parola verin (bir kez, `psql` ile; parolayı kendiniz seçin):
+
+   ```sql
+   ALTER ROLE app_auth PASSWORD '...';
+   ALTER ROLE app_player PASSWORD '...';
+   ALTER ROLE app_publisher PASSWORD '...';
+   ALTER ROLE app_admin PASSWORD '...';
+   ```
+
+2. `app/src/main/resources/db.properties.example` dosyasını aynı klasöre `db.properties` adıyla kopyalayın; veritabanı adresini ve bu parolaları yazın. `db.properties` `.gitignore`'dadır, depoya girmez.
+3. `app` klasöründe çalıştırın (Windows'ta `mvnw.cmd`, Git Bash'te `./mvnw`). İlk çalıştırmada Maven ve kütüphaneler bir kez indirilir:
 
 ```bash
-mvn -f app/pom.xml javafx:run
+cd app
 ```
 
-Bağlantı bilgileri `app/src/main/resources/db.properties` dosyasından okunacak. Bu dosya parola içerdiği için paylaşılmaz; örnek dosya `db.properties.example` olarak tutulacak.
+```bash
+./mvnw javafx:run
+```
+
+Hatalar `app/app.log` dosyasına yazılır.
 
 ## Dokümanlar
 

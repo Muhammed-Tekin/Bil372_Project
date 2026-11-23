@@ -8,10 +8,10 @@
 | --- | --- |
 | Derleme | Maven, `app/pom.xml` |
 | groupId / artifactId | `tr.edu.etu.bil372` / `game-store` |
-| Java | 21 (`maven.compiler.release` = 21) |
+| Java | 21 (`maven.compiler.release` = 21); JDK 21 veya üstüyle derlenir |
 | Bağımlılıklar | `org.openjfx:javafx-controls` ve `javafx-fxml` 21.0.x; `org.postgresql:postgresql` 42.7.x |
 | Eklenti | `org.openjfx:javafx-maven-plugin` 0.0.8, `mainClass` = `tr.edu.etu.bil372.store.App` |
-| Çalıştırma | `mvn -f app/pom.xml javafx:run` |
+| Çalıştırma | `app` klasöründe `./mvnw javafx:run` (Maven Wrapper; Maven kurmak gerekmez) |
 
 Başka kütüphane eklenmez (ORM, bağlantı havuzu vb. yok; [TK-02](05-teknik-kararlar.md)).
 

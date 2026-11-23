@@ -65,8 +65,8 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 
 Öncelik sırası demoya göre: önce transaction ve raporlar, sonra diğer ekranlar.
 
-- [ ] Maven projesi, `Database` ve `Tx` sınıfları, `db.properties.example` (M)
-- [ ] Giriş ekranı ve role göre menü (FR-01) (M)
+- [x] Maven projesi (Maven Wrapper ile), `Database`, `Session`, `Tx`, `DbErrors`, `db.properties.example` (M) — 23 Kasım
+- [x] Giriş ekranı ve role göre menü (FR-01) (M) — 23 Kasım; üç rolle giriş, yanlış parola ve ekran yüklemesi denendi
 - [ ] Mağaza ve ürün detayı (FR-02, FR-03) (T)
 - [ ] Sepet, satın alma ve hediye — transaction (FR-04) (M)
 - [ ] Cüzdan (FR-05) (T)
