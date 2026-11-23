@@ -1,0 +1,401 @@
+-- BİL372 Dijital Oyun Mağazası
+-- 04_functions.sql: saklı fonksiyonlar ve değerlendirme trigger'ı
+-- Çalışma sırası: 01_schema.sql ve 03_views.sql'den sonra, 02_roles.sql'den önce.
+-- Spesifikasyon: docs/12-sql-spesifikasyonu.md, "04_functions.sql" bölümü.
+--
+-- Ortak kurallar:
+-- * Para veya sahiplik değiştiren fonksiyonlar SECURITY DEFINER ve
+--   SET search_path = store, pg_temp ile tanımlanır.
+-- * Hiçbir fonksiyon COMMIT/ROLLBACK yapmaz; transaction'ı Java yönetir (TK-04).
+-- * Kullanıcı kimliği parametre olarak alınmaz, app_user_id() ile öğrenilir.
+--   app_user_id() 03_views.sql'de tanımlıdır (TK-14); burada tekrar tanımlanmaz.
+-- * İş kuralı hataları GS0xx kodlarıyla verilir (docs/12, "Hata kodları").
+--
+-- Dosya iki bölümdür; iki kişi aynı dosyada çalıştığı için her üye yalnızca
+-- kendi bölümünü değiştirir:
+--   Bölüm 1 (M): authenticate, create_order, purchase_item, finalize_order
+--   Bölüm 2 (T): request_refund, process_refund, deposit, record_session,
+--                friend_library, değerlendirme trigger'ı
+
+SET search_path TO store;
+
+------------------------------------------------------------
+-- BÖLÜM 1 (M): kimlik doğrulama ve satın alma
+------------------------------------------------------------
+
+-- authenticate, create_order, purchase_item, finalize_order buraya gelecek.
+
+
+------------------------------------------------------------
+-- BÖLÜM 2 (T): iade, cüzdan, oturum, arkadaş kütüphanesi, değerlendirme kuralı
+------------------------------------------------------------
+
+-- Yardımcı: siparişin durumunu iade edilmiş kalem sayısına göre günceller.
+-- Bütün kalemler APPROVED iade edildiyse REFUNDED, bir kısmıysa PARTIALLY_REFUNDED.
+-- Yalnızca process_refund içinden çağrılır; rollere EXECUTE yetkisi verilmez.
+CREATE OR REPLACE FUNCTION refresh_order_status(p_order_id integer)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_total    integer;
+    v_refunded integer;
+BEGIN
+    SELECT count(*),
+           count(*) FILTER (WHERE r.status = 'APPROVED')
+      INTO v_total, v_refunded
+      FROM order_items oi
+      LEFT JOIN refunds r ON r.item_id = oi.item_id
+     WHERE oi.order_id = p_order_id;
+
+    UPDATE orders
+       SET status = CASE
+                        WHEN v_refunded = 0       THEN 'COMPLETED'
+                        WHEN v_refunded = v_total THEN 'REFUNDED'
+                        ELSE 'PARTIALLY_REFUNDED'
+                    END
+     WHERE order_id = p_order_id;
+END;
+$$;
+
+-- Yardımcı: ödeyenin bakiyesine iade tutarını ekler ve REFUND hareketi yazar.
+-- Tutar 0 ise (ücretsiz fiyatlı kalem) hareket yazılmaz, çünkü amount <> 0 kısıtı var.
+CREATE OR REPLACE FUNCTION refund_to_wallet(p_player_id integer, p_order_id integer, p_amount numeric)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+BEGIN
+    IF p_amount <= 0 THEN
+        RETURN;
+    END IF;
+
+    -- Bakiye satırı kilitlenir (TK-05); aynı oyuncunun eşzamanlı satın alması bekler
+    PERFORM 1 FROM players WHERE user_id = p_player_id FOR UPDATE;
+
+    UPDATE players
+       SET wallet_balance = wallet_balance + p_amount
+     WHERE user_id = p_player_id;
+
+    INSERT INTO wallet_transactions (player_id, order_id, amount, tx_type)
+    VALUES (p_player_id, p_order_id, p_amount, 'REFUND');
+END;
+$$;
+
+-- request_refund: oyuncu (ödeyen) bir sipariş kalemi için iade talebi oluşturur.
+-- Döndürür: refund_id
+CREATE OR REPLACE FUNCTION request_refund(p_item_id integer, p_reason text)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_user      integer := app_user_id();
+    v_elig      record;
+    v_refund_id integer;
+BEGIN
+    SELECT item_id, buyer_id, paid_amount, refund_id, refund_status, is_eligible
+      INTO v_elig
+      FROM v_refund_eligibility
+     WHERE item_id = p_item_id;
+
+    -- İadeyi yalnızca ödeyen ister; hediyeyi alan isteyemez (BR-18, S-08)
+    IF NOT FOUND OR v_elig.buyer_id <> v_user THEN
+        RAISE EXCEPTION 'Bu sipariş kalemi size ait değil'
+            USING ERRCODE = 'GS010';
+    END IF;
+
+    IF v_elig.refund_status = 'PENDING' THEN
+        RAISE EXCEPTION 'Bu kalem için zaten bekleyen bir iade talebi var'
+            USING ERRCODE = 'GS013';
+    END IF;
+
+    IF NOT v_elig.is_eligible THEN
+        RAISE EXCEPTION 'İade koşulları sağlanmıyor (2 saat / 14 gün)'
+            USING ERRCODE = 'GS007';
+    END IF;
+
+    INSERT INTO refunds (item_id, reason, amount)
+    VALUES (p_item_id, p_reason, v_elig.paid_amount)
+    RETURNING refund_id INTO v_refund_id;
+
+    RETURN v_refund_id;
+END;
+$$;
+
+-- process_refund: admin bekleyen bir iade talebini onaylar veya reddeder.
+-- Yalnızca admin_role'e EXECUTE yetkisi verilir (02_roles.sql).
+CREATE OR REPLACE FUNCTION process_refund(p_refund_id integer, p_approve boolean)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_admin   integer := app_user_id();
+    v_refund  refunds%ROWTYPE;
+    v_item    record;
+    v_elig    boolean;
+    v_dlc     record;
+BEGIN
+    -- 1. Talebi kilitle; PENDING değilse GS008
+    SELECT * INTO v_refund
+      FROM refunds
+     WHERE refund_id = p_refund_id
+       FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'İade talebi bulunamadı: %', p_refund_id
+            USING ERRCODE = 'no_data_found';
+    END IF;
+
+    IF v_refund.status <> 'PENDING' THEN
+        RAISE EXCEPTION 'Bu talep zaten sonuçlandırılmış'
+            USING ERRCODE = 'GS008';
+    END IF;
+
+    -- 2. Red
+    IF NOT p_approve THEN
+        UPDATE refunds
+           SET status = 'REJECTED', decided_at = now(), decided_by = v_admin
+         WHERE refund_id = p_refund_id;
+        RETURN;
+    END IF;
+
+    -- 3. Onay: uygunluğu tekrar kontrol et. is_listed bakılmaz (BR-13).
+    SELECT is_eligible INTO v_elig
+      FROM v_refund_eligibility
+     WHERE item_id = v_refund.item_id;
+
+    IF NOT COALESCE(v_elig, false) THEN
+        RAISE EXCEPTION 'İade koşulları sağlanmıyor (2 saat / 14 gün)'
+            USING ERRCODE = 'GS007';
+    END IF;
+
+    SELECT oi.item_id, oi.order_id, oi.product_id, oi.recipient_id,
+           o.buyer_id, p.product_type
+      INTO v_item
+      FROM order_items oi
+      JOIN orders   o ON o.order_id = oi.order_id
+      JOIN products p ON p.product_id = oi.product_id
+     WHERE oi.item_id = v_refund.item_id;
+
+    -- 4. Para ödeyene döner (hediyede de ödeyene, BR-18)
+    PERFORM refund_to_wallet(v_item.buyer_id, v_item.order_id, v_refund.amount);
+
+    -- 5. Ürün alıcının kütüphanesinden çıkar; CASCADE ile o oyunun
+    --    oturumları ve başarımları da silinir (BR-14, TK-13)
+    DELETE FROM library
+     WHERE player_id = v_item.recipient_id
+       AND product_id = v_item.product_id;
+
+    -- 6. Ürün oyunsa alıcının bu oyuna ait DLC'leri de çıkar (BR-17, S-07)
+    IF v_item.product_type = 'GAME' THEN
+        FOR v_dlc IN
+            SELECT l.product_id, l.source, l.item_id,
+                   oi.order_id, oi.unit_price, o.buyer_id
+              FROM library l
+              JOIN dlcs d ON d.product_id = l.product_id
+              LEFT JOIN order_items oi ON oi.item_id = l.item_id
+              LEFT JOIN orders      o  ON o.order_id = oi.order_id
+             WHERE l.player_id = v_item.recipient_id
+               AND d.base_game_id = v_item.product_id
+        LOOP
+            -- Satın alınmış DLC: otomatik APPROVED iade + para iadesi.
+            -- 2 saat / 14 gün kuralı aranmaz. Daha önce açılmış bir talep varsa
+            -- o kayıt onaylanır (refunds.item_id UNIQUE).
+            IF v_dlc.source = 'PURCHASE' AND v_dlc.item_id IS NOT NULL THEN
+                INSERT INTO refunds (item_id, status, reason, amount, decided_at, decided_by)
+                VALUES (v_dlc.item_id, 'APPROVED', 'Ana oyun iadesi',
+                        v_dlc.unit_price, now(), v_admin)
+                ON CONFLICT (item_id) DO UPDATE
+                   SET status     = 'APPROVED',
+                       reason     = 'Ana oyun iadesi',
+                       amount     = EXCLUDED.amount,
+                       decided_at = now(),
+                       decided_by = v_admin;
+
+                PERFORM refund_to_wallet(v_dlc.buyer_id, v_dlc.order_id, v_dlc.unit_price);
+            END IF;
+
+            -- Hediye (GIFT) veya ücretsiz (FREE) DLC yalnızca kütüphaneden çıkar;
+            -- hediye edenin parası iade edilmez (bilinçli basitleştirme).
+            DELETE FROM library
+             WHERE player_id = v_item.recipient_id
+               AND product_id = v_dlc.product_id;
+
+            IF v_dlc.order_id IS NOT NULL AND v_dlc.source = 'PURCHASE' THEN
+                PERFORM refresh_order_status(v_dlc.order_id);
+            END IF;
+        END LOOP;
+    END IF;
+
+    -- 7. Talebi onayla ve siparişin durumunu güncelle
+    UPDATE refunds
+       SET status = 'APPROVED', decided_at = now(), decided_by = v_admin
+     WHERE refund_id = p_refund_id;
+
+    PERFORM refresh_order_status(v_item.order_id);
+END;
+$$;
+
+-- deposit: oyuncunun cüzdanına bakiye yükler. Döndürür: yeni bakiye
+CREATE OR REPLACE FUNCTION deposit(p_amount numeric)
+RETURNS numeric
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_user    integer := app_user_id();
+    v_amount  numeric(10,2) := round(p_amount, 2);
+    v_balance numeric(10,2);
+BEGIN
+    IF v_amount IS NULL OR v_amount <= 0 OR v_amount > 5000 THEN
+        RAISE EXCEPTION 'Yükleme tutarı 0''dan büyük ve en fazla 5.000 olmalı'
+            USING ERRCODE = 'GS012';
+    END IF;
+
+    UPDATE players
+       SET wallet_balance = wallet_balance + v_amount
+     WHERE user_id = v_user
+    RETURNING wallet_balance INTO v_balance;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Bakiye yalnızca oyuncu hesabına yüklenebilir'
+            USING ERRCODE = 'GS010';
+    END IF;
+
+    INSERT INTO wallet_transactions (player_id, order_id, amount, tx_type)
+    VALUES (v_user, NULL, v_amount, 'DEPOSIT');
+
+    RETURN v_balance;
+END;
+$$;
+
+-- record_session: biten bir oyun oturumunu tek seferde yazar. Döndürür: session_id
+-- Kütüphane kontrolü play_sessions üzerindeki bileşik FK ile yapılır (BR-04a);
+-- oyuncu oyuna sahip değilse 23503 (foreign_key_violation) hatası oluşur.
+CREATE OR REPLACE FUNCTION record_session(p_game_id integer, p_start timestamp, p_end timestamp)
+RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_session_id bigint;
+BEGIN
+    INSERT INTO play_sessions (player_id, game_id, start_time, end_time)
+    VALUES (app_user_id(), p_game_id, p_start, p_end)
+    RETURNING session_id INTO v_session_id;
+
+    RETURN v_session_id;
+END;
+$$;
+
+-- friend_library: kabul edilmiş bir arkadaşın kütüphanesini döndürür (FR-09).
+-- Arkadaş değilse GS005.
+CREATE OR REPLACE FUNCTION friend_library(p_friend_id integer)
+RETURNS TABLE (
+    product_id    integer,
+    title         text,
+    product_type  text,
+    acquired_at   timestamp,
+    play_minutes  bigint
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_user integer := app_user_id();
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+          FROM friendships f
+         WHERE f.status = 'ACCEPTED'
+           AND f.user_a = LEAST(v_user, p_friend_id)
+           AND f.user_b = GREATEST(v_user, p_friend_id)
+    ) THEN
+        RAISE EXCEPTION 'Bu oyuncu arkadaşınız değil'
+            USING ERRCODE = 'GS005';
+    END IF;
+
+    RETURN QUERY
+    SELECT l.product_id,
+           p.title::text,
+           p.product_type::text,
+           l.acquired_at,
+           (SELECT COALESCE(round(sum(EXTRACT(EPOCH FROM (s.end_time - s.start_time))) / 60), 0)::bigint
+              FROM play_sessions s
+             WHERE s.player_id = l.player_id
+               AND s.game_id = l.product_id)
+      FROM library l
+      JOIN products p ON p.product_id = l.product_id
+     WHERE l.player_id = p_friend_id
+     ORDER BY p.product_type DESC, p.title;
+END;
+$$;
+
+-- Değerlendirme kuralı (BR-04b): oyuncu oyuna sahip olmalı ve toplam en az
+-- 60 dakika oynamış olmalı; değilse GS009.
+-- Ek güvenlik: app.user_id ayarlıysa (uygulama bağlantısı) oyuncu yalnızca kendi
+-- adına değerlendirme yazabilir; admin hariç. Değilse GS010.
+-- Veri yüklenirken devre dışı bırakılır (docs/13, load.sql).
+CREATE OR REPLACE FUNCTION reviews_rules()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_setting text := current_setting('app.user_id', true);
+    v_minutes numeric;
+BEGIN
+    IF NEW.player_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    IF v_setting IS NOT NULL AND btrim(v_setting) <> ''
+       AND NEW.player_id <> v_setting::integer
+       AND NOT EXISTS (
+           SELECT 1 FROM admins WHERE user_id = v_setting::integer
+       ) THEN
+        RAISE EXCEPTION 'Başka bir oyuncu adına değerlendirme yazılamaz'
+            USING ERRCODE = 'GS010';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM library
+         WHERE player_id = NEW.player_id
+           AND product_id = NEW.game_id
+    ) THEN
+        RAISE EXCEPTION 'Değerlendirme için oyuna sahip olmalısınız'
+            USING ERRCODE = 'GS009';
+    END IF;
+
+    SELECT COALESCE(sum(EXTRACT(EPOCH FROM (end_time - start_time))) / 60, 0)
+      INTO v_minutes
+      FROM play_sessions
+     WHERE player_id = NEW.player_id
+       AND game_id = NEW.game_id;
+
+    IF v_minutes < 60 THEN
+        RAISE EXCEPTION 'Değerlendirme için oyunu en az 1 saat oynamış olmalısınız'
+            USING ERRCODE = 'GS009';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_reviews_rules ON reviews;
+CREATE TRIGGER trg_reviews_rules
+    BEFORE INSERT OR UPDATE OF player_id, game_id ON reviews
+    FOR EACH ROW
+    EXECUTE FUNCTION reviews_rules();
