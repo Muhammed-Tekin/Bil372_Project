@@ -19,17 +19,17 @@ Sorumlular öneridir: ders, her üyenin bütün aşamalarda görev almasını is
 
 - [ ] PostgreSQL 16, pgAdmin, Java 21, Maven, Python iki bilgisayara da kuruldu (M, T)
 - [x] Ortak paylaşım: GitHub özel deposu (Muhammed-Tekin/Bil372_Project) kuruldu ve ilk commit'ler gönderildi (M) — 19 Kasım
-- [ ] `sql/01_schema.sql`'e `CREATE EXTENSION IF NOT EXISTS pgcrypto;` eklendi ve betik gerçek sunucuda hatasız çalıştı (T)
+- [ ] `sql/01_schema.sql`'e `CREATE EXTENSION IF NOT EXISTS pgcrypto;` eklendi ve betik gerçek sunucuda hatasız çalıştı (T) — eklendi 23 Kasım; kendi sunucumuzda çalıştırılınca işaretlenecek
 - [x] Açık sorular S-07, S-08, S-09 karara bağlandı; BR-16–BR-18 ve T-27–T-29 eklendi ([10](10-riskler-ve-acik-sorular.md)) (M, T) — 19 Kasım
 - [x] Açık sorular S-01, S-02, S-03, S-04, S-06 karara bağlandı ([10](10-riskler-ve-acik-sorular.md)) (M, T) — 19 Kasım
 - [x] Kararlar [02](02-gereksinimler.md) (BR-04b, BR-13–BR-15), [05](05-teknik-kararlar.md) (TK-13) ve [07](07-test-plani.md) (T-25, T-26) dokümanlarına işlendi; şemada değişiklik gerekmedi — 19 Kasım
 
 ## 1. Veritabanı nesneleri — 23 Kasım
 
-- [ ] `03_views.sql`: v_catalog, v_publisher_sales, v_player_profile, v_player_directory, v_refund_eligibility (T)
+- [ ] `03_views.sql`: app_user_id() ve v_catalog, v_publisher_sales, v_player_profile, v_player_directory, v_refund_eligibility (T) — 23 Kasım'da yazıldı; kendi sunucumuzda çalıştırılıp diğer üye okuyunca işaretlenecek
 Ayrıntılar: [12 SQL spesifikasyonu](12-sql-spesifikasyonu.md)
 
-- [ ] `04_functions.sql`: app_user_id, authenticate (M)
+- [ ] `04_functions.sql`: authenticate (M) — `app_user_id` artık `03_views.sql`'de (T, 23 Kasım; [TK-14](05-teknik-kararlar.md)); burada tekrar tanımlanmaz
 - [ ] `04_functions.sql`: create_order, purchase_item, finalize_order (M)
 - [ ] `04_functions.sql`: request_refund, process_refund (T)
 - [ ] `04_functions.sql`: deposit, record_session, friend_library (T)

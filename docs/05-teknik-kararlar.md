@@ -17,6 +17,7 @@ Her karar için bağlam, seçenekler, seçim ve sonuç yazılır. Bir karar değ
 | TK-11 | İndeksler veri yüklendikten sonra oluşturulur | Kabul |
 | TK-12 | Parola hash'i: pgcrypto `crypt()` ile bcrypt | Kabul |
 | TK-13 | İade edilen ürünün oturum ve başarım kayıtları silinir | Kabul |
+| TK-14 | `app_user_id()` fonksiyonu `03_views.sql`'de tanımlanır | Kabul |
 
 ---
 
@@ -103,3 +104,11 @@ Her karar için bağlam, seçenekler, seçim ve sonuç yazılır. Bir karar değ
 - **Seçim:** (a), 19 Kasım'da ekip kararıyla ([10 Riskler ve açık sorular](10-riskler-ve-acik-sorular.md) S-03).
 - **Gerekçe:** Model değişmez, kural tutarlıdır. Analitik sorgularda iade edilen oyunların oynama süresi zaten anlamlı değildir.
 - **Sonuç:** Şemada değişiklik gerekmez; mevcut `ON DELETE CASCADE` bu davranışı sağlar (BR-14). Son raporda bu bilinçli bir veri kaybı olarak açıklanmalı.
+
+## TK-14 — `app_user_id()` fonksiyonu `03_views.sql`'de tanımlanır
+
+- **Bağlam:** Spesifikasyonda `app_user_id()` `04_functions.sql`'de yer alıyordu. Ancak `v_publisher_sales`, `v_player_profile` ve `v_refund_eligibility` bu fonksiyonu kullanıyor ve PostgreSQL bir view oluşturulurken içinde geçen fonksiyonun var olmasını istiyor. Kurulum sırası 01 → 03 → 04 olduğu için fonksiyon 04'te kalsaydı view'lar oluşturulamazdı.
+- **Seçenekler:** (a) Fonksiyonu `03_views.sql`'in başına taşımak. (b) Ayrı bir `00_helpers.sql` dosyası. (c) Kurulum sırasını 01 → 04 → 03 yapmak. (d) View'larda fonksiyon yerine doğrudan `current_setting` kullanmak.
+- **Seçim:** (a), 23 Kasım.
+- **Gerekçe:** Kurulum sırası ve dosya sayısı değişmez. (c) README ve mimarideki sırayı değiştirirdi; (d) aynı kodu üç yerde tekrar eder ve anlaşılır `GS010` hatasını kaybettirirdi.
+- **Sonuç:** `04_functions.sql` bu fonksiyonu tekrar tanımlamaz, yalnızca kullanır. Fonksiyonu T yazdı; checklist ve kodlama rehberi buna göre güncellendi.

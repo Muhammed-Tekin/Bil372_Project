@@ -13,8 +13,8 @@ Sıra bağımlılıklara göredir: bir dosya, solundaki "Bağımlı olduğu" dos
 | # | Dosya | Bağımlı olduğu | Spesifikasyon | Sorumlu | Hedef |
 | --- | --- | --- | --- | --- | --- |
 | 0 | `sql/01_schema.sql` (küçük ek: `pgcrypto`) | — | [12](12-sql-spesifikasyonu.md) authenticate | T | 20 Kasım |
-| 1 | `sql/03_views.sql` | 0 | [12](12-sql-spesifikasyonu.md) 03 | T | 22 Kasım |
-| 2 | `sql/04_functions.sql` | 0, 1 | [12](12-sql-spesifikasyonu.md) 04 | M (satın alma, kimlik), T (iade, trigger, diğerleri) | 23 Kasım |
+| 1 | `sql/03_views.sql` (`app_user_id()` dahil) | 0 | [12](12-sql-spesifikasyonu.md) 03 | T | 22 Kasım |
+| 2 | `sql/04_functions.sql` | 0, 1 | [12](12-sql-spesifikasyonu.md) 04 | M (satın alma, `authenticate`), T (iade, trigger, diğerleri); `app_user_id` burada değil, `03_views.sql`'de | 23 Kasım |
 | 3 | `sql/02_roles.sql` | 1, 2 | [12](12-sql-spesifikasyonu.md) 02 | M | 23 Kasım |
 | 4 | `data-gen/generate.py`, `load.sql` | 0, 2 (trigger adı) | [13](13-veri-uretimi.md) | T (1–9. adımlar), M (10–12. adımlar) | 24 Kasım |
 | 5 | `data-gen/demo.sql` | 4 | [13](13-veri-uretimi.md) | M | 25 Kasım |
