@@ -23,7 +23,227 @@ SET search_path TO store;
 -- BÖLÜM 1 (M): kimlik doğrulama ve satın alma
 ------------------------------------------------------------
 
--- authenticate, create_order, purchase_item, finalize_order buraya gelecek.
+-- authenticate: kullanıcı adı ve parolayı doğrular; pasif hesaplar giriş yapamaz.
+-- Yalnızca app_auth rolüne EXECUTE yetkisi verilir (02_roles.sql).
+-- crypt() pgcrypto'dan gelir; 01_schema.sql eklentiyi store şemasına kurar.
+CREATE OR REPLACE FUNCTION authenticate(p_username text, p_password text)
+RETURNS TABLE (user_id integer, user_type text)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_user users%ROWTYPE;
+BEGIN
+    SELECT u.* INTO v_user
+      FROM users u
+     WHERE u.username = p_username;
+
+    -- Kullanıcı yok, pasif veya parola yanlış: hepsine aynı hata (hangisi olduğu söylenmez)
+    IF NOT FOUND
+       OR NOT v_user.is_active
+       OR v_user.password_hash <> crypt(p_password, v_user.password_hash) THEN
+        RAISE EXCEPTION 'Kullanıcı adı veya parola hatalı'
+            USING ERRCODE = 'GS011';
+    END IF;
+
+    RETURN QUERY SELECT v_user.user_id, v_user.user_type::text;
+END;
+$$;
+
+-- create_order: oturumdaki oyuncu için boş bir sipariş açar. Döndürür: order_id
+-- order_date = now() = transaction'ın başlangıç zamanı. purchase_item ve
+-- finalize_order bunu kullanarak siparişin aynı transaction'da açıldığını
+-- doğrular (GS014); böylece sepet tek transaction'da tamamlanmak zorundadır (TK-04).
+CREATE OR REPLACE FUNCTION create_order()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_user     integer := app_user_id();
+    v_order_id integer;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM players WHERE user_id = v_user) THEN
+        RAISE EXCEPTION 'Sipariş yalnızca oyuncu hesabıyla verilebilir'
+            USING ERRCODE = 'GS010';
+    END IF;
+
+    INSERT INTO orders (buyer_id, order_date, total_amount, status)
+    VALUES (v_user, now(), 0, 'COMPLETED')
+    RETURNING order_id INTO v_order_id;
+
+    RETURN v_order_id;
+END;
+$$;
+
+-- purchase_item: sepetteki bir ürünü siparişe ekler, bakiyeden düşer ve ürünü
+-- alıcının kütüphanesine yazar. p_recipient_id NULL ise alıcı = ödeyen.
+-- Döndürür: item_id. Adımlar docs/12'deki sırayla.
+CREATE OR REPLACE FUNCTION purchase_item(p_order_id     integer,
+                                         p_product_id   integer,
+                                         p_recipient_id integer DEFAULT NULL)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_user      integer := app_user_id();
+    v_recipient integer := COALESCE(p_recipient_id, app_user_id());
+    v_order     orders%ROWTYPE;
+    v_product   products%ROWTYPE;
+    v_balance   numeric(10,2);
+    v_base_game integer;
+    v_pct       smallint;
+    v_price     numeric(8,2);
+    v_item_id   integer;
+BEGIN
+    -- 1. Sipariş bu oyuncuya ait ve bu transaction'da açılmış olmalı
+    SELECT * INTO v_order FROM orders WHERE order_id = p_order_id;
+    IF NOT FOUND OR v_order.buyer_id <> v_user THEN
+        RAISE EXCEPTION 'Bu sipariş size ait değil'
+            USING ERRCODE = 'GS010';
+    END IF;
+    IF v_order.order_date <> now()::timestamp THEN
+        RAISE EXCEPTION 'Bu sipariş kapanmış; yeni bir sipariş açın'
+            USING ERRCODE = 'GS014';
+    END IF;
+
+    -- 2. Ödeyenin bakiye satırını kilitle (TK-05); eşzamanlı satın alma burada bekler
+    SELECT wallet_balance INTO v_balance
+      FROM players
+     WHERE user_id = v_user
+       FOR UPDATE;
+
+    -- 3. Ürün var ve satışta olmalı
+    SELECT * INTO v_product FROM products WHERE product_id = p_product_id;
+    IF NOT FOUND OR NOT v_product.is_listed THEN
+        RAISE EXCEPTION 'Ürün satışta değil: %', p_product_id
+            USING ERRCODE = 'GS004';
+    END IF;
+
+    -- 4. Hediye yalnızca kabul edilmiş arkadaşa (BR-16, S-09)
+    IF v_recipient <> v_user AND NOT EXISTS (
+        SELECT 1
+          FROM friendships f
+         WHERE f.status = 'ACCEPTED'
+           AND f.user_a = LEAST(v_user, v_recipient)
+           AND f.user_b = GREATEST(v_user, v_recipient)
+    ) THEN
+        RAISE EXCEPTION 'Hediye yalnızca arkadaşa gönderilebilir'
+            USING ERRCODE = 'GS005';
+    END IF;
+
+    -- 5. Alıcı ürüne zaten sahip olmamalı (BR-01)
+    IF EXISTS (SELECT 1 FROM library
+                WHERE player_id = v_recipient AND product_id = p_product_id) THEN
+        RAISE EXCEPTION 'Ürün zaten kütüphanede'
+            USING ERRCODE = 'GS002';
+    END IF;
+
+    -- 6. DLC ise ana oyun alıcının kütüphanesinde olmalı (BR-03).
+    --    Aynı siparişte önce eklenen ana oyun da sayılır: 9. adımda kütüphaneye yazıldı.
+    IF v_product.product_type = 'DLC' THEN
+        SELECT base_game_id INTO v_base_game FROM dlcs WHERE product_id = p_product_id;
+        IF NOT EXISTS (SELECT 1 FROM library
+                        WHERE player_id = v_recipient AND product_id = v_base_game) THEN
+            RAISE EXCEPTION 'DLC için önce ana oyuna sahip olunmalı'
+                USING ERRCODE = 'GS003';
+        END IF;
+    END IF;
+
+    -- 7. Ödenen fiyat: aktif indirim varsa indirimli (EXCLUDE sayesinde en fazla bir tane)
+    SELECT d.percent INTO v_pct
+      FROM discounts d
+     WHERE d.product_id = p_product_id
+       AND d.start_at <= now()
+       AND now() < d.end_at;
+    v_pct := COALESCE(v_pct, 0);
+    v_price := CASE
+                   WHEN v_pct = 0 THEN v_product.base_price
+                   ELSE round(v_product.base_price * (100 - v_pct) / 100.0, 2)
+               END;
+
+    IF v_balance < v_price THEN
+        RAISE EXCEPTION 'Bakiye yetersiz (bakiye %, fiyat %)', v_balance, v_price
+            USING ERRCODE = 'GS001';
+    END IF;
+
+    -- 8. Bakiyeden düş (PURCHASE hareketini finalize_order yazar)
+    UPDATE players
+       SET wallet_balance = wallet_balance - v_price
+     WHERE user_id = v_user;
+
+    -- 9. Sipariş kalemi ve alıcının kütüphane satırı
+    INSERT INTO order_items (order_id, product_id, recipient_id, unit_price, discount_pct)
+    VALUES (p_order_id, p_product_id, v_recipient, v_price, v_pct)
+    RETURNING item_id INTO v_item_id;
+
+    BEGIN
+        INSERT INTO library (player_id, product_id, item_id, acquired_at, source)
+        VALUES (v_recipient, p_product_id, v_item_id, now(),
+                CASE WHEN v_recipient = v_user THEN 'PURCHASE' ELSE 'GIFT' END);
+    EXCEPTION WHEN unique_violation THEN
+        -- 5. adımdan sonra başka bir transaction aynı ürünü aynı alıcıya verdiyse
+        RAISE EXCEPTION 'Ürün zaten kütüphanede'
+            USING ERRCODE = 'GS002';
+    END;
+
+    RETURN v_item_id;
+END;
+$$;
+
+-- finalize_order: siparişin toplamını yazar ve tek bir PURCHASE hareketi ekler.
+-- Bakiye purchase_item'da düşüldüğü için burada tekrar düşülmez. Döndürür: toplam
+CREATE OR REPLACE FUNCTION finalize_order(p_order_id integer)
+RETURNS numeric
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_user  integer := app_user_id();
+    v_order orders%ROWTYPE;
+    v_count integer;
+    v_total numeric(10,2);
+BEGIN
+    SELECT * INTO v_order FROM orders WHERE order_id = p_order_id FOR UPDATE;
+    IF NOT FOUND OR v_order.buyer_id <> v_user THEN
+        RAISE EXCEPTION 'Bu sipariş size ait değil'
+            USING ERRCODE = 'GS010';
+    END IF;
+
+    -- Başka bir transaction'da açılmış ya da zaten tamamlanmış sipariş
+    IF v_order.order_date <> now()::timestamp
+       OR EXISTS (SELECT 1 FROM wallet_transactions
+                   WHERE order_id = p_order_id AND tx_type = 'PURCHASE') THEN
+        RAISE EXCEPTION 'Bu sipariş kapanmış; yeni bir sipariş açın'
+            USING ERRCODE = 'GS014';
+    END IF;
+
+    SELECT count(*), COALESCE(sum(unit_price), 0)
+      INTO v_count, v_total
+      FROM order_items
+     WHERE order_id = p_order_id;
+
+    IF v_count = 0 THEN
+        RAISE EXCEPTION 'Sepet boş'
+            USING ERRCODE = 'GS006';
+    END IF;
+
+    UPDATE orders SET total_amount = v_total WHERE order_id = p_order_id;
+
+    -- Ücretsiz ürünlerden oluşan siparişte hareket yazılmaz (amount <> 0 kısıtı)
+    IF v_total > 0 THEN
+        INSERT INTO wallet_transactions (player_id, order_id, amount, tx_type)
+        VALUES (v_user, p_order_id, -v_total, 'PURCHASE');
+    END IF;
+
+    RETURN v_total;
+END;
+$$;
 
 
 ------------------------------------------------------------
