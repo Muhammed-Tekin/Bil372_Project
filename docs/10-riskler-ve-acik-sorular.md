@@ -15,6 +15,8 @@ Açık sorular kodlamaya başlamadan önce karara bağlanmalı; her kararı ilgi
 | S-08 | Hediye edilen ürünün iadesini kim ister, para kime döner? | `request_refund` ve `v_refund_eligibility` buna göre yazılır | Ödeyen ister; para ödeyene döner; ürün alıcının kütüphanesinden çıkar; oynama süresi alıcınınkidir | **Kapandı (19 Kasım):** Öneri kabul. BR-18, T-29 |
 | S-09 | Hediye herkese mi, yalnızca arkadaşlara mı gönderilebilir? | `purchase_item` kontrolü ve veri üretimi buna bağlı | Yalnızca kabul edilmiş arkadaşlara; ara rapordaki "bir arkadaşa hediye edilebilir" ifadesiyle uyumlu | **Kapandı (19 Kasım):** Öneri kabul. BR-16, T-28 |
 | S-06 | Bir sepette aynı ürün hem kendine hem bir arkadaşa alınabilir mi? | `UNIQUE (order_id, product_id, recipient_id)` buna izin veriyor | İzin verilsin; şema zaten destekliyor | **Kapandı (19 Kasım):** İzin verilir. BR-15 |
+| S-10 | Performans ekranı (FR-20) indeksi `DROP INDEX` ile kaldırıp ölçecekti, ama bunun için tablonun sahibi olmak gerekir; `app_admin` sahip değil | Ekran yazıldığında `must be owner` hatası alınır | Uygulamadaki ekran indeksleri `SET LOCAL enable_indexscan = off`, `enable_bitmapscan = off`, `enable_indexonlyscan = off` ile devre dışı bırakıp ölçsün (DDL yok, kilit yok, yetki gerekmez). İndeks bazında karşılaştırma `07_index_benchmark.sql` ile `postgres` kullanıcısıyla yapılır. Kabul edilirse [04](04-mimari.md) bölüm 4, [14](14-uygulama-spesifikasyonu.md) `ReportService.compare` ve R-06 güncellenir | |
+| S-11 | Başarımlarım ekranındaki nadirlik yüzdesi için bütün oyuncuların açtığı başarımları saymak gerekiyor; RLS oyuncunun yalnızca kendi kayıtlarını görmesine izin veriyor | FR-07 bu haliyle yazılamaz | `03_views.sql`'e başarım başına `owners`, `unlocked`, `unlock_pct` döndüren toplu bir `v_achievement_stats` view'ı eklensin (kişisel veri içermez); `player_role`'e SELECT verilsin | |
 
 ## Riskler
 
@@ -29,3 +31,18 @@ Açık sorular kodlamaya başlamadan önce karara bağlanmalı; her kararı ilgi
 | R-07 | JavaFX ve Maven kurulumu iki bilgisayarda farklı davranabilir | Orta | Orta | `javafx-maven-plugin` kullanın; ilk gün iki bilgisayarda boş bir pencere açarak deneyin |
 | R-08 | Demo bilgisayarında kurulum veya veri yükleme uzun sürer | Orta | Yüksek | Demodan önce `pg_dump` yedeği; geri yükleme süresini ölçün |
 | R-09 | Eşit katkının gösterilememesi | Düşük | Orta | Checklist'teki sorumlular; ortak depo kullanılıyorsa commit geçmişi |
+
+## Kod inceleme bulguları (23 Kasım)
+
+`03_views.sql` ve `04_functions.sql` (T'nin bölümü) incelemesinden çıkanlar. Durum: **Çözüldü** (hangi dosyada), **Açık** (sorumlu).
+
+| No | Bulgu | Önem | Durum |
+| --- | --- | --- | --- |
+| K-01 | `refund_to_wallet` ve `refresh_order_status` varsayılan olarak `PUBLIC`'e açık; herhangi bir giriş rolü kendine para yükleyebilirdi | Yüksek | Çözüldü: `02_roles.sql` bütün fonksiyonlarda `PUBLIC` yetkisini kaldırıyor ve varsayılan yetkiyi kapatıyor; T-13 kontrol ediyor |
+| K-02 | Oyuncu başkasının değerlendirme metnini değiştirebilir veya silebilirdi (trigger yalnızca INSERT ve player_id/game_id değişikliğini denetliyor) | Orta | Çözüldü: `02_roles.sql`'de `reviews` RLS politikaları; test betiğinde kontrol ediliyor |
+| K-03 | `process_refund`, uygunluk kontrolünde filtreli `v_refund_eligibility`'yi kullanıyor; fonksiyon sahibi süper kullanıcı değilse admin onayları `GS007` verir | Orta | Açık (T): filtresiz bir iç view kullanılsın |
+| K-04 | 14 gün kuralı onay anında kontrol ediliyor; admin geç onaylarsa uygun talep reddedilir | Düşük | Açık (T): onayda sipariş tarihi ile `requested_at` karşılaştırılsın |
+| K-05 | Aynı kalem için eşzamanlı iki `request_refund` `23505` verir | Düşük | Açık (T): `unique_violation` → `GS013` |
+| K-06 | `record_session` gelecek tarihli ve edinmeden önceki oturumları kabul ediyor | Düşük | Açık (T) |
+| K-07 | `app.user_id` ayarlı değilken üç view `GS010` veriyor (`OR`'un sol tarafı önce çalışıyor) | Düşük | Açık (T): `pg_has_role` önce yazılsın |
+| K-08 | `pgcrypto` başka bir şemada kuruluysa `crypt()` bulunamaz | Düşük | Not: `authenticate` `store` şemasındaki eklentiye dayanıyor; `01_schema.sql` eklentiyi oraya kuruyor |

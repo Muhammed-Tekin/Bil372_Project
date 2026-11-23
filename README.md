@@ -17,8 +17,9 @@ Steam ve Epic Games Store örnek alınarak tasarlanan bir dijital oyun mağazas�
 | Gereksinim analizi, EER, mantıksal tasarım | Tamamlandı (ara rapor, 20 Ekim 2026) |
 | Tablolar ve kısıtlar (`sql/01_schema.sql`) | Yazıldı; `pgcrypto` eklendi, PostgreSQL 16'da hatasız çalıştı |
 | View'lar (`sql/03_views.sql`) | Yazıldı; örnek veriyle test edildi |
-| Saklı fonksiyonlar (`sql/04_functions.sql`) | İade, cüzdan, oturum, arkadaş kütüphanesi ve değerlendirme trigger'ı yazıldı ve test edildi; satın alma ve kimlik doğrulama yapılacak |
-| Roller, indeksler | Yapılacak |
+| Saklı fonksiyonlar (`sql/04_functions.sql`) | Yazıldı ve test edildi |
+| Roller, GRANT/REVOKE, RLS (`sql/02_roles.sql`) | Yazıldı ve test edildi (`sql/tests/`) |
+| İndeksler | Yapılacak |
 | Sentetik veri üretimi ve yükleme | Yapılacak |
 | Analitik sorgular ve indeks ölçümleri | Yapılacak |
 | JavaFX uygulaması | Yapılacak |
@@ -38,12 +39,13 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 ├── rapor/                       Ara rapor (Word, PDF); son rapor buraya gelecek
 ├── sql/
 │   ├── 01_schema.sql            Tablolar, anahtarlar, kısıtlar, ON DELETE kuralları
-│   ├── 02_roles.sql             (planlandı) Roller, GRANT/REVOKE, Row Level Security
+│   ├── 02_roles.sql             Roller, GRANT/REVOKE, Row Level Security
 │   ├── 03_views.sql             app_user_id() ve 5 view: v_catalog, v_publisher_sales, v_player_profile, v_player_directory, v_refund_eligibility
-│   ├── 04_functions.sql         İade, cüzdan, oturum, friend_library, değerlendirme trigger'ı; (planlandı) authenticate, create_order, purchase_item, finalize_order
+│   ├── 04_functions.sql         authenticate, create_order, purchase_item, finalize_order, iade, cüzdan, oturum, friend_library, değerlendirme trigger'ı
 │   ├── 05_indexes.sql           (planlandı) Performans indeksleri
 │   ├── 06_queries.sql           (planlandı) 7 analitik sorgu
-│   └── 07_index_benchmark.sql   (planlandı) İndeksli/indekssiz EXPLAIN ANALYZE karşılaştırması
+│   ├── 07_index_benchmark.sql   (planlandı) İndeksli/indekssiz EXPLAIN ANALYZE karşılaştırması
+│   └── tests/                   Test betikleri (kendi verisini ekler, sonunda ROLLBACK yapar)
 ├── data-gen/                    (planlandı) Python + Faker ile sentetik veri üretimi
 │   ├── generate.py
 │   ├── load.sql                 \copy komutları, sequence ayarı

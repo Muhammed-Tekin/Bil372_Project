@@ -10,9 +10,9 @@ Her kuralın hangi katmanda zorlandığı önemlidir. Veritabanında zorlanan ku
 
 | No | Kural | Nerede zorlanır | Durum |
 | --- | --- | --- | --- |
-| BR-01 | Bir oyuncu aynı ürüne yalnızca bir kez sahip olabilir; sahip olduğu ürünü tekrar satın alamaz veya hediye olarak alamaz | `library` birincil anahtarı (player_id, product_id); `purchase_item` içinde kontrol | Yazıldı (PK) / Planlandı (fonksiyon) |
-| BR-02 | Satın alma yalnızca bakiye yeterliyse olur; bakiye negatif olamaz | `CHECK (wallet_balance >= 0)`; `purchase_item` içinde `SELECT … FOR UPDATE` | Yazıldı (CHECK) / Planlandı (fonksiyon) |
-| BR-03 | Bir DLC tek bir oyuna aittir; ana oyuna sahip olmayan DLC satın alamaz | `dlcs.base_game_id NOT NULL`; sahiplik kontrolü `purchase_item` içinde | Yazıldı / Planlandı |
+| BR-01 | Bir oyuncu aynı ürüne yalnızca bir kez sahip olabilir; sahip olduğu ürünü tekrar satın alamaz veya hediye olarak alamaz | `library` birincil anahtarı (player_id, product_id); `purchase_item` içinde kontrol | Tamam (T-09) |
+| BR-02 | Satın alma yalnızca bakiye yeterliyse olur; bakiye negatif olamaz | `CHECK (wallet_balance >= 0)`; `purchase_item` içinde `SELECT … FOR UPDATE` | Tamam (T-08, T-11) |
+| BR-03 | Bir DLC tek bir oyuna aittir; ana oyuna sahip olmayan DLC satın alamaz | `dlcs.base_game_id NOT NULL`; sahiplik kontrolü `purchase_item` içinde | Tamam (T-10) |
 | BR-04a | Oyuncu yalnızca kütüphanesindeki oyunu oynayabilir ve başarımını açabilir | `play_sessions` ve `player_achievements` üzerinde `library`'ye bileşik FK | Yazıldı |
 | BR-04b | Oyuncu yalnızca sahip olduğu ve toplam en az 1 saat oynadığı oyuna değerlendirme yazabilir | Trigger: `reviews` eklenmeden önce sahiplik ve `play_sessions` üzerinden toplam süre kontrolü | Tamam (`trg_reviews_rules`, T-25) |
 | BR-05 | Toplam oynama süresi 2 saatten az ve satın almadan bu yana 14 gün geçmemişse iade edilebilir | `v_refund_eligibility` view'ı; `process_refund` içinde tekrar kontrol | Tamam (T-12) |
@@ -26,7 +26,7 @@ Her kuralın hangi katmanda zorlandığı önemlidir. Veritabanında zorlanan ku
 | BR-13 | Mağazadan kaldırılmış (`is_listed = false`) bir ürün de iade kurallarına uyuyorsa iade edilebilir; iade ürünü mağazaya geri eklemez | `process_refund` `is_listed` değerine bakmaz | Tamam (S-02, T-26) |
 | BR-14 | İade onaylanınca ürün ve ona ait DLC'ler kütüphaneden çıkar; o oyunun oturum ve başarım kayıtları da silinir | `play_sessions` ve `player_achievements` üzerinde `library`'ye `ON DELETE CASCADE` | Tamam (S-03, T-12) |
 | BR-15 | Aynı sepette bir ürün hem kendine hem farklı arkadaşlara alınabilir | `UNIQUE (order_id, product_id, recipient_id)` | Yazıldı (S-06) |
-| BR-16 | Hediye yalnızca kabul edilmiş arkadaşa gönderilebilir | `purchase_item` içinde arkadaşlık kontrolü (`GS005`) | Planlandı (S-09) |
+| BR-16 | Hediye yalnızca kabul edilmiş arkadaşa gönderilebilir | `purchase_item` içinde arkadaşlık kontrolü (`GS005`) | Tamam (S-09, T-28) |
 | BR-17 | Ana oyun iade edilince oyuncunun o oyuna ait ücretli DLC'leri de otomatik iade edilir ve parası geri verilir; ücretsiz veya hediye alınmış DLC'ler yalnızca kütüphaneden çıkar | `process_refund` içinde | Tamam (S-07, T-27) |
 | BR-18 | Hediye edilen ürünün iadesini yalnızca ödeyen ister; para ödeyene döner, ürün alıcının kütüphanesinden çıkar, oynama süresi alıcınınkidir | `request_refund`, `v_refund_eligibility` | Tamam (S-08, T-29) |
 
@@ -82,7 +82,7 @@ Proje rehberindeki her şartın projede nerede karşılandığı:
 | Tablolar, anahtarlar, UNIQUE, CHECK | `sql/01_schema.sql` | Yazıldı |
 | İş mantığına uygun ON DELETE/UPDATE kuralları | `sql/01_schema.sql`, ara rapor bölüm 6 | Yazıldı |
 | İndeksler | `sql/05_indexes.sql` | Planlandı |
-| Rol bazlı erişim (GRANT/REVOKE) | `sql/02_roles.sql` | Planlandı |
+| Rol bazlı erişim (GRANT/REVOKE) | `sql/02_roles.sql` | Tamam (T-13, T-14) |
 | Toplu veri yükleme (Bulk/Batch) | `data-gen/` + `COPY` | Planlandı |
 | Ana tablolarda ≥ 250.000 satır | play_sessions, player_achievements, wallet_transactions | Planlandı |
 | Kullanıcı etkileşimli uygulama | JavaFX masaüstü uygulaması | Planlandı |

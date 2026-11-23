@@ -32,6 +32,7 @@ Fonksiyonlar iş kuralı ihlalinde `RAISE EXCEPTION … USING ERRCODE = '<kod>'`
 | `GS011` | INVALID_CREDENTIALS | Kullanıcı adı veya parola hatalı ya da hesap pasif |
 | `GS012` | INVALID_AMOUNT | Yükleme tutarı 0 veya negatif ya da 5.000'den büyük (`deposit`) |
 | `GS013` | REFUND_ALREADY_REQUESTED | Kalem için zaten bekleyen (`PENDING`) bir iade talebi var (`request_refund`) |
+| `GS014` | ORDER_CLOSED | Sipariş başka bir transaction'da açılmış ya da zaten tamamlanmış (`purchase_item`, `finalize_order`) |
 
 ### Oturumdaki kullanıcı
 
@@ -141,7 +142,7 @@ purchase_item(p_order_id integer, p_product_id integer, p_recipient_id integer D
 
 `p_recipient_id` NULL ise alıcı = ödeyen. Adımlar sırasıyla:
 
-1. Sipariş `app_user_id()`'ye ait değilse `GS010`.
+1. Sipariş `app_user_id()`'ye ait değilse `GS010`. Sipariş bu transaction'da açılmamışsa (`order_date <> now()`) `GS014`; böylece sepet tek transaction'da tamamlanmak zorundadır (TK-04). Java tarafında `autocommit` açık kalırsa bu hata alınır.
 2. Ödeyenin `players` satırını `SELECT … FOR UPDATE` ile kilitle ([TK-05](05-teknik-kararlar.md)).
 3. Ürün yoksa veya `is_listed = false` ise `GS004`.
 4. Alıcı ödeyenden farklıysa iki oyuncu arasında `ACCEPTED` arkadaşlık yoksa `GS005`.
@@ -157,7 +158,7 @@ purchase_item(p_order_id integer, p_product_id integer, p_recipient_id integer D
 finalize_order(p_order_id integer) RETURNS numeric   -- toplam tutar
 ```
 
-1. Sipariş `app_user_id()`'ye ait değilse `GS010`; kalemi yoksa `GS006`.
+1. Sipariş `app_user_id()`'ye ait değilse `GS010`. Bu transaction'da açılmamışsa veya zaten bir `PURCHASE` hareketi varsa `GS014`. Kalemi yoksa `GS006`.
 2. `total_amount = sum(unit_price)` yaz.
 3. Toplam 0'dan büyükse tek bir `PURCHASE` hareketi ekle: `amount = -total`, `order_id = p_order_id`. Bakiye 8. adımda zaten düşüldüğü için burada tekrar düşülmez.
 
@@ -253,8 +254,8 @@ Parolalar betikte yazmaz. Betik `\set` ile psql değişkeni okur ya da rolleri p
 | Rol | SELECT | INSERT / UPDATE / DELETE | EXECUTE |
 | --- | --- | --- | --- |
 | `app_auth` | — | — | authenticate |
-| `player_role` | v_catalog, v_player_profile, v_player_directory, v_refund_eligibility, genres, game_genres, achievements, game_languages, reviews; kendi satırları: library, wishlist, friendships, player_achievements, play_sessions, orders, order_items, wallet_transactions | reviews, wishlist, friendships (INSERT, UPDATE, DELETE) | create_order, purchase_item, finalize_order, request_refund, deposit, record_session, app_user_id |
-| `publisher_role` | v_publisher_sales; kendi satırları: products, games, dlcs, discounts, achievements, game_languages, game_genres; genres | products, games, dlcs, discounts, achievements, game_languages, game_genres (INSERT, UPDATE); discounts (DELETE) | app_user_id |
+| `player_role` | v_catalog, v_player_profile, v_player_directory, v_refund_eligibility, genres, game_genres, achievements, game_languages, reviews; kendi satırları: library, wishlist, friendships, player_achievements, play_sessions, orders, order_items, wallet_transactions | reviews, wishlist (INSERT, UPDATE, DELETE); friendships (INSERT, DELETE, yalnızca `status` sütununda UPDATE) | create_order, purchase_item, finalize_order, request_refund, deposit, record_session, friend_library, app_user_id |
+| `publisher_role` | v_publisher_sales; kendi satırları: products, games, dlcs, discounts, achievements, game_languages, game_genres; genres | products, games, dlcs, discounts, achievements, game_languages, game_genres (INSERT, UPDATE); discounts, game_languages, game_genres (DELETE; tür ve dil düzenlemek için) | app_user_id |
 | `admin_role` | Bütün tablo ve view'lar | users (UPDATE is_active), publishers ve users (INSERT) | process_refund, app_user_id |
 
 Ara rapordaki REVOKE örnekleri sağlanır: oyuncunun `players`, `orders`, `library` üzerinde doğrudan yazma yetkisi yoktur; yayıncının sipariş ve cüzdan tablolarına hiçbir yetkisi yoktur.
@@ -269,7 +270,9 @@ Ara rapordaki REVOKE örnekleri sağlanır: oyuncunun `players`, `orders`, `libr
 | games, dlcs, discounts, achievements, game_languages, game_genres | publisher_role | İlgili ürünün `publisher_id = app_user_id()` |
 | library, wishlist, player_achievements, play_sessions, wallet_transactions, orders | player_role | `player_id` / `buyer_id = app_user_id()` |
 | order_items | player_role | Siparişin `buyer_id` ya da `recipient_id = app_user_id()` |
-| friendships | player_role | `app_user_id() IN (user_a, user_b)` |
+| friendships | player_role | Okuma ve silme: `app_user_id() IN (user_a, user_b)`. Ekleme: `requester_id = app_user_id()` ve `PENDING`. Güncelleme (kabul): yalnızca isteği almış taraf, `PENDING` iken |
+| reviews | player_role | Okuma herkese açık; ekleme, güncelleme, silme yalnızca `player_id = app_user_id()` |
+| achievements, game_languages, game_genres | player_role | Yalnızca okuma, `USING (true)` |
 | Hepsi | admin_role | `USING (true)` |
 
 Arkadaşın kütüphanesini görme (FR-09) için `friend_library(p_friend_id)` SECURITY DEFINER fonksiyonu yazılır; kabul edilmiş arkadaş değilse `GS005`.

@@ -19,24 +19,24 @@ Durum sütununu test edildikçe doldurun: **Geçti**, **Kaldı** (nedeniyle), bo
 
 | No | Test | Beklenen | Durum |
 | --- | --- | --- | --- |
-| T-07 | Yeterli bakiyeyle iki ürünlü sepet satın al | 1 sipariş, 2 kalem, 2 kütüphane satırı, 1 PURCHASE hareketi; bakiye toplam kadar azalır | |
-| T-08 | Yetersiz bakiyeyle satın al | Hata; sipariş, kalem, kütüphane ve hareket tablolarında yeni satır yok | |
-| T-09 | Üç ürünlü sepet; üçüncüsüne zaten sahip | Bütün transaction geri alınır; ilk iki ürün de kütüphanede yok | |
-| T-10 | Ana oyuna sahip olmadan DLC satın al / hediye et | Hata; hiçbir şey yazılmaz | |
-| T-11 | İki `psql` oturumunda aynı oyuncu için eşzamanlı satın alma (birincisi COMMIT etmeden ikincisini başlat; bakiye yalnızca birine yeter) | İkinci oturum bekler; birincisi commit edince ikincisi bakiye yetersiz hatasıyla geri alınır | |
+| T-07 | Yeterli bakiyeyle iki ürünlü sepet satın al | 1 sipariş, 2 kalem, 2 kütüphane satırı, 1 PURCHASE hareketi; bakiye toplam kadar azalır | Geçti (23 Kasım, `game_store_test`) |
+| T-08 | Yetersiz bakiyeyle satın al | Hata; sipariş, kalem, kütüphane ve hareket tablolarında yeni satır yok | Geçti (23 Kasım, `game_store_test`) |
+| T-09 | Üç ürünlü sepet; üçüncüsüne zaten sahip | Bütün transaction geri alınır; ilk iki ürün de kütüphanede yok | Geçti (23 Kasım, `game_store_test`) |
+| T-10 | Ana oyuna sahip olmadan DLC satın al / hediye et | Hata; hiçbir şey yazılmaz | Geçti (23 Kasım, `game_store_test`) |
+| T-11 | İki `psql` oturumunda (betikler: `sql/tests/t11/`) aynı oyuncu için eşzamanlı satın alma (birincisi COMMIT etmeden ikincisini başlat; bakiye yalnızca birine yeter) | İkinci oturum bekler; birincisi commit edince ikincisi bakiye yetersiz hatasıyla geri alınır | Geçti (23 Kasım, `game_store_test`) |
 | T-12 | Uygun bir iadeyi onayla / 2 saatten fazla oynanmış bir ürünün iadesini onaylamaya çalış | İlkinde bakiye artar, REFUND hareketi yazılır, ürün ve DLC'leri kütüphaneden çıkar; ikincisinde hata, hiçbir şey değişmez; ilkinde o oyunun oturum ve başarım kayıtları da silinmiş olur (BR-14) | Geçti (23 Kasım, örnek veriyle) |
 | T-25 | Toplam 50 dakika oynanmış oyuna değerlendirme yaz / 61 dakika oynanmış oyuna yaz | İlki trigger hatasıyla reddedilir; ikincisi eklenir (BR-04b) | Geçti (23 Kasım, örnek veriyle) |
 | T-26 | `is_listed = false` olan bir ürünün uygun iadesini onayla | İade yapılır; ürün `is_listed = false` olarak kalır (BR-13) | Geçti (23 Kasım, örnek veriyle) |
 | T-27 | Oyuncunun satın aldığı bir DLC'si ve hediye aldığı bir DLC'si olan ana oyunun iadesini onayla | Ana oyun ve iki DLC kütüphaneden çıkar; satın alınan DLC için ek `APPROVED` iade ve `REFUND` hareketi oluşur, hediye DLC için para iadesi olmaz (BR-17) | Geçti (23 Kasım, örnek veriyle) |
-| T-28 | Arkadaş olmayan bir oyuncuya hediye gönder | `GS005`; hiçbir şey yazılmaz (BR-16) | |
+| T-28 | Arkadaş olmayan bir oyuncuya hediye gönder | `GS005`; hiçbir şey yazılmaz (BR-16) | Geçti (23 Kasım, `game_store_test`) |
 | T-29 | Hediye alan oyuncu, aldığı ürün için `request_refund` çağırsın | `GS010`; talebi yalnızca ödeyen oluşturabilir (BR-18) | Geçti (23 Kasım, örnek veriyle) |
 
 ## 3. Yetkiler
 
 | No | Test | Beklenen | Durum |
 | --- | --- | --- | --- |
-| T-13 | `app_player` ile bağlanıp `UPDATE players SET wallet_balance = …` ve `INSERT INTO orders …` çalıştır | İkisi de `permission denied` | |
-| T-14 | `app_publisher` ile, `app.user_id` = yayıncı A iken ürünleri listele | Yalnızca A'nın ürünleri görünür (RLS) | |
+| T-13 | `app_player` ile bağlanıp `UPDATE players SET wallet_balance = …` ve `INSERT INTO orders …` çalıştır | İkisi de `permission denied` | Geçti (23 Kasım, `game_store_test`) |
+| T-14 | `app_publisher` ile, `app.user_id` = yayıncı A iken ürünleri listele | Yalnızca A'nın ürünleri görünür (RLS) | Geçti (23 Kasım, `game_store_test`) |
 
 ## 4. Veri
 
@@ -69,7 +69,7 @@ WHERE p.wallet_balance <> coalesce(w.s, 0);
 
 | No | Test | Beklenen | Durum |
 | --- | --- | --- | --- |
-| T-21 | Üç demo hesabıyla giriş; yanlış parola | Her rol kendi menüsünü görür; yanlış parolada anlaşılır mesaj | |
+| T-21 | Üç demo hesabıyla giriş; yanlış parola | Her rol kendi menüsünü görür; yanlış parolada anlaşılır mesaj | Geçti (23 Kasım, `game_store_test`) |
 | T-22 | Arayüzden T-08 ve T-09 senaryoları | Türkçe hata mesajı; veritabanında iz kalmaz | |
 | T-23 | Performans ekranında bir sorguyu karşılaştır | İki plan ve iki süre görünür; indeks ekrandan sonra hâlâ var | |
 | T-24 | Mağaza aramasına `' OR 1=1 --` yaz | Normal arama gibi davranır (PreparedStatement), hata veya fazladan sonuç yok | |

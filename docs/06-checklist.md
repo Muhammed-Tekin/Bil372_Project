@@ -29,13 +29,14 @@ Sorumlular öneridir: ders, her üyenin bütün aşamalarda görev almasını is
 - [x] `03_views.sql`: app_user_id() ve v_catalog, v_publisher_sales, v_player_profile, v_player_directory, v_refund_eligibility (T) — 23 Kasım; örnek veriyle test edildi
 Ayrıntılar: [12 SQL spesifikasyonu](12-sql-spesifikasyonu.md)
 
-- [ ] `04_functions.sql`: authenticate (M) — `app_user_id` artık `03_views.sql`'de (T, 23 Kasım; [TK-14](05-teknik-kararlar.md)); burada tekrar tanımlanmaz
-- [ ] `04_functions.sql`: create_order, purchase_item, finalize_order (M)
+- [x] `04_functions.sql`: authenticate (M) — `app_user_id` artık `03_views.sql`'de (T, 23 Kasım; [TK-14](05-teknik-kararlar.md)); burada tekrar tanımlanmaz — yazıldı (23 Kasım), sunucuda test bekliyor; T-21 geçti
+- [x] `04_functions.sql`: create_order, purchase_item, finalize_order (M) — 23 Kasım; T-07–T-11, T-28 geçti
 - [x] `04_functions.sql`: request_refund, process_refund (T) — 23 Kasım; T-12, T-26, T-27, T-29 geçti
 - [x] `04_functions.sql`: deposit, record_session, friend_library (T) — 23 Kasım
 - [x] `04_functions.sql`: değerlendirme kuralı trigger'ı — en az 1 saat oynama (BR-04b) (T) — 23 Kasım; T-25 geçti
-- [ ] `02_roles.sql`: grup rolleri, giriş rolleri, GRANT/REVOKE (M)
-- [ ] `02_roles.sql`: yayıncı için Row Level Security (M)
+- [x] `02_roles.sql`: grup rolleri, giriş rolleri, GRANT/REVOKE (M) — 23 Kasım; T-13 geçti
+- [x] `02_roles.sql`: Row Level Security — yayıncı, oyuncu ve `reviews` (M) — 23 Kasım; T-14 ve değerlendirme RLS testi geçti
+- [x] `sql/tests/test_purchase_roles.sql` sunucuda çalıştırıldı, bütün satırlar GEÇTİ; iki açık bilerek geri açıldığında test KALDI verdi (M) — 23 Kasım
 - [ ] Kısıt, transaction ve yetki testleri T-01–T-14, T-25–T-29 geçti ([07](07-test-plani.md)) (M, T)
 
 ## 2. Veri — 25 Kasım
