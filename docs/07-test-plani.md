@@ -24,12 +24,12 @@ Durum sütununu test edildikçe doldurun: **Geçti**, **Kaldı** (nedeniyle), bo
 | T-09 | Üç ürünlü sepet; üçüncüsüne zaten sahip | Bütün transaction geri alınır; ilk iki ürün de kütüphanede yok | |
 | T-10 | Ana oyuna sahip olmadan DLC satın al / hediye et | Hata; hiçbir şey yazılmaz | |
 | T-11 | İki `psql` oturumunda aynı oyuncu için eşzamanlı satın alma (birincisi COMMIT etmeden ikincisini başlat; bakiye yalnızca birine yeter) | İkinci oturum bekler; birincisi commit edince ikincisi bakiye yetersiz hatasıyla geri alınır | |
-| T-12 | Uygun bir iadeyi onayla / 2 saatten fazla oynanmış bir ürünün iadesini onaylamaya çalış | İlkinde bakiye artar, REFUND hareketi yazılır, ürün ve DLC'leri kütüphaneden çıkar; ikincisinde hata, hiçbir şey değişmez; ilkinde o oyunun oturum ve başarım kayıtları da silinmiş olur (BR-14) | |
-| T-25 | Toplam 50 dakika oynanmış oyuna değerlendirme yaz / 61 dakika oynanmış oyuna yaz | İlki trigger hatasıyla reddedilir; ikincisi eklenir (BR-04b) | |
-| T-26 | `is_listed = false` olan bir ürünün uygun iadesini onayla | İade yapılır; ürün `is_listed = false` olarak kalır (BR-13) | |
-| T-27 | Oyuncunun satın aldığı bir DLC'si ve hediye aldığı bir DLC'si olan ana oyunun iadesini onayla | Ana oyun ve iki DLC kütüphaneden çıkar; satın alınan DLC için ek `APPROVED` iade ve `REFUND` hareketi oluşur, hediye DLC için para iadesi olmaz (BR-17) | |
+| T-12 | Uygun bir iadeyi onayla / 2 saatten fazla oynanmış bir ürünün iadesini onaylamaya çalış | İlkinde bakiye artar, REFUND hareketi yazılır, ürün ve DLC'leri kütüphaneden çıkar; ikincisinde hata, hiçbir şey değişmez; ilkinde o oyunun oturum ve başarım kayıtları da silinmiş olur (BR-14) | Geçti (23 Kasım, örnek veriyle) |
+| T-25 | Toplam 50 dakika oynanmış oyuna değerlendirme yaz / 61 dakika oynanmış oyuna yaz | İlki trigger hatasıyla reddedilir; ikincisi eklenir (BR-04b) | Geçti (23 Kasım, örnek veriyle) |
+| T-26 | `is_listed = false` olan bir ürünün uygun iadesini onayla | İade yapılır; ürün `is_listed = false` olarak kalır (BR-13) | Geçti (23 Kasım, örnek veriyle) |
+| T-27 | Oyuncunun satın aldığı bir DLC'si ve hediye aldığı bir DLC'si olan ana oyunun iadesini onayla | Ana oyun ve iki DLC kütüphaneden çıkar; satın alınan DLC için ek `APPROVED` iade ve `REFUND` hareketi oluşur, hediye DLC için para iadesi olmaz (BR-17) | Geçti (23 Kasım, örnek veriyle) |
 | T-28 | Arkadaş olmayan bir oyuncuya hediye gönder | `GS005`; hiçbir şey yazılmaz (BR-16) | |
-| T-29 | Hediye alan oyuncu, aldığı ürün için `request_refund` çağırsın | `GS010`; talebi yalnızca ödeyen oluşturabilir (BR-18) | |
+| T-29 | Hediye alan oyuncu, aldığı ürün için `request_refund` çağırsın | `GS010`; talebi yalnızca ödeyen oluşturabilir (BR-18) | Geçti (23 Kasım, örnek veriyle) |
 
 ## 3. Yetkiler
 
