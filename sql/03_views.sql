@@ -1,0 +1,214 @@
+-- BİL372 Dijital Oyun Mağazası
+-- 03_views.sql: mağaza, yayıncı raporu, profil, oyuncu arama ve iade uygunluğu view'ları
+-- Çalışma sırası: 01_schema.sql'den sonra, 04_functions.sql'den önce.
+-- Spesifikasyon: docs/12-sql-spesifikasyonu.md, "03_views.sql" bölümü.
+--
+-- Notlar:
+-- * View'lar tablo sahibine aittir ve security_invoker kullanmaz; rollerin alttaki
+--   tablolara yetkisi gerekmez.
+-- * v_publisher_sales, v_player_profile ve v_refund_eligibility oturumdaki kullanıcıyı
+--   app_user_id() ile öğrenir. View oluşturulurken fonksiyonun var olması gerektiği için
+--   app_user_id() bu dosyada tanımlanır (04_functions.sql'den önce çalışır).
+-- * Admin kontrolü pg_has_role(current_user, 'admin_role', 'MEMBER') ile yapılır.
+--   admin_role, 02_roles.sql ile oluşturulur; o çalışmadan bu üç view sorgulanırsa
+--   "role does not exist" hatası alınır.
+
+SET search_path TO store;
+
+------------------------------------------------------------
+-- Oturumdaki kullanıcı
+------------------------------------------------------------
+
+-- app.user_id oturum değişkenini integer olarak döndürür; yoksa GS010 (NOT_AUTHORIZED)
+CREATE OR REPLACE FUNCTION app_user_id()
+RETURNS integer
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+    v_setting text := current_setting('app.user_id', true);
+BEGIN
+    IF v_setting IS NULL OR btrim(v_setting) = '' THEN
+        RAISE EXCEPTION 'Oturumda kullanıcı yok (app.user_id ayarlanmamış)'
+            USING ERRCODE = 'GS010';
+    END IF;
+    RETURN v_setting::integer;
+END;
+$$;
+
+------------------------------------------------------------
+-- v_catalog — mağaza ekranı
+------------------------------------------------------------
+
+CREATE OR REPLACE VIEW v_catalog AS
+SELECT
+    p.product_id,
+    p.title,
+    p.description,
+    p.product_type,
+    p.release_date,
+    p.age_rating,
+    p.publisher_id,
+    pub.company_name                                   AS publisher_name,
+    d.base_game_id,
+    p.base_price,
+    COALESCE(ad.percent, 0)::smallint                  AS discount_pct,
+    -- Türetilmiş nitelik: ödenen fiyat kuralı (indirim yoksa taban fiyat)
+    CASE
+        WHEN ad.percent IS NULL THEN p.base_price
+        ELSE round(p.base_price * (100 - ad.percent) / 100.0, 2)
+    END                                                AS current_price,
+    ad.end_at                                          AS discount_ends_at,
+    -- DLC için ana oyunun türleri
+    (SELECT string_agg(g.name, ', ' ORDER BY g.name)
+       FROM game_genres gg
+       JOIN genres g ON g.genre_id = gg.genre_id
+      WHERE gg.game_id = COALESCE(d.base_game_id, p.product_id)) AS genres,
+    COALESCE(rv.review_count, 0)                       AS review_count,
+    -- Türetilmiş nitelik: tavsiye oranı (0–1); değerlendirme yoksa NULL
+    rv.recommend_ratio
+FROM products p
+JOIN publishers pub ON pub.user_id = p.publisher_id
+LEFT JOIN dlcs d    ON d.product_id = p.product_id
+-- EXCLUDE kısıtı sayesinde en fazla bir aktif indirim olur
+LEFT JOIN discounts ad
+       ON ad.product_id = p.product_id
+      AND ad.start_at <= now()
+      AND now() < ad.end_at
+LEFT JOIN (
+    SELECT game_id,
+           count(*)                                          AS review_count,
+           round(avg(CASE WHEN recommended THEN 1 ELSE 0 END), 2) AS recommend_ratio
+      FROM reviews
+     GROUP BY game_id
+) rv ON rv.game_id = p.product_id
+WHERE p.is_listed;
+
+------------------------------------------------------------
+-- v_publisher_sales — yayıncı raporları (ay ve ürün bazında)
+------------------------------------------------------------
+
+CREATE OR REPLACE VIEW v_publisher_sales AS
+SELECT
+    p.publisher_id,
+    p.product_id,
+    p.title,
+    date_trunc('month', o.order_date)::date            AS month,
+    count(*)                                           AS units_sold,
+    sum(oi.unit_price)                                 AS gross_revenue,
+    count(r.refund_id)                                 AS refund_count,
+    COALESCE(sum(r.amount), 0)                         AS refunded_amount,
+    sum(oi.unit_price) - COALESCE(sum(r.amount), 0)    AS net_revenue
+FROM order_items oi
+JOIN orders   o ON o.order_id = oi.order_id
+JOIN products p ON p.product_id = oi.product_id
+-- refunds.item_id UNIQUE olduğu için bu birleştirme satırları çoğaltmaz
+LEFT JOIN refunds r
+       ON r.item_id = oi.item_id
+      AND r.status = 'APPROVED'
+WHERE p.publisher_id = app_user_id()
+   OR pg_has_role(current_user, 'admin_role', 'MEMBER')
+GROUP BY p.publisher_id, p.product_id, p.title, date_trunc('month', o.order_date)::date;
+
+------------------------------------------------------------
+-- v_player_profile — profil ekranı
+------------------------------------------------------------
+
+CREATE OR REPLACE VIEW v_player_profile AS
+SELECT
+    pl.user_id                                         AS player_id,
+    u.username,
+    u.country,
+    -- Türetilmiş nitelik: yaş
+    date_part('year', age(u.birth_date))::integer      AS age,
+    pl.wallet_balance,
+    pl.level,
+    (SELECT count(*)
+       FROM library l
+       JOIN products p ON p.product_id = l.product_id
+      WHERE l.player_id = pl.user_id
+        AND p.product_type = 'GAME')                   AS game_count,
+    -- Türetilmiş nitelik: oturum sürelerinin (duration) toplamı, dakika
+    (SELECT COALESCE(round(sum(EXTRACT(EPOCH FROM (s.end_time - s.start_time))) / 60), 0)::bigint
+       FROM play_sessions s
+      WHERE s.player_id = pl.user_id)                  AS total_play_minutes,
+    (SELECT count(*)
+       FROM player_achievements pa
+      WHERE pa.player_id = pl.user_id)                 AS achievement_count,
+    (SELECT COALESCE(sum(a.points), 0)
+       FROM player_achievements pa
+       JOIN achievements a
+         ON a.game_id = pa.game_id AND a.ach_no = pa.ach_no
+      WHERE pa.player_id = pl.user_id)                 AS achievement_points,
+    (SELECT count(*)
+       FROM friendships f
+      WHERE f.status = 'ACCEPTED'
+        AND pl.user_id IN (f.user_a, f.user_b))        AS friend_count,
+    (SELECT count(*)
+       FROM reviews r
+      WHERE r.player_id = pl.user_id)                  AS review_count
+FROM players pl
+JOIN users u ON u.user_id = pl.user_id
+-- Bakiye kişisel bilgi: oyuncu yalnızca kendi satırını görür, admin hepsini
+WHERE pl.user_id = app_user_id()
+   OR pg_has_role(current_user, 'admin_role', 'MEMBER');
+
+------------------------------------------------------------
+-- v_player_directory — arkadaş arama
+------------------------------------------------------------
+
+CREATE OR REPLACE VIEW v_player_directory AS
+SELECT
+    pl.user_id AS player_id,
+    u.username,
+    u.country
+FROM players pl
+JOIN users u ON u.user_id = pl.user_id
+WHERE u.is_active;
+
+------------------------------------------------------------
+-- v_refund_eligibility — iade ekranları (her sipariş kalemi için bir satır)
+------------------------------------------------------------
+
+CREATE OR REPLACE VIEW v_refund_eligibility AS
+SELECT
+    x.*,
+    (x.owned
+     AND x.play_minutes < 120
+     AND x.order_date > now() - interval '14 days'
+     AND (x.refund_status IS NULL OR x.refund_status = 'PENDING')) AS is_eligible
+FROM (
+    SELECT
+        oi.item_id,
+        oi.order_id,
+        o.buyer_id,
+        oi.recipient_id,
+        oi.product_id,
+        p.title,
+        p.product_type,
+        oi.unit_price                                  AS paid_amount,
+        o.order_date,
+        (CURRENT_DATE - o.order_date::date)            AS days_since_purchase,
+        -- Oyun: alıcının o oyundaki oturumları.
+        -- DLC: alıcının ana oyundaki, DLC'yi edindikten sonraki oturumları.
+        -- Oynama süresi her zaman alıcınındır (hediyede de, BR-18).
+        (SELECT COALESCE(round(sum(EXTRACT(EPOCH FROM (s.end_time - s.start_time))) / 60), 0)::integer
+           FROM play_sessions s
+          WHERE s.player_id = oi.recipient_id
+            AND s.game_id = COALESCE(d.base_game_id, oi.product_id)
+            AND (d.product_id IS NULL
+                 OR s.start_time >= COALESCE(l.acquired_at, o.order_date))) AS play_minutes,
+        (l.player_id IS NOT NULL)                      AS owned,
+        r.refund_id,
+        r.status                                       AS refund_status
+    FROM order_items oi
+    JOIN orders   o ON o.order_id = oi.order_id
+    JOIN products p ON p.product_id = oi.product_id
+    LEFT JOIN dlcs d    ON d.product_id = oi.product_id
+    LEFT JOIN library l ON l.player_id = oi.recipient_id
+                       AND l.product_id = oi.product_id
+    LEFT JOIN refunds r ON r.item_id = oi.item_id
+    -- Oyuncu yalnızca ödediği kalemleri görür, admin hepsini
+    WHERE o.buyer_id = app_user_id()
+       OR pg_has_role(current_user, 'admin_role', 'MEMBER')
+) x;

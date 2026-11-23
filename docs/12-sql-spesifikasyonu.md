@@ -39,6 +39,8 @@ store.app_user_id() RETURNS integer   -- STABLE
 
 `current_setting('app.user_id', true)` değerini integer'a çevirir. Değer yoksa veya boşsa `GS010` hatası verir. Bütün fonksiyonlar, view'lar ve RLS politikaları kullanıcıyı bu fonksiyonla öğrenir; parametre olarak kullanıcı kimliği almazlar. Böylece bir oyuncu başkası adına satın alma yapamaz.
 
+**Tanımlandığı yer:** `03_views.sql`. Üç view bu fonksiyonu kullandığı ve view oluşturulurken fonksiyonun var olması gerektiği için, kurulum sırasında view'lardan sonra gelen `04_functions.sql`'de tanımlanamaz. `04_functions.sql` bu fonksiyonu tekrar tanımlamaz, yalnızca kullanır.
+
 ## 03_views.sql
 
 Bütün view'lar tablo sahibine aittir ve `security_invoker` kullanmaz; böylece rollerin alttaki tablolara yetkisi gerekmez.
