@@ -79,6 +79,8 @@ public static <T> T inTransaction(Connection c, SqlWork<T> work) throws SQLExcep
 | `GS009` | Değerlendirme yazmak için oyunu en az 1 saat oynamış olmalısınız. |
 | `GS010` | Bu işlem için yetkiniz yok. |
 | `GS011` | Kullanıcı adı veya parola hatalı. |
+| `GS012` | Yükleme tutarı 0'dan büyük ve en fazla 5.000 TL olmalı. |
+| `GS013` | Bu ürün için zaten bekleyen bir iade talebiniz var. |
 | `23xxx` (kısıt ihlali) | Kaydedilemedi: girilen bilgiler kurallara uymuyor. (Ayrıntı log'a yazılır.) |
 | `42501` (yetki) | Bu işlem için yetkiniz yok. |
 | Diğer | Beklenmeyen bir veritabanı hatası oluştu. (Ayrıntı log'a yazılır.) |
