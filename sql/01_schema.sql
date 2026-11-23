@@ -9,6 +9,9 @@ SET search_path TO store;
 -- İndirim aralıklarının çakışmasını engelleyen EXCLUDE kısıtı için
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
+-- Parola hash'i için crypt() ve gen_salt() (authenticate, TK-12)
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 ------------------------------------------------------------
 -- Kullanıcılar (disjoint, total specialization)
 ------------------------------------------------------------
