@@ -14,8 +14,8 @@ Her kuralın hangi katmanda zorlandığı önemlidir. Veritabanında zorlanan ku
 | BR-02 | Satın alma yalnızca bakiye yeterliyse olur; bakiye negatif olamaz | `CHECK (wallet_balance >= 0)`; `purchase_item` içinde `SELECT … FOR UPDATE` | Yazıldı (CHECK) / Planlandı (fonksiyon) |
 | BR-03 | Bir DLC tek bir oyuna aittir; ana oyuna sahip olmayan DLC satın alamaz | `dlcs.base_game_id NOT NULL`; sahiplik kontrolü `purchase_item` içinde | Yazıldı / Planlandı |
 | BR-04a | Oyuncu yalnızca kütüphanesindeki oyunu oynayabilir ve başarımını açabilir | `play_sessions` ve `player_achievements` üzerinde `library`'ye bileşik FK | Yazıldı |
-| BR-04b | Oyuncu yalnızca sahip olduğu ve toplam en az 1 saat oynadığı oyuna değerlendirme yazabilir | Trigger: `reviews` eklenmeden önce sahiplik ve `play_sessions` üzerinden toplam süre kontrolü | Planlandı (eşik S-01 ile belirlendi) |
-| BR-05 | Toplam oynama süresi 2 saatten az ve satın almadan bu yana 14 gün geçmemişse iade edilebilir | `v_refund_eligibility` view'ı; `process_refund` içinde tekrar kontrol | Planlandı |
+| BR-04b | Oyuncu yalnızca sahip olduğu ve toplam en az 1 saat oynadığı oyuna değerlendirme yazabilir | Trigger: `reviews` eklenmeden önce sahiplik ve `play_sessions` üzerinden toplam süre kontrolü | Tamam (`trg_reviews_rules`, T-25) |
+| BR-05 | Toplam oynama süresi 2 saatten az ve satın almadan bu yana 14 gün geçmemişse iade edilebilir | `v_refund_eligibility` view'ı; `process_refund` içinde tekrar kontrol | Tamam (T-12) |
 | BR-06 | Sipariş kaleminde satın alma anındaki fiyat ve indirim oranı saklanır | `order_items.unit_price`, `discount_pct` | Yazıldı |
 | BR-07 | Bir üründe aynı anda en fazla bir aktif indirim olur; oran %1–%90 | `EXCLUDE USING gist` ve `CHECK (percent BETWEEN 1 AND 90)` | Yazıldı |
 | BR-08 | Satışı yapılmış ürün silinmez, mağazadan kaldırılır; mali kayıtlar korunur | `ON DELETE RESTRICT` (orders, order_items, wallet_transactions); `is_listed`, `is_active` | Yazıldı |
@@ -23,12 +23,12 @@ Her kuralın hangi katmanda zorlandığı önemlidir. Veritabanında zorlanan ku
 | BR-10 | Bakiye yükleme hiçbir siparişe bağlı değildir; harcama ve iade bir siparişe bağlıdır | `CHECK ((tx_type = 'DEPOSIT') = (order_id IS NULL))` | Yazıldı |
 | BR-11 | Harcama negatif, yükleme ve iade pozitif tutarla yazılır | `wallet_transactions` üzerinde CHECK | Yazıldı |
 | BR-12 | Arkadaşlık tek satırda tutulur; isteği gönderen taraflardan biridir | `CHECK (user_a < user_b)`, `CHECK (requester_id IN (user_a, user_b))` | Yazıldı |
-| BR-13 | Mağazadan kaldırılmış (`is_listed = false`) bir ürün de iade kurallarına uyuyorsa iade edilebilir; iade ürünü mağazaya geri eklemez | `process_refund` `is_listed` değerine bakmaz | Planlandı (S-02) |
-| BR-14 | İade onaylanınca ürün ve ona ait DLC'ler kütüphaneden çıkar; o oyunun oturum ve başarım kayıtları da silinir | `play_sessions` ve `player_achievements` üzerinde `library`'ye `ON DELETE CASCADE` | Yazıldı (CASCADE) / Planlandı (fonksiyon) (S-03) |
+| BR-13 | Mağazadan kaldırılmış (`is_listed = false`) bir ürün de iade kurallarına uyuyorsa iade edilebilir; iade ürünü mağazaya geri eklemez | `process_refund` `is_listed` değerine bakmaz | Tamam (S-02, T-26) |
+| BR-14 | İade onaylanınca ürün ve ona ait DLC'ler kütüphaneden çıkar; o oyunun oturum ve başarım kayıtları da silinir | `play_sessions` ve `player_achievements` üzerinde `library`'ye `ON DELETE CASCADE` | Tamam (S-03, T-12) |
 | BR-15 | Aynı sepette bir ürün hem kendine hem farklı arkadaşlara alınabilir | `UNIQUE (order_id, product_id, recipient_id)` | Yazıldı (S-06) |
 | BR-16 | Hediye yalnızca kabul edilmiş arkadaşa gönderilebilir | `purchase_item` içinde arkadaşlık kontrolü (`GS005`) | Planlandı (S-09) |
-| BR-17 | Ana oyun iade edilince oyuncunun o oyuna ait ücretli DLC'leri de otomatik iade edilir ve parası geri verilir; ücretsiz veya hediye alınmış DLC'ler yalnızca kütüphaneden çıkar | `process_refund` içinde | Planlandı (S-07) |
-| BR-18 | Hediye edilen ürünün iadesini yalnızca ödeyen ister; para ödeyene döner, ürün alıcının kütüphanesinden çıkar, oynama süresi alıcınınkidir | `request_refund`, `v_refund_eligibility` | Planlandı (S-08) |
+| BR-17 | Ana oyun iade edilince oyuncunun o oyuna ait ücretli DLC'leri de otomatik iade edilir ve parası geri verilir; ücretsiz veya hediye alınmış DLC'ler yalnızca kütüphaneden çıkar | `process_refund` içinde | Tamam (S-07, T-27) |
+| BR-18 | Hediye edilen ürünün iadesini yalnızca ödeyen ister; para ödeyene döner, ürün alıcının kütüphanesinden çıkar, oynama süresi alıcınınkidir | `request_refund`, `v_refund_eligibility` | Tamam (S-08, T-29) |
 
 ## 2. Fonksiyonel gereksinimler
 
@@ -88,7 +88,7 @@ Proje rehberindeki her şartın projede nerede karşılandığı:
 | Kullanıcı etkileşimli uygulama | JavaFX masaüstü uygulaması | Planlandı |
 | İki veya üç katmanlı mimari, ODBC/JDBC | İki katmanlı, PostgreSQL JDBC sürücüsü | Planlandı |
 | Transaction yönetimi (BEGIN/COMMIT/ROLLBACK) | Satın alma, hediye, iade akışları | Planlandı |
-| View'lar | `sql/03_views.sql` (5 view) | Yazıldı |
+| View'lar | `sql/03_views.sql` (5 view) | Tamam |
 | En az 5 analitik sorgu (3+ tablo JOIN, subquery, GROUP BY/HAVING veya window) | `sql/06_queries.sql` (7 sorgu) | Planlandı |
 | Sorgu maliyeti analizi ve indeks karşılaştırması | `sql/07_index_benchmark.sql`, performans ekranı | Planlandı |
 | Yazılım, donanım ve VTYS bilgileri | Son rapor bölüm 5 | Planlandı |
