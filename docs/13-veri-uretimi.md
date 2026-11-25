@@ -7,10 +7,11 @@
 | Dosya | İçerik |
 | --- | --- |
 | `data-gen/generate.py` | CSV üretir |
-| `data-gen/requirements.txt` | `Faker==30.*` (başka bağımlılık yok) |
+| `data-gen/requirements.txt` | Boş: betik yalnızca Python standart kütüphanesini kullanır ([TK-15](05-teknik-kararlar.md)) |
 | `data-gen/load.sql` | CSV'leri `\copy` ile yükler, sequence'leri ayarlar, `ANALYZE` yapar |
 | `data-gen/demo.sql` | Demo hesaplarını, demo anına göre güncel tarihlerle ekler |
 | `data-gen/out/` | Üretilen CSV'ler (`.gitignore`'da) |
+| `sql/tests/test_data_load.sql` | Yüklenen verinin kurallara uyduğunu kontrol eden 19 sorgu |
 
 ## Çalıştırma
 
@@ -28,11 +29,12 @@ psql -U postgres -d game_store -v ON_ERROR_STOP=1 -v demo_pw=PAROLA -f data-gen/
 
 ## Genel kurallar
 
-- **Tekrarlanabilirlik:** `random.seed(372)` ve `Faker.seed(372)`. Aynı komut her seferinde aynı CSV'leri üretir.
+- **Tekrarlanabilirlik:** `random.seed(372)`. Faker kullanılmaz; isimler betikteki sabit listelerden üretilir ([TK-15](05-teknik-kararlar.md)). Aynı komut her bilgisayarda aynı CSV'leri üretir.
+- **Dosya düzeni:** `generate.py` iki bölümdür: "Bölüm 1 (T)" adım 1–9, "Bölüm 2 (M)" adım 10–12. Adımlar arasındaki veri `Data` nesnesinde tutulur; 10–12. adımların kullanabileceği alanlar Bölüm 2'nin başındaki yorumda listelidir.
 - **Sabit "şimdi":** `REFERENCE_NOW = 2026-11-15 00:00`. Bütün tarihler 2024-01-01 ile bu an arasındadır. Demo için güncel tarih gereken veriler `demo.sql`'de `now()`'a göre eklenir.
 - **Anahtarlar:** Bütün ID'ler betikte açıkça üretilir (1'den başlayarak). `load.sql` yüklemeden sonra her `SERIAL`/`BIGSERIAL` sequence'ini `setval(pg_get_serial_sequence(...), max(id))` ile ayarlar; yoksa uygulamanın ilk INSERT'i "duplicate key" hatası verir.
 - **CSV biçimi:** UTF-8, başlık satırlı, sütun sırası tablodakiyle aynı, NULL = boş alan, zaman `YYYY-MM-DD HH:MM:SS`, ondalık ayırıcı nokta.
-- **Parolalar:** CSV'deki `password_hash` sütunu `x` yer tutucusudur. `load.sql`, bütün kullanıcılara tek bir hash verir: `UPDATE store.users SET password_hash = (SELECT crypt(:'demo_pw', gen_salt('bf', 8)));` Alt sorgu bir kez hesaplanır ([TK-12](05-teknik-kararlar.md)).
+- **Parolalar:** CSV'deki `password_hash` sütunu `x` yer tutucusudur. `load.sql`, bütün kullanıcılara tek bir hash verir: `UPDATE store.users SET password_hash = (SELECT store.crypt(:'demo_pw', store.gen_salt('bf', 8)));` Alt sorgu bir kez hesaplanır ([TK-12](05-teknik-kararlar.md)). `pgcrypto` `store` şemasına kurulu olduğu için fonksiyonlar şema adıyla çağrılır.
 - **Kural uyumu:** Betik, veritabanındaki kısıtları önceden kendisi uygular. Yükleme sırasında bir kısıt hatası alınıyorsa sorun betiktedir; kısıt gevşetilmez.
 
 ## Hedef satır sayıları
@@ -89,9 +91,9 @@ Sıra, yabancı anahtarlara ve zaman sırasına göredir. Betik her tabloyu bell
    - `orders.total_amount` = kalemlerin `unit_price` toplamı.
    - Son olarak `players.wallet_balance` = o oyuncunun bütün hareketlerinin toplamı (T-15 bunu kontrol eder).
 9. **refunds**
-   - Ücretli kalemlerin ~%2,5'i için talep; `requested_at` siparişten sonraki 0–13 gün içinde.
+   - Ücretli kalemlerin ~%2,5'i için talep; `requested_at` siparişten sonraki 0–13 gün içinde. Kararlı (`APPROVED`/`REJECTED`) talepler, `REFERENCE_NOW`'dan en az 17 gün önceki siparişlerden seçilir.
    - `APPROVED`: O kalemin kütüphane satırı hiç üretilmez (ya da üretildiyse silinir) ve o ürün için oturum/başarım üretilmez (BR-14). Ödeyene `REFUND` hareketi eklenir; sipariş durumu `REFUNDED` / `PARTIALLY_REFUNDED` yapılır. Bunlar 8. adımdaki bakiye hesabından önce yapılmalıdır.
-   - Onaylanan iade bir oyunsa, alıcının o oyuna ait DLC'leri de kütüphanede bulunmaz; bunlardan satın alınmış olanlar için ayrıca `APPROVED` iade ve `REFUND` hareketi üretilir (BR-17). Basitlik için iade edilecek oyunlar, DLC'si olmayan kütüphane satırlarından seçilebilir.
+   - Onaylanan iade bir oyunsa, alıcının o oyuna ait DLC'leri de kütüphanede bulunmaz; bunlardan satın alınmış olanlar için ayrıca `APPROVED` iade ve `REFUND` hareketi üretilir (BR-17). Basitlik için iade edilecek oyunlar, DLC'si olmayan kütüphane satırlarından seçilebilir. **Uygulanan:** alıcının o oyun için hiç DLC satın almadığı oyun kalemleri onaylanır; aksi halde onaydan sonra DLC alınmış olurdu (BR-03).
    - Hediye kalemlerinin iadesinde para ödeyene döner, ürün alıcının kütüphanesinden çıkar (BR-18).
    - `REJECTED`: Kütüphane satırı kalır.
    - `PENDING`: `REFERENCE_NOW` öncesindeki son 14 güne düşen siparişlerden seçilir.
@@ -113,7 +115,7 @@ ALTER TABLE store.reviews DISABLE TRIGGER trg_reviews_rules;
 \copy store.users FROM 'data-gen/out/users.csv' WITH (FORMAT csv, HEADER true)
 ... (yukarıdaki sırayla, her tablo için bir \copy)
 ALTER TABLE store.reviews ENABLE TRIGGER trg_reviews_rules;
-UPDATE store.users SET password_hash = (SELECT crypt(:'demo_pw', gen_salt('bf', 8)));
+UPDATE store.users SET password_hash = (SELECT store.crypt(:'demo_pw', store.gen_salt('bf', 8)));
 SELECT setval(pg_get_serial_sequence('store.users', 'user_id'), max(user_id)) FROM store.users;
 ... (her SERIAL/BIGSERIAL sütun için)
 COMMIT;
@@ -122,6 +124,29 @@ ANALYZE;
 
 - Trigger yükleme sırasında kapatılır: 40.000 değerlendirmenin her biri için, henüz indeksi olmayan 600.000 satırlık `play_sessions` taranırsa yükleme saatler sürer. Verinin kurala uyduğu T-17 ile ayrıca kontrol edilir.
 - `\timing on` ile her `\copy` süresi ölçülür ve son rapora yazılır ([09](09-son-rapor-plani.md) bölüm 5.6).
+
+## Ölçülen süreler (25 Kasım, adım 1–9)
+
+Ölçüm PostgreSQL 16 test sunucusunda, tam veriyle (`--scale 1.0`) yapıldı; demo bilgisayarında tekrar ölçülüp son rapora yazılmalı. Adım 10–12 tabloları henüz boştu.
+
+| Adım | Satır | Süre |
+| --- | --- | --- |
+| `generate.py` (adım 1–9, CSV yazma dahil) | ~760.000 | 11 sn |
+| `\copy` users | 20.105 | 77 ms |
+| `\copy` friendships | 40.000 | 304 ms |
+| `\copy` achievements | 30.679 | 178 ms |
+| `\copy` orders | 99.998 | 458 ms |
+| `\copy` order_items | 165.019 | 2.078 ms |
+| `\copy` library | 180.219 | 2.305 ms |
+| `\copy` wallet_transactions | 262.473 | 1.709 ms |
+| Diğer 13 tablo | ~23.000 | < 300 ms |
+| Parola hash'i (`UPDATE users`) | 20.105 | 201 ms |
+| `ANALYZE` | — | 335 ms |
+| **Toplam `load.sql`** | | **~8 sn** |
+
+`order_items` ve `library` daha yavaş çünkü her satırda yabancı anahtar kontrolleri (sırasıyla 3 ve 3 FK) ve UNIQUE indeksi güncellemesi yapılıyor.
+
+Üretilen sayılar (tam veri): users 20.105, products 4.000, discounts 5.557, achievements 30.679, friendships 40.000, orders 99.998, order_items 165.019, library 180.219, wallet_transactions 262.473 (160.000 DEPOSIT, 99.998 PURCHASE, 2.475 REFUND), refunds 4.125 (%60 APPROVED, %30 REJECTED, %10 PENDING). Kalemlerin %12,9'u hediye, sipariş başına ortalama 1,65 kalem.
 
 ## demo.sql
 
@@ -138,4 +163,4 @@ Parolalar `load.sql` ile aynı `demo_pw` değişkeninden gelir.
 
 ## Kontrol
 
-Yükleme sonrası [07 Test planı](07-test-plani.md)'ndaki T-15, T-16 ve T-17 çalıştırılır. Ek olarak: `SELECT count(*) FROM store.discounts` EXCLUDE yüzünden eksik değil, `orders` ile `PURCHASE` hareketi sayısı eşit, `APPROVED` iadelerin kalemleri kütüphanede yok.
+Yükleme sonrası [07 Test planı](07-test-plani.md)'ndaki T-15, T-16 ve T-17 çalıştırılır. Adım 1–9 için hazır kontroller: `psql -U postgres -d game_store -f sql/tests/test_data_load.sql` (19 kontrol; her biri "GEÇTİ" olmalı). Ek olarak: `SELECT count(*) FROM store.discounts` EXCLUDE yüzünden eksik değil, `orders` ile `PURCHASE` hareketi sayısı eşit, `APPROVED` iadelerin kalemleri kütüphanede yok.
