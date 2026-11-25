@@ -1,0 +1,2 @@
+# generate.py yalnızca Python standart kütüphanesini kullanır (TK-15).
+# Python 3.11+ yeterli; kurulacak ek paket yok.
