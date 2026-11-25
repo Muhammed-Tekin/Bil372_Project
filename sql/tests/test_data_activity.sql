@@ -104,13 +104,18 @@ checks(no, kontrol, ihlal) AS (
        AND pr.product_type = 'GAME'
        AND COALESCE(p.minutes, 0) >= 120
 
-    -- Zaman tutarlılığı: hiçbir etkinlik referans "şimdi"den (2026-11-15) sonra değil
+    -- Zaman tutarlılığı: hiçbir etkinlik referans "şimdi"den (2026-11-15) sonra değil.
+    -- demo.sql'in hesapları (demo_*) bilinçli olarak güncel tarihlidir; sayılmaz.
     UNION ALL
-    SELECT 13, 'Etkinlikler 2026-11-15 öncesinde',
-           (SELECT count(*) FROM play_sessions WHERE end_time > '2026-11-15')
-         + (SELECT count(*) FROM player_achievements WHERE unlocked_at > '2026-11-15')
-         + (SELECT count(*) FROM reviews WHERE created_at > '2026-11-15')
-         + (SELECT count(*) FROM wishlist WHERE added_at > '2026-11-15')
+    SELECT 13, 'Etkinlikler 2026-11-15 öncesinde (demo hesapları hariç)',
+           (SELECT count(*) FROM play_sessions WHERE end_time > '2026-11-15'
+               AND player_id NOT IN (SELECT user_id FROM users WHERE username LIKE 'demo\_%'))
+         + (SELECT count(*) FROM player_achievements WHERE unlocked_at > '2026-11-15'
+               AND player_id NOT IN (SELECT user_id FROM users WHERE username LIKE 'demo\_%'))
+         + (SELECT count(*) FROM reviews WHERE created_at > '2026-11-15'
+               AND player_id NOT IN (SELECT user_id FROM users WHERE username LIKE 'demo\_%'))
+         + (SELECT count(*) FROM wishlist WHERE added_at > '2026-11-15'
+               AND player_id NOT IN (SELECT user_id FROM users WHERE username LIKE 'demo\_%'))
 )
 SELECT no,
        CASE WHEN ihlal = 0 THEN 'GEÇTİ' ELSE 'KALDI' END AS sonuc,
