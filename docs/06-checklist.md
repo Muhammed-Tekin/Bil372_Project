@@ -43,23 +43,23 @@ Ayrıntılar: [12 SQL spesifikasyonu](12-sql-spesifikasyonu.md)
 
 Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 
-- [ ] `data-gen/generate.py`: kullanıcılar, katalog, indirimler, başarımlar, arkadaşlıklar (adım 1–6) (T)
-- [ ] `data-gen/generate.py`: siparişler, kütüphane, cüzdan, iadeler (adım 7–9) (T)
-- [ ] `data-gen/generate.py`: oturumlar, oyuncu başarımları, değerlendirmeler, istek listesi (adım 10–12) (M)
-- [ ] Önce `--scale 0.025` ile küçük veri üretilip yüklendi ve testler geçti (T)
-- [ ] `data-gen/load.sql`: `\copy` yüklemesi, sequence ayarı (`setval`), parola hash'i; süreler ölçüldü ve not edildi (T)
-- [ ] Satır sayıları kontrol edildi: play_sessions, player_achievements, wallet_transactions ≥ 250.000 (T)
+- [x] `data-gen/generate.py`: kullanıcılar, katalog, indirimler, başarımlar, arkadaşlıklar (adım 1–6) (T) — 25 Kasım; Faker yerine sabit listeler ([TK-15](05-teknik-kararlar.md))
+- [x] `data-gen/generate.py`: siparişler, kütüphane, cüzdan, iadeler (adım 7–9) (T) — 25 Kasım
+- [ ] `data-gen/generate.py`: oturumlar, oyuncu başarımları, değerlendirmeler, istek listesi (adım 10–12) (M) — dosyada "Bölüm 2 (M)" boş fonksiyonları ve kullanılabilecek veriler hazır
+- [x] Önce `--scale 0.025` ile küçük veri üretilip yüklendi ve testler geçti (T) — 25 Kasım; `sql/tests/test_data_load.sql` 19/19, tam ölçekte de 19/19
+- [x] `data-gen/load.sql`: `\copy` yüklemesi, sequence ayarı (`setval`), parola hash'i; süreler ölçüldü ve not edildi (T) — 25 Kasım; süreler [13](13-veri-uretimi.md) "Ölçülen süreler"
+- [ ] Satır sayıları kontrol edildi: play_sessions, player_achievements, wallet_transactions ≥ 250.000 (T) — wallet_transactions 262.473 ✓; diğer ikisi adım 10'dan sonra kontrol edilecek
 - [ ] Bakiye tutarlılığı ve diğer veri testleri T-15–T-17 geçti (M)
 - [ ] `data-gen/demo.sql`: demo hesapları ve demo senaryosunun gerektirdiği güncel tarihli veri (M)
 
 ## 3. Sorgular ve performans — 25 Kasım
 
-- [ ] `06_queries.sql`: 7 analitik sorgu yazıldı; her biri şart listesine uyuyor (3+ tablo JOIN, subquery, GROUP BY/HAVING veya window) (M: 1–4, T: 5–7)
-- [ ] `05_indexes.sql`: 7 indeks (T)
+- [ ] `06_queries.sql`: 7 analitik sorgu yazıldı; her biri şart listesine uyuyor (3+ tablo JOIN, subquery, GROUP BY/HAVING veya window) (M: 1–4, T: 5–7) — 5–7 yazıldı ve `app/.../sql/queries/`'e kopyalandı (T, 25 Kasım); 1–4 bekliyor
+- [x] `05_indexes.sql`: 7 indeks (T) — 25 Kasım
 - [ ] `07_index_benchmark.sql`: her indeks için öncesi/sonrası EXPLAIN ANALYZE (M)
 - [ ] Performans testleri T-18–T-20 geçti (M, T)
 - [ ] Sonuçlar tabloya geçirildi: sorgu, indeks, önceki süre, sonraki süre, plan değişimi (Seq Scan → Index Scan vb.) (M)
-- [ ] İndeksin işe yaramadığı bir durum varsa nedeni not edildi (rapor için değerli) (T)
+- [x] İndeksin işe yaramadığı bir durum varsa nedeni not edildi (rapor için değerli) (T) — 25 Kasım, ön bulgular [09](09-son-rapor-plani.md); adım 10 sonrası tekrar ölçülecek
 
 ## 4. Uygulama — 30 Kasım
 
