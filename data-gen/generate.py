@@ -759,6 +759,8 @@ def step8_wallet(d):
 #   d.players[pid]["created_at"], REFERENCE_NOW
 # Doldurulacak listeler (sütun adları tablodakiyle aynı):
 #   d.play_sessions, d.player_achievements, d.reviews, d.wishlist
+# Not: Faker yoktur (TK-15). reviews.body için bu bölümde kısa bir hazır yorum
+#      listesi tanımlanıp random.choice ile seçilebilir.
 
 def step10_sessions_achievements(d):
     pass
