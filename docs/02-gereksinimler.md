@@ -81,15 +81,15 @@ Proje rehberindeki her şartın projede nerede karşılandığı:
 | EER → mantıksal model, normalizasyon (1NF–BCNF) | Ara rapor bölüm 5; son raporda fonksiyonel bağımlılıklarla genişletilecek | Kısmen |
 | Tablolar, anahtarlar, UNIQUE, CHECK | `sql/01_schema.sql` | Yazıldı |
 | İş mantığına uygun ON DELETE/UPDATE kuralları | `sql/01_schema.sql`, ara rapor bölüm 6 | Yazıldı |
-| İndeksler | `sql/05_indexes.sql` | Planlandı |
+| İndeksler | `sql/05_indexes.sql` | Yazıldı; ölçümler `07_index_benchmark.sql` ile yapılacak |
 | Rol bazlı erişim (GRANT/REVOKE) | `sql/02_roles.sql` | Tamam (T-13, T-14) |
-| Toplu veri yükleme (Bulk/Batch) | `data-gen/` + `COPY` | Planlandı |
-| Ana tablolarda ≥ 250.000 satır | play_sessions, player_achievements, wallet_transactions | Planlandı |
+| Toplu veri yükleme (Bulk/Batch) | `data-gen/` + `COPY` | Kısmen (adım 1–9 ve `load.sql` tamam; adım 10–12 yapılacak) |
+| Ana tablolarda ≥ 250.000 satır | play_sessions, player_achievements, wallet_transactions | Kısmen (wallet_transactions 262.473; diğer ikisi adım 10 ile) |
 | Kullanıcı etkileşimli uygulama | JavaFX masaüstü uygulaması | Planlandı |
 | İki veya üç katmanlı mimari, ODBC/JDBC | İki katmanlı, PostgreSQL JDBC sürücüsü | Planlandı |
 | Transaction yönetimi (BEGIN/COMMIT/ROLLBACK) | Satın alma, hediye, iade akışları | Planlandı |
 | View'lar | `sql/03_views.sql` (5 view) | Tamam |
-| En az 5 analitik sorgu (3+ tablo JOIN, subquery, GROUP BY/HAVING veya window) | `sql/06_queries.sql` (7 sorgu) | Planlandı |
+| En az 5 analitik sorgu (3+ tablo JOIN, subquery, GROUP BY/HAVING veya window) | `sql/06_queries.sql` (7 sorgu) | Kısmen (5–7 yazıldı; 1–4 yapılacak) |
 | Sorgu maliyeti analizi ve indeks karşılaştırması | `sql/07_index_benchmark.sql`, performans ekranı | Planlandı |
 | Yazılım, donanım ve VTYS bilgileri | Son rapor bölüm 5 | Planlandı |
 | Ara rapor ve tasarımların elektronik kopyası | `rapor/BIL372_Proje_Ara_Rapor.pdf`, `sql/01_schema.sql` | Tamam |
