@@ -21,7 +21,7 @@ Steam ve Epic Games Store örnek alınarak tasarlanan bir dijital oyun mağazas�
 | Roller, GRANT/REVOKE, RLS (`sql/02_roles.sql`) | Yazıldı ve test edildi (`sql/tests/`) |
 | İndeksler (`sql/05_indexes.sql`) | Yazıldı |
 | Sentetik veri üretimi ve yükleme (`data-gen/`) | Tamam (adım 1–12), tam ölçekte yüklendi ve test edildi; `demo.sql` yapılacak |
-| Analitik sorgular ve indeks ölçümleri | Sorgu 5–7 yazıldı; sorgu 1–4 ve ölçümler yapılacak |
+| Analitik sorgular ve indeks ölçümleri | 7 sorgu yazıldı ve tam veride çalıştırıldı; indeks ölçümleri (`07_index_benchmark.sql`) yapılacak |
 | JavaFX uygulaması | İskelet hazır: giriş, role göre menü, `db` katmanı; ekranlar yapılacak |
 | Son rapor ve demo | Yapılacak |
 
@@ -43,7 +43,7 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 │   ├── 03_views.sql             app_user_id() ve 5 view: v_catalog, v_publisher_sales, v_player_profile, v_player_directory, v_refund_eligibility
 │   ├── 04_functions.sql         authenticate, create_order, purchase_item, finalize_order, iade, cüzdan, oturum, friend_library, değerlendirme trigger'ı
 │   ├── 05_indexes.sql           7 performans indeksi
-│   ├── 06_queries.sql           Analitik sorgular (5–7 yazıldı; 1–4 planlandı)
+│   ├── 06_queries.sql           7 analitik sorgu
 │   ├── 07_index_benchmark.sql   (planlandı) İndeksli/indekssiz EXPLAIN ANALYZE karşılaştırması
 │   └── tests/                   Test betikleri (fonksiyon/rol testleri kendi verisini ekleyip ROLLBACK yapar; test_data_load.sql ve test_data_activity.sql yüklenen veriyi kontrol eder)
 ├── data-gen/                    Sentetik veri: generate.py (CSV üretir), load.sql (\copy ile yükler)

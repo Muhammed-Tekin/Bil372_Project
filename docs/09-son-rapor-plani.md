@@ -35,13 +35,15 @@ Her sorgu en az 3 tablolu JOIN, alt sorgu ve GROUP BY/HAVING veya window fonksiy
 
 | # | Sorgu | JOIN'deki tablo sayısı | Alt sorgu / CTE | GROUP BY / HAVING | Window | Şartı sağlıyor |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Tür bazında gelir ve oyuncu başına ortalama oynama süresi | | | | | |
-| 2 | Yayıncı başına en çok gelir getiren 3 oyun | | | | | |
-| 3 | İndirim öncesi ve sırasında günlük satış | | | | | |
-| 4 | En nadir 10 başarım | | | | | |
-| 5 | Aylık oynama süresi ve önceki aya göre değişim | | | | | |
-| 6 | Satın alıp hiç oynamadığı oyunu en çok olanlar | | | | | |
-| 7 | Ülke ortalamasının üstünde harcayan oyuncular ve en çok oynadıkları tür | | | | | |
+| 1 | Tür bazında gelir ve oyuncu başına ortalama oynama süresi | 5 (genres, game_genres, products, order_items, refunds) | CTE + korelasyonlu alt sorgu | GROUP BY + HAVING | — | Evet |
+| 2 | Yayıncı başına en çok gelir getiren 3 oyun | 5 (order_items, orders, products, refunds, publishers) | 2 CTE | GROUP BY | RANK() | Evet |
+| 3 | İndirim öncesi ve sırasında günlük satış (indirim oranı aralıklarına göre) | 4 (discounts, products, order_items, orders; CTE'ler içinde) | 2 CTE + NOT EXISTS | GROUP BY | — | Evet |
+| 4 | En nadir 10 başarım (en az bir kez açılmış) | 4 (achievements, products, player_achievements, library CTE'de) | CTE | GROUP BY + HAVING | — | Evet |
+| 5 | Aylık oynama süresi ve önceki aya göre değişim | 3 (players, users, play_sessions) | CTE | GROUP BY | LAG() | Evet |
+| 6 | Satın alıp hiç oynamadığı oyunu en çok olanlar | 4 (library, users, products, order_items) | NOT EXISTS | GROUP BY + HAVING | — | Evet |
+| 7 | Ülke ortalamasının üstünde harcayan oyuncular ve en çok oynadıkları tür | 6 (players, users, wallet_transactions, play_sessions, game_genres, genres) | 3 CTE + korelasyonlu alt sorgu | GROUP BY | ROW_NUMBER() | Evet |
+
+Tablo 25 Kasım'da (M) sorguların kodundan dolduruldu. Tam veride (`game_store`, performans indeksleriyle) süreler: sorgu 1 4,3 sn, 2 1,1 sn, 3 0,46 sn, 4 0,78 sn, 5 2,3 sn, 6 0,38 sn, 7 2,0 sn. Sorgu 1 en yavaşı: tür başına `count(DISTINCT player_id)` yaklaşık 1,1 milyon satırı sıralıyor; indeks karşılaştırmasında ve maliyet analizinde örnek olarak kullanılabilir.
 
 **Karar (S-04, 19 Kasım):** Her sorguda 3+ tablolu JOIN, alt sorgu veya CTE ve GROUP BY/HAVING ya da window fonksiyonu birlikte bulunacak. Ara rapordaki plana göre 2 ve 5 numaralı sorgularda alt sorgu yok; bunlara anlamlı bir alt sorgu veya CTE eklenmeli. Örneğin 2'de yayıncı gelirleri bir CTE'de toplanıp RANK dışarıda uygulanabilir; 5'te aylık süreler bir CTE'de hesaplanıp LAG dışarıda uygulanabilir.
 

@@ -54,7 +54,7 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 
 ## 3. Sorgular ve performans — 25 Kasım
 
-- [ ] `06_queries.sql`: 7 analitik sorgu yazıldı; her biri şart listesine uyuyor (3+ tablo JOIN, subquery, GROUP BY/HAVING veya window) (M: 1–4, T: 5–7) — 5–7 yazıldı ve `app/.../sql/queries/`'e kopyalandı (T, 25 Kasım); 1–4 bekliyor
+- [x] `06_queries.sql`: 7 analitik sorgu yazıldı; her biri şart listesine uyuyor (3+ tablo JOIN, subquery, GROUP BY/HAVING veya window) (M: 1–4, T: 5–7) — 25 Kasım; 1–4 (M) tam veride çalıştırıldı ve `app/.../sql/queries/`'e kopyalandı; şart tablosu [09](09-son-rapor-plani.md)'da
 - [x] `05_indexes.sql`: 7 indeks (T) — 25 Kasım
 - [ ] `07_index_benchmark.sql`: her indeks için öncesi/sonrası EXPLAIN ANALYZE (M)
 - [ ] Performans testleri T-18–T-20 geçti (M, T)
