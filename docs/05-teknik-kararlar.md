@@ -13,11 +13,12 @@ Her karar için bağlam, seçenekler, seçim ve sonuç yazılır. Bir karar değ
 | TK-07 | `wallet_balance` ve `total_amount` için bilinçli denormalizasyon | Kabul |
 | TK-08 | Türetilmiş nitelikler view'larda hesaplanır | Kabul |
 | TK-09 | Silme yerine pasife alma (soft delete) | Kabul |
-| TK-10 | Sentetik veri: Python + Faker, CSV + COPY, sabit seed | Kabul |
+| TK-10 | Sentetik veri: Python, CSV + COPY, sabit seed | Kabul (Faker kısmı TK-15 ile değişti) |
 | TK-11 | İndeksler veri yüklendikten sonra oluşturulur | Kabul |
 | TK-12 | Parola hash'i: pgcrypto `crypt()` ile bcrypt | Kabul |
 | TK-13 | İade edilen ürünün oturum ve başarım kayıtları silinir | Kabul |
 | TK-14 | `app_user_id()` fonksiyonu `03_views.sql`'de tanımlanır | Kabul |
+| TK-15 | Veri üretici dış kütüphane kullanmaz (Faker yerine sabit isim listeleri) | Kabul |
 
 ---
 
@@ -112,3 +113,11 @@ Her karar için bağlam, seçenekler, seçim ve sonuç yazılır. Bir karar değ
 - **Seçim:** (a), 23 Kasım.
 - **Gerekçe:** Kurulum sırası ve dosya sayısı değişmez. (c) README ve mimarideki sırayı değiştirirdi; (d) aynı kodu üç yerde tekrar eder ve anlaşılır `GS010` hatasını kaybettirirdi.
 - **Sonuç:** `04_functions.sql` bu fonksiyonu tekrar tanımlamaz, yalnızca kullanır. Fonksiyonu T yazdı; checklist ve kodlama rehberi buna göre güncellendi.
+
+## TK-15 — Veri üretici dış kütüphane kullanmaz
+
+- **Bağlam:** TK-10'da isimler için Faker seçilmişti. `generate.py` yazılırken isim, e-posta, şirket ve oyun adlarının yalnızca birkaç sabit listeden türetilmesinin yettiği görüldü.
+- **Seçenekler:** (a) Faker. (b) Betiğin içinde sabit Türkçe/İngilizce kelime listeleri ve Python'un `random` modülü.
+- **Seçim:** (b), 25 Kasım.
+- **Gerekçe:** Faker'ın çıktısı sürümüne göre değişebiliyor; sabit listelerle aynı seed (372) her bilgisayarda birebir aynı CSV'leri üretir (tam veri iki kez üretilip dosyalar karşılaştırıldı, aynı çıktı). Kurulacak ek paket yok; `requirements.txt` boş kalır. Veri, Faker'ın sağladığı çeşitliliğe ihtiyaç duymuyor: kurallar ve dağılımlar betiğin kendisinde.
+- **Sonuç:** `generate.py` yalnızca standart kütüphaneyi kullanır. İsimler yine uydurmadır; gerçek kişi veya ürün içermez.
