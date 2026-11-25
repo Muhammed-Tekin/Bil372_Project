@@ -43,7 +43,7 @@ Bunlar gerçek bir mağazada olur ama ders şartlarına katkısı yoktur; bilin�
 - Tüm fiyatlar TL cinsindendir; vergi fiyatın içindedir.
 - Zamanlar sunucu saatine göre `TIMESTAMP` olarak tutulur; saat dilimi ayrımı yapılmaz.
 - Demo tek bir bilgisayarda, yerel PostgreSQL sunucusu ile yapılır.
-- Sentetik verideki isimler, e-postalar ve oyun adları Faker ile üretilir; gerçek kişi veya ürün içermez.
+- Sentetik verideki isimler, e-postalar ve oyun adları betikteki sabit kelime listelerinden üretilir ([TK-15](05-teknik-kararlar.md)); gerçek kişi veya ürün içermez.
 
 ## Kısıtlar
 
