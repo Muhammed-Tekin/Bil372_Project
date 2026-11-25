@@ -45,11 +45,11 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 │   ├── 05_indexes.sql           7 performans indeksi
 │   ├── 06_queries.sql           Analitik sorgular (5–7 yazıldı; 1–4 planlandı)
 │   ├── 07_index_benchmark.sql   (planlandı) İndeksli/indekssiz EXPLAIN ANALYZE karşılaştırması
-│   └── tests/                   Test betikleri (kendi verisini ekler, sonunda ROLLBACK yapar)
+│   └── tests/                   Test betikleri (fonksiyon/rol testleri kendi verisini ekleyip ROLLBACK yapar; test_data_load.sql yüklenen veriyi kontrol eder)
 ├── data-gen/                    Sentetik veri: generate.py (CSV üretir), load.sql (\copy ile yükler)
 │   ├── generate.py
 │   ├── load.sql                 \copy komutları, sequence ayarı
-│   ├── demo.sql                 Demo hesapları ve güncel tarihli demo verisi
+│   ├── demo.sql                 (planlandı) Demo hesapları ve güncel tarihli demo verisi
 │   └── requirements.txt
 └── app/                         Maven tabanlı JavaFX uygulaması
     ├── pom.xml
