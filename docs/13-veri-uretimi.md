@@ -158,16 +158,30 @@ Adım 10–12 süreleri M tarafından aynı gün, `game_store`'da, performans in
 
 ## demo.sql
 
-Yüklemeden sonra çalıştırılır, tarihleri `now()`'a göre yazar ve demo senaryosundaki ([08](08-demo-senaryosu.md)) durumları hazırlar:
+Yüklemeden sonra çalıştırılır, tarihleri `now()`'a göre yazar ve demo senaryosundaki ([08](08-demo-senaryosu.md)) durumları hazırlar (25 Kasım, M):
 
-| Hesap | Hazırlanan durum |
-| --- | --- |
-| `demo_player` | 300 TL bakiye; 1 oyun 3 gün önce alınmış ve 30 dakika oynanmış (iade edilebilir); sahip olunan bir oyunun DLC'si alınmamış; ana oyunu olmayan bir DLC; `demo_friend` ile kabul edilmiş arkadaşlık |
-| `demo_friend` | Hediye alıcısı |
-| `demo_publisher` | 5 ürün, biri indirimde, son aylarda satışları var |
-| `demo_admin` | `demo_player`'ın bekleyen bir iade talebi var |
+```bash
+psql -U postgres -d game_store -v ON_ERROR_STOP=1 -v demo_pw=PAROLA -f data-gen/demo.sql
+```
 
-Parolalar `load.sql` ile aynı `demo_pw` değişkeninden gelir.
+- **Tekrar çalıştırılabilir:** önce eski demo verisini (`demo_*` hesapları ve "Demo Oyun Stüdyosu" ürünleri) siler, sonra her şeyi yeniden kurar. İade için 14 gün ve indirim süresi `now()`'a bağlı olduğu için **demo gününden önce bir kez daha çalıştırılmalı**.
+- **Kendi kendini kontrol eder:** sonunda 10 kontrol yazdırır; hepsi "HAZIR" olmalı.
+- Parola, `load.sql`'deki gibi `demo_pw` değişkeninden gelir; aynı parola kullanılabilir.
+- Ürün adları üretilen veride de geçebilir (ör. "Sessiz Orman"); demo ürünleri her zaman "Demo Oyun Stüdyosu" yayıncısıyla birlikte aranmalı.
+
+| Hesap | Hazırlanan durum | Demo adımı |
+| --- | --- | --- |
+| `demo_player` | 300 TL bakiye. "Yıldız Avcıları"na sahip (40 gün önce, ~5 saat, 3 başarım, değerlendirme). "Demir Kale Taktikleri"ne sahip (3 gün önce, 30 dk) ve bu oyun için **bekleyen iade talebi** var. İstek listesinde "Sessiz Orman" | 3, 5, 6, 8, 12 |
+| | Sepete "Sessiz Orman" (%30 indirimle 175 TL) + "Yıldız Avcıları: Kayıp Gezegen" (100 TL) + zaten sahip olunan "Yıldız Avcıları" eklenince `GS002` ve her şey geri alınır; sonuncusu çıkarılınca 275 TL'ye satın alınır, bakiye 25 TL kalır | 5, 6 |
+| | "Sessiz Orman: Gece Modu" DLC'si, ana oyunu olmadığı için `GS003` verir | 5 (isteğe bağlı) |
+| `demo_friend` | `demo_player`'ın kabul edilmiş arkadaşı; 60 gün önce ondan "Yıldız Avcıları" hediye almış | Hediye |
+| `demo_publisher` | "Demo Oyun Stüdyosu": 3 oyun + 2 DLC, "Sessiz Orman" şu an indirimde; 5 alıcının son 4 aydaki satışları | 9 |
+| `demo_admin` | `demo_player`'ın bekleyen talebini uygun olarak görür; onaylayınca 150 TL iade edilir | 8 |
+| `demo_buyer1–5` | Yayıncının satışları için alıcılar | — |
+
+**Prova (25 Kasım):** 3, 5, 6, 8, 9 ve 12. adımlar `game_store`'da uygulamanın giriş rolleriyle (app_player, app_admin, app_publisher) denendi ve geri alındı; hepsi beklendiği gibi çalıştı. Bakiye ve iade sonuçları: 300 → 25 TL (satın alma), 25 → 175 TL (iade onayı).
+
+**Veri kontrolleriyle ilişkisi:** `test_data_activity.sql` demo hesaplarını tarih kontrolünün dışında tutar. `test_data_load.sql`'in 19. kontrolü (tarihler 2026-11-15'ten önce) `demo.sql`'den sonra demo verisi yüzünden "KALDI" verir; bu kontrol `demo.sql`'den önce çalıştırılmalı ya da demo hesaplarını hariç tutacak şekilde güncellenmeli (K-09).
 
 ## Kontrol
 

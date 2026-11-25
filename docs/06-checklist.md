@@ -50,7 +50,7 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 - [x] `data-gen/load.sql`: `\copy` yüklemesi, sequence ayarı (`setval`), parola hash'i; süreler ölçüldü ve not edildi (T) — 25 Kasım; süreler [13](13-veri-uretimi.md) "Ölçülen süreler"
 - [x] Satır sayıları kontrol edildi: play_sessions, player_achievements, wallet_transactions ≥ 250.000 (T) — 25 Kasım: 597.631 / 399.373 / 262.473 (`sql/tests/test_data_activity.sql` kontrol 1–2)
 - [x] Bakiye tutarlılığı ve diğer veri testleri T-15–T-17 geçti (M) — 25 Kasım, `game_store` tam veri: `test_data_load.sql` 19/19, `test_data_activity.sql` 13/13
-- [ ] `data-gen/demo.sql`: demo hesapları ve demo senaryosunun gerektirdiği güncel tarihli veri (M)
+- [x] `data-gen/demo.sql`: demo hesapları ve demo senaryosunun gerektirdiği güncel tarihli veri (M) — 25 Kasım; 10 kontrol HAZIR, demo adımları 3, 5, 6, 8, 9, 12 veritabanında prova edildi. Demo gününden önce tekrar çalıştırılmalı
 
 ## 3. Sorgular ve performans — 25 Kasım
 

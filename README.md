@@ -20,7 +20,7 @@ Steam ve Epic Games Store örnek alınarak tasarlanan bir dijital oyun mağazas�
 | Saklı fonksiyonlar (`sql/04_functions.sql`) | Yazıldı ve test edildi |
 | Roller, GRANT/REVOKE, RLS (`sql/02_roles.sql`) | Yazıldı ve test edildi (`sql/tests/`) |
 | İndeksler (`sql/05_indexes.sql`) | Yazıldı |
-| Sentetik veri üretimi ve yükleme (`data-gen/`) | Tamam (adım 1–12), tam ölçekte yüklendi ve test edildi; `demo.sql` yapılacak |
+| Sentetik veri üretimi ve yükleme (`data-gen/`) | Tamam (adım 1–12 ve `demo.sql`), tam ölçekte yüklendi ve test edildi |
 | Analitik sorgular ve indeks ölçümleri | Tamam: 7 sorgu ve 12 indeks ölçümü (`sql/benchmark-results/`) |
 | JavaFX uygulaması | İskelet hazır: giriş, role göre menü, `db` katmanı; ekranlar yapılacak |
 | Son rapor ve demo | Yapılacak |
@@ -50,7 +50,7 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 ├── data-gen/                    Sentetik veri: generate.py (CSV üretir), load.sql (\copy ile yükler)
 │   ├── generate.py
 │   ├── load.sql                 \copy komutları, sequence ayarı
-│   ├── demo.sql                 (planlandı) Demo hesapları ve güncel tarihli demo verisi
+│   ├── demo.sql                 Demo hesapları ve güncel tarihli demo verisi (tekrar çalıştırılabilir)
 │   └── requirements.txt
 └── app/                         Maven tabanlı JavaFX uygulaması
     ├── pom.xml

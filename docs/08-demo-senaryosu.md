@@ -5,8 +5,9 @@ Dönem sonu sunumu için önerilen akış. Hedef süre 15 dakika; her adım bir 
 ## Hazırlık (demodan önce)
 
 - Veritabanı kurulu, veri yüklü, `ANALYZE` yapılmış, indeksler oluşturulmuş.
-- Demo hesapları: `demo_player` (bakiyesi bir oyuna yetecek kadar), `demo_publisher`, `demo_admin`.
-- `demo_player` için: kütüphanesinde bir oyun var, ana oyunu olmayan bir DLC ve sahip olunan bir oyun sepete eklenebilir durumda.
+- `data-gen/demo.sql` demo gününden önce yeniden çalıştırılmış ve 10 kontrolün hepsi "HAZIR" (tarihler `now()`'a bağlı).
+- Demo hesapları: `demo_player`, `demo_friend`, `demo_publisher`, `demo_admin`; ayrıntılı durum [13 Veri üretimi](13-veri-uretimi.md) "demo.sql".
+- Adım 5 için sepete: "Sessiz Orman", "Yıldız Avcıları: Kayıp Gezegen", "Yıldız Avcıları" (zaten sahip → hata). Adım 6: "Yıldız Avcıları" çıkarılır, 275 TL ödenir. Demo ürünleri "Demo Oyun Stüdyosu" yayıncısına aittir; aynı adlı başka ürünler de olabilir.
 - İki `psql` penceresi eşzamanlılık gösterimi için açık; komutlar bir metin dosyasında hazır.
 - Her şeyin ekran görüntüsü ve EXPLAIN çıktısı yedek olarak bir klasörde.
 

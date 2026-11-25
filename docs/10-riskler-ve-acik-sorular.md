@@ -46,3 +46,4 @@ Açık sorular kodlamaya başlamadan önce karara bağlanmalı; her kararı ilgi
 | K-06 | `record_session` gelecek tarihli ve edinmeden önceki oturumları kabul ediyor | Düşük | Açık (T) |
 | K-07 | `app.user_id` ayarlı değilken üç view `GS010` veriyor (`OR`'un sol tarafı önce çalışıyor) | Düşük | Açık (T): `pg_has_role` önce yazılsın |
 | K-08 | `pgcrypto` başka bir şemada kuruluysa `crypt()` bulunamaz | Düşük | Not: `authenticate` `store` şemasındaki eklentiye dayanıyor; `01_schema.sql` eklentiyi oraya kuruyor |
+| K-09 | `sql/tests/test_data_load.sql` kontrol 19 (tarihler 2026-11-15'ten önce), `demo.sql`'den sonra demo hesaplarının güncel tarihli verisi yüzünden KALDI veriyor | Düşük | Açık (T): `username LIKE 'demo\_%'` olan kullanıcılar hariç tutulsun (`test_data_activity.sql` kontrol 13'teki gibi) |
