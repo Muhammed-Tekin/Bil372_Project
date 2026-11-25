@@ -81,7 +81,7 @@ Proje rehberindeki her şartın projede nerede karşılandığı:
 | EER → mantıksal model, normalizasyon (1NF–BCNF) | Ara rapor bölüm 5; son raporda fonksiyonel bağımlılıklarla genişletilecek | Kısmen |
 | Tablolar, anahtarlar, UNIQUE, CHECK | `sql/01_schema.sql` | Yazıldı |
 | İş mantığına uygun ON DELETE/UPDATE kuralları | `sql/01_schema.sql`, ara rapor bölüm 6 | Yazıldı |
-| İndeksler | `sql/05_indexes.sql` | Yazıldı; ölçümler `07_index_benchmark.sql` ile yapılacak |
+| İndeksler | `sql/05_indexes.sql` | Tamam (T-18) |
 | Rol bazlı erişim (GRANT/REVOKE) | `sql/02_roles.sql` | Tamam (T-13, T-14) |
 | Toplu veri yükleme (Bulk/Batch) | `data-gen/` + `COPY` | Tamam (25 Kasım; süreler [13](13-veri-uretimi.md)) |
 | Ana tablolarda ≥ 250.000 satır | play_sessions, player_achievements, wallet_transactions | Tamam (597.631 / 399.373 / 262.473; T-16) |
@@ -90,7 +90,7 @@ Proje rehberindeki her şartın projede nerede karşılandığı:
 | Transaction yönetimi (BEGIN/COMMIT/ROLLBACK) | Satın alma, hediye, iade akışları | Planlandı |
 | View'lar | `sql/03_views.sql` (5 view) | Tamam |
 | En az 5 analitik sorgu (3+ tablo JOIN, subquery, GROUP BY/HAVING veya window) | `sql/06_queries.sql` (7 sorgu) | Tamam (T-19, T-20) |
-| Sorgu maliyeti analizi ve indeks karşılaştırması | `sql/07_index_benchmark.sql`, performans ekranı | Planlandı |
+| Sorgu maliyeti analizi ve indeks karşılaştırması | `sql/07_index_benchmark.sql`, performans ekranı | Kısmen (ölçüm betiği ve sonuçlar tamam; performans ekranı yapılacak) |
 | Yazılım, donanım ve VTYS bilgileri | Son rapor bölüm 5 | Planlandı |
 | Ara rapor ve tasarımların elektronik kopyası | `rapor/BIL372_Proje_Ara_Rapor.pdf`, `sql/01_schema.sql` | Tamam |
 | Son rapor (8 bölüm) ve tüm kodun elektronik kopyası | [09 Son rapor planı](09-son-rapor-plani.md) | Planlandı |

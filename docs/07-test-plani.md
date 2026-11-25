@@ -61,7 +61,7 @@ WHERE p.wallet_balance <> coalesce(w.s, 0);
 
 | No | Test | Beklenen | Durum |
 | --- | --- | --- | --- |
-| T-18 | Yükleme sonrası `ANALYZE` ve her indeks için EXPLAIN ANALYZE öncesi/sonrası | Planda Seq Scan yerine Index Scan / Bitmap Index Scan; süre azalır | |
+| T-18 | Yükleme sonrası `ANALYZE` ve her indeks için EXPLAIN ANALYZE öncesi/sonrası | Planda Seq Scan yerine Index Scan / Bitmap Index Scan; süre azalır | Geçti (25 Kasım, `sql/07_index_benchmark.sql`; tekil aramalarda 2–1.170× hızlanma, büyük analitik sorgularda fark yok; sonuçlar [09](09-son-rapor-plani.md)) |
 | T-19 | 7 analitik sorgunun her biri | Hatasız çalışır, anlamlı sonuç döndürür, süresi kaydedilir | Geçti (25 Kasım, tam veri; süreler [09](09-son-rapor-plani.md)) |
 | T-20 | Her sorgu ders şartına uygun | Şart kontrol tablosu ([09](09-son-rapor-plani.md)) dolu | Geçti (25 Kasım) |
 

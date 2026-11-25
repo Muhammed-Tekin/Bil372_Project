@@ -325,4 +325,6 @@ EXPLAIN (ANALYZE, BUFFERS) <sorgu>;   -- 3 kez
 ROLLBACK;                              -- indeks geri gelir
 ```
 
+**Uygulama (25 Kasım, M):** Kalıp elle değil, betik içindeki `pg_temp.bench()` fonksiyonuyla otomatik uygulanır. `DROP INDEX` bir alt transaction'da yapılır ve hata fırlatılarak geri alınır; sonuçlar değişkenlerde tutulduğu için kaybolmaz. Planlar `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` ile okunur ve özet tabloya dönüştürülür. 7 indeks için 12 iş ölçülür: ekranların yaptığı tekil aramalar ve 06'daki büyük analitik sorgular. Dikkat: ölçülen işe verilen değerler `PERFORM`'dan önce hesaplanmalı; `PERFORM` içindeki bir alt sorgu indeksi kullanırken aynı oturumda `DROP INDEX` yapılamıyor.
+
 Her ölçümün planı (Seq Scan / Index Scan / Bitmap), `Execution Time` ve `Buffers` değerleri [son rapor planındaki](09-son-rapor-plani.md) ölçüm tablosuna geçirilir.

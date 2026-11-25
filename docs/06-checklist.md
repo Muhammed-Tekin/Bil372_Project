@@ -56,9 +56,9 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 
 - [x] `06_queries.sql`: 7 analitik sorgu yazıldı; her biri şart listesine uyuyor (3+ tablo JOIN, subquery, GROUP BY/HAVING veya window) (M: 1–4, T: 5–7) — 25 Kasım; 1–4 (M) tam veride çalıştırıldı ve `app/.../sql/queries/`'e kopyalandı; şart tablosu [09](09-son-rapor-plani.md)'da
 - [x] `05_indexes.sql`: 7 indeks (T) — 25 Kasım
-- [ ] `07_index_benchmark.sql`: her indeks için öncesi/sonrası EXPLAIN ANALYZE (M)
-- [ ] Performans testleri T-18–T-20 geçti (M, T)
-- [ ] Sonuçlar tabloya geçirildi: sorgu, indeks, önceki süre, sonraki süre, plan değişimi (Seq Scan → Index Scan vb.) (M)
+- [x] `07_index_benchmark.sql`: her indeks için öncesi/sonrası EXPLAIN ANALYZE (M) — 25 Kasım; 12 ölçüm, otomatik, ~2 dk; çıktı `sql/benchmark-results/2026-11-25.txt`
+- [x] Performans testleri T-18–T-20 geçti (M, T) — 25 Kasım
+- [x] Sonuçlar tabloya geçirildi: sorgu, indeks, önceki süre, sonraki süre, plan değişimi (Seq Scan → Index Scan vb.) (M) — 25 Kasım, [09](09-son-rapor-plani.md) "İndeks ölçüm tablosu" ve yorumlar
 - [x] İndeksin işe yaramadığı bir durum varsa nedeni not edildi (rapor için değerli) (T) — 25 Kasım, ön bulgular [09](09-son-rapor-plani.md); adım 10 sonrası tekrar ölçülecek
 
 ## 4. Uygulama — 30 Kasım

@@ -51,11 +51,32 @@ Son raporda da bu ifade aynen kullanılmalı: "Her sorgu en az 3 tablolu JOIN, b
 
 ## İndeks ölçüm tablosu
 
-| Sorgu | İndeks | Önce: plan | Önce: süre (ms) | Sonra: plan | Sonra: süre (ms) | Yorum |
-| --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
+Ölçüm: 25 Kasım (M), `game_store` tam veri, PostgreSQL 16.15, `shared_buffers` 128 MB, `work_mem` 4 MB. Her satır 1 ısınma + 3 ölçümün ortalaması. Kaynak: `sql/07_index_benchmark.sql`, ham çıktı ve bütün planlar: `sql/benchmark-results/2026-11-25.txt`.
 
-Her ölçüm aynı koşullarda yapılmalı: önce bir kez ısınma çalıştırması, sonra 3 ölçümün ortalaması. EXPLAIN çıktısının tamamı ekte, rapor içinde özet.
+| # | İş | İndeks | İndeksli: plan | İndeksli (ms) | İndekssiz: plan | İndekssiz (ms) | Hızlanma |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | Oyuncunun bir oyundaki toplam süresi (iade, değerlendirme kuralı) | ix_play_sessions_player_game | Index Scan | 0,05 | Seq Scan | 63,4 | ~1.170× |
+| 10 | Oyuncunun son 50 cüzdan hareketi (Cüzdan ekranı) | ix_wallet_tx_player_created | Index Scan | 0,15 | Seq Scan | 65,5 | ~430× |
+| 5 | Oyuncunun son 20 siparişi (Siparişlerim ekranı) | ix_orders_buyer_date | Index Scan | 0,06 | Seq Scan | 13,0 | ~210× |
+| 6 | Tipik bir yayıncının aylık satış raporu (`v_publisher_sales`) | ix_order_items_product | Bitmap Index Scan | 5,8 | Seq Scan | 48,6 | 8,3× |
+| 8 | Bir oyunun başarım açılma sayıları | ix_player_achievements_game_ach | Bitmap Index Scan | 20,4 | Seq Scan | 63,7 | 3,1× |
+| 11 | Bir ürünün o anki indirimi | ix_discounts_product_period | Index Scan | 0,03 | Bitmap Index Scan (EXCLUDE kısıtının GiST indeksi) | 0,06 | 2,2× |
+| 1 | Sorgu 6: hiç oynanmayan oyunlar | ix_play_sessions_player_game | Index Only Scan | 332 | Seq Scan | 536 | 1,6× |
+| 4 | Son haftanın en çok oynanan oyunları (dar tarih aralığı) | ix_play_sessions_start_time | Index Scan | 71 | Seq Scan | 110 | 1,5× |
+| 9 | Sorgu 4: en nadir başarımlar | ix_player_achievements_game_ach | Index Scan | 844 | Seq Scan | 895 | 1,1× |
+| 3 | Sorgu 5: aylık oynama (son 6 ay) | ix_play_sessions_start_time | Index Scan (diğer indeks) | 2.077 | aynı plan | 2.198 | 1,0× |
+| 7 | Sorgu 1: tür bazında gelir | ix_order_items_product | Seq Scan | 6.166 | Seq Scan | 5.979 | 1,0× |
+| 12 | En büyük yayıncının raporu (satışların %19'u) | ix_order_items_product | Seq Scan | 195 | Seq Scan | 197 | 1,0× |
+
+### Yorum (rapor bölüm 5.8 için)
+
+- **İndeks, tablonun küçük bir kısmını seçen aramalarda belirleyici.** Bir oyuncunun cüzdanı, siparişleri ya da bir oyundaki süresi gibi ekranların ve iş kurallarının yaptığı aramalar indeksle milisaniyenin altına iniyor (210–1.170 kat). İndeks yokken her biri 100–600 bin satırlık tabloyu baştan sona okuyor.
+- **Seçicilik düştükçe fayda kayboluyor.** Aynı rapor (`v_publisher_sales`), tipik bir yayıncıda indeksi kullanıyor (8,3×). Satışların %19'una sahip en büyük yayıncıda ise planlayıcı tabloyu sırayla okumayı seçiyor; indeks varken de yokken de süre aynı (#6 ve #12). Tarih indeksi de aynı davranışı gösteriyor: son hafta için kullanılıyor (#4), oturumların %56'sını seçen son 6 ay için kullanılmıyor (#3).
+- **Büyük analitik sorgularda indeks belirleyici değil.** Sorgu 1, 4 ve 5 tabloların büyük kısmını okuyup grupluyor; süreyi sıralama ve gruplama belirliyor, indeks %0–10 fark yaratıyor. Sorgu 1'in süresini `genre_play` CTE'si belirliyor. Plana göre PostgreSQL bu CTE'yi korelasyonlu alt sorgunun içine yerleştiriyor ve tür başına bir kez, yani 15 kez çalıştırıyor (`loops=15`). Her seferinde `count(DISTINCT player_id)` için ~72 bin oturum sıralanıyor, toplam ~1,07 milyon satır. `MATERIALIZED` ile CTE'yi tek seferde hesaplatmak süreyi değiştirmedi (4,1 → 4,0 sn): maliyet sıralamanın kendisinde. Ölçüm tablosundaki 6,2 sn, `EXPLAIN ANALYZE`'ın düğüm başına zaman ölçmesinin ek yükünü de içeriyor; sorgu tek başına ~4,1 sn sürüyor.
+- **Index Only Scan daha fazla blok okuyabilir ama daha hızlıdır.** Sorgu 6'da indeksli plan 414.730, indekssiz plan 8.485 blok okuyor. Buna rağmen indeksli plan daha hızlı (332 ms / 536 ms): blokların neredeyse tamamı bellekten (shared hit) geliyor ve her kütüphane satırı için yalnızca küçük bir indeks aralığı taranıyor.
+- **`ix_discounts_product_period` gereksiz.** İndeks kaldırıldığında planlayıcı aynı aramayı EXCLUDE kısıtının GiST indeksiyle 0,06 ms'de yapıyor. Bu B-tree indeksi yalnızca yazma maliyeti ekliyor; silinmesi önerilebilir (ön bulgu doğrulandı).
+
+Her ölçüm aynı koşullarda yapıldı: önce bir kez ısınma, sonra 3 ölçümün ortalaması. EXPLAIN çıktısının tamamı ekte, rapor içinde özet.
 
 ### İndeksin işe yaramadığı durumlar (ön bulgular, 25 Kasım, T)
 
