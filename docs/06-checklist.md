@@ -45,11 +45,11 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 
 - [x] `data-gen/generate.py`: kullanıcılar, katalog, indirimler, başarımlar, arkadaşlıklar (adım 1–6) (T) — 25 Kasım; Faker yerine sabit listeler ([TK-15](05-teknik-kararlar.md))
 - [x] `data-gen/generate.py`: siparişler, kütüphane, cüzdan, iadeler (adım 7–9) (T) — 25 Kasım
-- [ ] `data-gen/generate.py`: oturumlar, oyuncu başarımları, değerlendirmeler, istek listesi (adım 10–12) (M) — dosyada "Bölüm 2 (M)" boş fonksiyonları ve kullanılabilecek veriler hazır
+- [x] `data-gen/generate.py`: oturumlar, oyuncu başarımları, değerlendirmeler, istek listesi (adım 10–12) (M) — 25 Kasım; tam veri: 597.631 oturum, 399.373 başarım, 39.954 değerlendirme, 60.000 istek listesi
 - [x] Önce `--scale 0.025` ile küçük veri üretilip yüklendi ve testler geçti (T) — 25 Kasım; `sql/tests/test_data_load.sql` 19/19, tam ölçekte de 19/19
 - [x] `data-gen/load.sql`: `\copy` yüklemesi, sequence ayarı (`setval`), parola hash'i; süreler ölçüldü ve not edildi (T) — 25 Kasım; süreler [13](13-veri-uretimi.md) "Ölçülen süreler"
-- [ ] Satır sayıları kontrol edildi: play_sessions, player_achievements, wallet_transactions ≥ 250.000 (T) — wallet_transactions 262.473 ✓; diğer ikisi adım 10'dan sonra kontrol edilecek
-- [ ] Bakiye tutarlılığı ve diğer veri testleri T-15–T-17 geçti (M)
+- [x] Satır sayıları kontrol edildi: play_sessions, player_achievements, wallet_transactions ≥ 250.000 (T) — 25 Kasım: 597.631 / 399.373 / 262.473 (`sql/tests/test_data_activity.sql` kontrol 1–2)
+- [x] Bakiye tutarlılığı ve diğer veri testleri T-15–T-17 geçti (M) — 25 Kasım, `game_store` tam veri: `test_data_load.sql` 19/19, `test_data_activity.sql` 13/13
 - [ ] `data-gen/demo.sql`: demo hesapları ve demo senaryosunun gerektirdiği güncel tarihli veri (M)
 
 ## 3. Sorgular ve performans — 25 Kasım

@@ -140,13 +140,21 @@ ANALYZE;
 | `\copy` library | 180.219 | 2.305 ms |
 | `\copy` wallet_transactions | 262.473 | 1.709 ms |
 | Diğer 13 tablo | ~23.000 | < 300 ms |
+| `\copy` play_sessions (adım 10) | 597.631 | ~26 sn |
+| `\copy` player_achievements (adım 10) | 399.373 | ~18 sn |
+| `\copy` reviews (adım 11) | 39.954 | 1,6 sn |
+| `\copy` wishlist (adım 12) | 60.000 | 2,2 sn |
 | Parola hash'i (`UPDATE users`) | 20.105 | 201 ms |
 | `ANALYZE` | — | 335 ms |
-| **Toplam `load.sql`** | | **~8 sn** |
+| **Toplam `load.sql`** | | **~8 sn (adım 1–9) + ~48 sn (adım 10–12)** |
+
+Adım 10–12 süreleri M tarafından aynı gün, `game_store`'da, performans indeksleri oluşturulmadan önce ölçüldü; `generate.py`'nin tamamı (adım 1–12) ~40 sn sürüyor. `play_sessions` ve `player_achievements` en yavaş tablolar: her satırda `library`'ye bileşik FK ve `games`/`achievements` FK kontrolü yapılıyor.
 
 `order_items` ve `library` daha yavaş çünkü her satırda yabancı anahtar kontrolleri (sırasıyla 3 ve 3 FK) ve UNIQUE indeksi güncellemesi yapılıyor.
 
-Üretilen sayılar (tam veri): users 20.105, products 4.000, discounts 5.557, achievements 30.679, friendships 40.000, orders 99.998, order_items 165.019, library 180.219, wallet_transactions 262.473 (160.000 DEPOSIT, 99.998 PURCHASE, 2.475 REFUND), refunds 4.125 (%60 APPROVED, %30 REJECTED, %10 PENDING). Kalemlerin %12,9'u hediye, sipariş başına ortalama 1,65 kalem.
+Üretilen sayılar (tam veri): users 20.105, products 4.000, discounts 5.557, achievements 30.679, friendships 40.000, orders 99.998, order_items 165.019, library 180.219, wallet_transactions 262.473 (160.000 DEPOSIT, 99.998 PURCHASE, 2.475 REFUND), refunds 4.125 (%60 APPROVED, %30 REJECTED, %10 PENDING). Kalemlerin %12,9'u hediye, sipariş başına ortalama 1,65 kalem. Adım 10–12: play_sessions 597.631, player_achievements 399.373, reviews 39.954, wishlist 60.000; kütüphanedeki oyunların 27.000 kadarı hiç oynanmamış (sorgu 6).
+
+**Adım 10–12'de uygulanan ek kurallar (M):** Aynı oyunun oturumları üst üste binmez (ilk denemede tek bir değerlendirme, çakışan oturumlar yüzünden 60. dakika kontrolünü geçemedi). Bekleyen (`PENDING`) iade talebi olan oyunların toplam süresi 120 dakikanın altında tutulur; aksi halde talep `v_refund_eligibility`'de uygun görünmezdi. Oturum ve başarım sayıları hedefe göre ölçeklenir. Kontroller: `sql/tests/test_data_activity.sql` (13 kontrol).
 
 ## demo.sql
 

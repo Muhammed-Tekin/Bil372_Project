@@ -83,8 +83,8 @@ Proje rehberindeki her şartın projede nerede karşılandığı:
 | İş mantığına uygun ON DELETE/UPDATE kuralları | `sql/01_schema.sql`, ara rapor bölüm 6 | Yazıldı |
 | İndeksler | `sql/05_indexes.sql` | Yazıldı; ölçümler `07_index_benchmark.sql` ile yapılacak |
 | Rol bazlı erişim (GRANT/REVOKE) | `sql/02_roles.sql` | Tamam (T-13, T-14) |
-| Toplu veri yükleme (Bulk/Batch) | `data-gen/` + `COPY` | Kısmen (adım 1–9 ve `load.sql` tamam; adım 10–12 yapılacak) |
-| Ana tablolarda ≥ 250.000 satır | play_sessions, player_achievements, wallet_transactions | Kısmen (wallet_transactions 262.473; diğer ikisi adım 10 ile) |
+| Toplu veri yükleme (Bulk/Batch) | `data-gen/` + `COPY` | Tamam (25 Kasım; süreler [13](13-veri-uretimi.md)) |
+| Ana tablolarda ≥ 250.000 satır | play_sessions, player_achievements, wallet_transactions | Tamam (597.631 / 399.373 / 262.473; T-16) |
 | Kullanıcı etkileşimli uygulama | JavaFX masaüstü uygulaması | Planlandı |
 | İki veya üç katmanlı mimari, ODBC/JDBC | İki katmanlı, PostgreSQL JDBC sürücüsü | Planlandı |
 | Transaction yönetimi (BEGIN/COMMIT/ROLLBACK) | Satın alma, hediye, iade akışları | Planlandı |

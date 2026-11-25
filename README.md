@@ -20,7 +20,7 @@ Steam ve Epic Games Store örnek alınarak tasarlanan bir dijital oyun mağazas�
 | Saklı fonksiyonlar (`sql/04_functions.sql`) | Yazıldı ve test edildi |
 | Roller, GRANT/REVOKE, RLS (`sql/02_roles.sql`) | Yazıldı ve test edildi (`sql/tests/`) |
 | İndeksler (`sql/05_indexes.sql`) | Yazıldı |
-| Sentetik veri üretimi ve yükleme (`data-gen/`) | Adım 1–9 ve `load.sql` yazıldı, tam ölçekte test edildi; adım 10–12 (oturum, başarım, değerlendirme, istek listesi) yapılacak |
+| Sentetik veri üretimi ve yükleme (`data-gen/`) | Tamam (adım 1–12), tam ölçekte yüklendi ve test edildi; `demo.sql` yapılacak |
 | Analitik sorgular ve indeks ölçümleri | Sorgu 5–7 yazıldı; sorgu 1–4 ve ölçümler yapılacak |
 | JavaFX uygulaması | İskelet hazır: giriş, role göre menü, `db` katmanı; ekranlar yapılacak |
 | Son rapor ve demo | Yapılacak |
@@ -45,7 +45,7 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 │   ├── 05_indexes.sql           7 performans indeksi
 │   ├── 06_queries.sql           Analitik sorgular (5–7 yazıldı; 1–4 planlandı)
 │   ├── 07_index_benchmark.sql   (planlandı) İndeksli/indekssiz EXPLAIN ANALYZE karşılaştırması
-│   └── tests/                   Test betikleri (fonksiyon/rol testleri kendi verisini ekleyip ROLLBACK yapar; test_data_load.sql yüklenen veriyi kontrol eder)
+│   └── tests/                   Test betikleri (fonksiyon/rol testleri kendi verisini ekleyip ROLLBACK yapar; test_data_load.sql ve test_data_activity.sql yüklenen veriyi kontrol eder)
 ├── data-gen/                    Sentetik veri: generate.py (CSV üretir), load.sql (\copy ile yükler)
 │   ├── generate.py
 │   ├── load.sql                 \copy komutları, sequence ayarı
