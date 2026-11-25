@@ -13,7 +13,7 @@ Son rapor, proje rehberindeki 8 bölümü bu sırayla içermelidir. Teslim: **3 
 | 5 | Tasarımın uyarlanması | Aşağıdaki alt başlıklar | `sql/`, `data-gen/`, ölçümler | Büyük ölçüde yeni |
 | 6 | Uygulama programı tanıtımı ve örnek kullanım | Her ekranın ekran görüntüsü ve kısa açıklaması; satın alma ve iade akışı adım adım | `app/` | Yeni |
 | 7 | Sonuç | Neler yapıldı, karşılaşılan sorunlar, öğrenilenler, geliştirme önerileri | Ekip | Yeni |
-| 8 | Referanslar | PostgreSQL belgeleri, JavaFX, JDBC sürücüsü, Faker, ders kitabı | Ekip | Yeni |
+| 8 | Referanslar | PostgreSQL belgeleri, JavaFX, JDBC sürücüsü, ders kitabı | Ekip | Yeni |
 
 ## Bölüm 5'in alt başlıkları
 
@@ -54,6 +54,14 @@ Son raporda da bu ifade aynen kullanılmalı: "Her sorgu en az 3 tablolu JOIN, b
 | | | | | | | |
 
 Her ölçüm aynı koşullarda yapılmalı: önce bir kez ısınma çalıştırması, sonra 3 ölçümün ortalaması. EXPLAIN çıktısının tamamı ekte, rapor içinde özet.
+
+### İndeksin işe yaramadığı durumlar (ön bulgular, 25 Kasım, T)
+
+Ölçümler tam veriyle (20.000 oyuncu) ama `play_sessions` için geçici test verisiyle yapıldı; 10. adım tamamlanınca `07_index_benchmark.sql` ile tekrar ölçülmeli.
+
+- **`ix_discounts_product_period` (B-tree):** Tek bir ürünün o anki indirimi arandığında B-tree 0,04 ms, yalnızca EXCLUDE kısıtının GiST indeksi 0,6 ms; ikisi de ihmal edilebilir. `v_catalog` ise bütün ürünlerin indirimine baktığı ve tablo küçük olduğu için (~5.500 satır) her iki durumda da Seq Scan seçiyor (1,2 ms). Sonuç: bu indeks ekranda fark yaratmıyor; EXCLUDE kısıtının GiST indeksi tek ürün aramasına zaten yetiyor.
+- **`ix_play_sessions_start_time` (sorgu 5):** Sorgu son 6 ayı istediği ve test verisinde oturumların büyük kısmı bu aralığa düştüğü için planlayıcı indeksi kullanmadı (seçicilik düşük, Seq Scan daha ucuz). İndeksin fayda sağlaması için tarih filtresinin tablonun küçük bir kısmını seçmesi gerekir; gerçek veride oturumlar 2024'ten bugüne yayılacağı için tekrar ölçülmeli.
+- **Sorgu 7, indeks değil sorgu yazımı:** Korelasyonlu alt sorgu ülke ortalamasını her oyuncu için 20.000 satırlık CTE üzerinden yeniden hesapladığında sorgu ~19 sn sürdü; hiçbir indeks bunu düzeltemez. Ülke ortalamaları ayrı bir CTE'de bir kez hesaplanıp alt sorgu 7 satırlık tabloya bağlanınca 1,5 sn'ye indi. Raporda "sorgu maliyeti analizi" örneği olarak kullanılabilir.
 
 ## Teslim edilecek dosyalar
 
