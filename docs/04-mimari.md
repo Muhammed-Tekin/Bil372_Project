@@ -21,7 +21,7 @@ flowchart LR
     DAO -- "JDBC (rol bazlı oturum)" --> V
     DAO --> F
     DAO --> T
-    GEN["data-gen (Python + Faker)"] -- "CSV + COPY" --> T
+    GEN["data-gen (Python)"] -- "CSV + COPY" --> T
 ```
 
 ## 2. Veritabanı katmanı
