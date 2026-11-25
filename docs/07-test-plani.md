@@ -42,8 +42,8 @@ Durum sütununu test edildikçe doldurun: **Geçti**, **Kaldı** (nedeniyle), bo
 
 | No | Test | Beklenen | Durum |
 | --- | --- | --- | --- |
-| T-15 | Her oyuncu için `wallet_balance` ile cüzdan hareketlerinin toplamını karşılaştır | Fark eden oyuncu sayısı 0 | |
-| T-16 | Tablo satır sayıları | play_sessions, player_achievements, wallet_transactions ≥ 250.000; diğerleri hedeflere yakın | |
+| T-15 | Her oyuncu için `wallet_balance` ile cüzdan hareketlerinin toplamını karşılaştır | Fark eden oyuncu sayısı 0 | Geçti (25 Kasım, tam veri; `sql/tests/test_data_load.sql` kontrol 1) |
+| T-16 | Tablo satır sayıları | play_sessions, player_achievements, wallet_transactions ≥ 250.000; diğerleri hedeflere yakın | Kısmen: wallet_transactions 262.473 ✓; play_sessions ve player_achievements adım 10 bekliyor |
 | T-17 | Zaman tutarlılığı: edinme tarihinden önce başlayan oturum, oturumu olmayan oyunda açılmış başarım | İkisi de 0 satır | |
 
 Örnek sorgu (T-15):
