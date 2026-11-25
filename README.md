@@ -19,9 +19,9 @@ Steam ve Epic Games Store örnek alınarak tasarlanan bir dijital oyun mağazas�
 | View'lar (`sql/03_views.sql`) | Yazıldı; örnek veriyle test edildi |
 | Saklı fonksiyonlar (`sql/04_functions.sql`) | Yazıldı ve test edildi |
 | Roller, GRANT/REVOKE, RLS (`sql/02_roles.sql`) | Yazıldı ve test edildi (`sql/tests/`) |
-| İndeksler | Yapılacak |
-| Sentetik veri üretimi ve yükleme | Yapılacak |
-| Analitik sorgular ve indeks ölçümleri | Yapılacak |
+| İndeksler (`sql/05_indexes.sql`) | Yazıldı |
+| Sentetik veri üretimi ve yükleme (`data-gen/`) | Adım 1–9 ve `load.sql` yazıldı, tam ölçekte test edildi; adım 10–12 (oturum, başarım, değerlendirme, istek listesi) yapılacak |
+| Analitik sorgular ve indeks ölçümleri | Sorgu 5–7 yazıldı; sorgu 1–4 ve ölçümler yapılacak |
 | JavaFX uygulaması | İskelet hazır: giriş, role göre menü, `db` katmanı; ekranlar yapılacak |
 | Son rapor ve demo | Yapılacak |
 
@@ -42,11 +42,11 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 │   ├── 02_roles.sql             Roller, GRANT/REVOKE, Row Level Security
 │   ├── 03_views.sql             app_user_id() ve 5 view: v_catalog, v_publisher_sales, v_player_profile, v_player_directory, v_refund_eligibility
 │   ├── 04_functions.sql         authenticate, create_order, purchase_item, finalize_order, iade, cüzdan, oturum, friend_library, değerlendirme trigger'ı
-│   ├── 05_indexes.sql           (planlandı) Performans indeksleri
-│   ├── 06_queries.sql           (planlandı) 7 analitik sorgu
+│   ├── 05_indexes.sql           7 performans indeksi
+│   ├── 06_queries.sql           Analitik sorgular (5–7 yazıldı; 1–4 planlandı)
 │   ├── 07_index_benchmark.sql   (planlandı) İndeksli/indekssiz EXPLAIN ANALYZE karşılaştırması
 │   └── tests/                   Test betikleri (kendi verisini ekler, sonunda ROLLBACK yapar)
-├── data-gen/                    (planlandı) Python + Faker ile sentetik veri üretimi
+├── data-gen/                    Sentetik veri: generate.py (CSV üretir), load.sql (\copy ile yükler)
 │   ├── generate.py
 │   ├── load.sql                 \copy komutları, sequence ayarı
 │   ├── demo.sql                 Demo hesapları ve güncel tarihli demo verisi
@@ -87,19 +87,19 @@ Betik `store` şemasını sıfırdan kurar: varsa önce siler. Diğer betikler y
 6. `05_indexes.sql` (veriden sonra; nedeni [TK-11](docs/05-teknik-kararlar.md))
 7. `06_queries.sql`, `07_index_benchmark.sql`
 
-### Veri üretme ve yükleme (planlandı)
+### Veri üretme ve yükleme
 
-```bash
-pip install -r data-gen/requirements.txt
-```
+Ek paket gerekmez; betik yalnızca Python standart kütüphanesini kullanır. Önce küçük veriyle denemek için `--scale 0.025` (500 oyuncu) eklenebilir.
 
 ```bash
 python data-gen/generate.py --out data-gen/out
 ```
 
 ```bash
-psql -U postgres -d game_store -f data-gen/load.sql
+psql -U postgres -d game_store -v ON_ERROR_STOP=1 -v demo_pw=PAROLA -f data-gen/load.sql
 ```
+
+`PAROLA` bütün kullanıcıların uygulamaya giriş parolası olur. Kontrol: `psql -U postgres -d game_store -f sql/tests/test_data_load.sql` (her satır "GEÇTİ").
 
 ### Uygulamayı çalıştırma
 
