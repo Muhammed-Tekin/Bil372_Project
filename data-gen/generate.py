@@ -762,16 +762,224 @@ def step8_wallet(d):
 # Not: Faker yoktur (TK-15). reviews.body için bu bölümde kısa bir hazır yorum
 #      listesi tanımlanıp random.choice ile seçilebilir.
 
+N_SESSIONS = 600_000          # play_sessions hedefi (docs/13)
+N_PLAYER_ACHIEVEMENTS = 400_000
+N_REVIEWS = 40_000
+N_WISHLIST = 60_000
+NEVER_PLAYED_RATE = 0.20      # satın alınıp hiç oynanmayan oyunlar (sorgu 6)
+REVIEW_MIN_MINUTES = 60       # BR-04b: değerlendirme için en az 1 saat
+REFUND_MAX_MINUTES = 120      # BR-05: iade için 2 saatten az oynanmış olmalı
+REVIEW_POSITIVE_RATE = 0.75
+
+POSITIVE_REVIEWS = [
+    "Çok keyifli, kesinlikle tavsiye ederim.",
+    "Hikâyesi ve atmosferi harika.",
+    "Arkadaşlarla oynaması çok eğlenceli.",
+    "Fiyatına göre fazlasıyla doyurucu.",
+    "Grafikler ve müzikler çok iyi.",
+    "Saatlerce oynadım, sıkılmadım.",
+    "İndirimdeyken kaçırmayın.",
+    "Great game, highly recommended.",
+    "Kontroller rahat, öğrenmesi kolay.",
+    "Uzun süredir oynadığım en iyi oyun.",
+]
+NEGATIVE_REVIEWS = [
+    "Beklediğim gibi çıkmadı.",
+    "Çok fazla hata var, güncelleme bekliyorum.",
+    "Fiyatına göre içerik az.",
+    "Bir süre sonra tekrara düşüyor.",
+    "Performans sorunları var, sık sık takılıyor.",
+    "Not worth the price.",
+    "Sunucular sık sık çöküyor.",
+]
+
+
+def _session_minutes(s):
+    return (s["end_time"] - s["start_time"]).total_seconds() / 60
+
+
 def step10_sessions_achievements(d):
-    pass
+    """Adım 10: kütüphanedeki oyunlar için oturumlar, sonra başarımlar (docs/13).
+
+    Kurallar:
+    * Yalnızca kütüphanedeki GAME'ler; ilk oturum edinmeden sonra, hepsi REFERENCE_NOW'dan önce.
+    * Oyunların ~%20'si hiç oynanmaz.
+    * Oturum sayısı oyun başına geometrik (ortalama, toplam N_SESSIONS'a göre ayarlanır);
+      süre log-normal, medyan 45 dk, 5–600 dk.
+    * Bekleyen (PENDING) iade talebi olan oyunların toplam süresi 120 dakikanın altında
+      tutulur; yoksa talep v_refund_eligibility'de uygun görünmezdi (BR-05).
+    * Başarım yalnızca oynanan oyunda açılır; olasılık başarımın kendi açılma olasılığı ve
+      oyuncunun o oyundaki toplam süresiyle artar; unlocked_at bir oturumun içine düşer.
+    """
+    pending_refund_games = set()
+    for r in d.refunds:
+        if r["status"] == "PENDING":
+            item = d.item_by_id[r["item_id"]]
+            pending_refund_games.add((item["recipient_id"], item["product_id"]))
+
+    owned_games = sorted(
+        (key, row) for key, row in d.library.items()
+        if d.product_by_id[key[1]]["product_type"] == "GAME")
+    played = [(key, row) for key, row in owned_games if random.random() >= NEVER_PLAYED_RATE]
+
+    # Oyun başına ortalama oturum, toplam hedefe göre; oyuncu ilgisi çarpık (log-normal)
+    mean_sessions = max(1.0, d.n(N_SESSIONS) / max(1, len(played)))
+    sessions_by_key = {}
+    raw_sessions = []
+    for (player_id, game_id), row in played:
+        acquired = row["acquired_at"]
+        window_start = acquired + timedelta(minutes=5)
+        window_end = REFERENCE_NOW - timedelta(hours=1)
+        if window_end <= window_start:
+            continue
+        interest = random.lognormvariate(0, 0.6) / 1.2       # ortalaması ~1
+        lam = 1.0 / max(1.0, mean_sessions * interest)
+        count = 1
+        while random.random() > lam and count < 400:          # geometrik dağılım
+            count += 1
+
+        # Oturumlar edinmeden sonra yoğun, zamanla seyrek (üstel gecikme, gün)
+        span_days = (window_end - window_start).total_seconds() / 86400
+        starts = []
+        for _ in range(count):
+            offset = random.expovariate(1 / 60)               # ortalama 60 gün sonra
+            if offset > span_days:
+                offset = random.uniform(0, span_days)
+            starts.append(window_start + timedelta(seconds=int(offset * 86400)))
+        starts.sort()
+
+        budget = None
+        if (player_id, game_id) in pending_refund_games:
+            budget = random.uniform(0, REFUND_MAX_MINUTES - 10)   # iade edilebilir kalsın
+
+        sessions = []
+        used = 0.0
+        prev_end = None
+        for start in starts:
+            # Aynı oyunun oturumları üst üste binmez: önceki bitmeden yenisi başlamaz
+            if prev_end is not None and start < prev_end + timedelta(minutes=1):
+                start = prev_end + timedelta(minutes=random.randint(1, 120))
+                if start >= REFERENCE_NOW - timedelta(minutes=10):
+                    break
+            minutes = min(600, max(5, random.lognormvariate(3.8067, 0.8)))  # e^3.8067 ≈ 45
+            if budget is not None:
+                minutes = min(minutes, budget - used)
+                if minutes < 5:
+                    break
+            end = start + timedelta(minutes=minutes)
+            if end > REFERENCE_NOW:
+                end = REFERENCE_NOW - timedelta(minutes=1)
+                if end <= start:
+                    continue
+            # Saniyeye yuvarla; CSV saniye hassasiyetinde
+            end = end.replace(microsecond=0)
+            if end - start < timedelta(minutes=5):
+                continue
+            s = {"player_id": player_id, "game_id": game_id, "start_time": start, "end_time": end}
+            sessions.append(s)
+            used += _session_minutes(s)
+            prev_end = end
+        if sessions:
+            sessions_by_key[(player_id, game_id)] = sessions
+            raw_sessions.extend(sessions)
+
+    # session_id zaman sırasına göre verilir
+    raw_sessions.sort(key=lambda s: (s["start_time"], s["player_id"], s["game_id"]))
+    for i, s in enumerate(raw_sessions, start=1):
+        s["session_id"] = i
+    d.play_sessions = raw_sessions
+    d.minutes_played = {k: sum(_session_minutes(s) for s in v) for k, v in sessions_by_key.items()}
+    d.sessions_by_key = sessions_by_key
+
+    # Başarımlar: önce her aday için olasılık, sonra toplam hedefe göre ölçekleme
+    candidates = []
+    for key in sorted(sessions_by_key):
+        player_id, game_id = key
+        achs = d.achievements_of_game.get(game_id)
+        if not achs:
+            continue
+        # Oynama süresi arttıkça açma olasılığı artar (10 saatte doygunluk)
+        effort = min(1.0, d.minutes_played[key] / 600) ** 0.5
+        for ach_no in achs:
+            candidates.append((key, ach_no, d.ach_unlock_prob[(game_id, ach_no)] * effort))
+    expected = sum(q for _, _, q in candidates) or 1.0
+    k = d.n(N_PLAYER_ACHIEVEMENTS) / expected
+    for (player_id, game_id), ach_no, q in candidates:
+        if random.random() < min(0.95, q * k):
+            session = random.choice(sessions_by_key[(player_id, game_id)])
+            unlocked = rand_dt(session["start_time"], session["end_time"])
+            d.player_achievements.append({
+                "player_id": player_id, "game_id": game_id,
+                "ach_no": ach_no, "unlocked_at": unlocked,
+            })
 
 
 def step11_reviews(d):
-    pass
+    """Adım 11: değerlendirmeler (BR-04b).
+
+    Yalnızca toplam oynama süresi en az 60 dakika olan oyunlar; created_at oyuncunun
+    60. dakikayı doldurduğu andan sonra. Faker yok (TK-15): metin hazır listeden.
+    """
+    eligible = sorted(k for k, m in d.minutes_played.items() if m >= REVIEW_MIN_MINUTES)
+    if not eligible:
+        return
+    rate = min(1.0, d.n(N_REVIEWS) / len(eligible))
+    for player_id, game_id in eligible:
+        if random.random() >= rate:
+            continue
+        # 60. dakikanın dolduğu an
+        cumulative = 0.0
+        reached = None
+        for s in d.sessions_by_key[(player_id, game_id)]:
+            minutes = _session_minutes(s)
+            if cumulative + minutes >= REVIEW_MIN_MINUTES:
+                reached = s["start_time"] + timedelta(minutes=REVIEW_MIN_MINUTES - cumulative)
+                break
+            cumulative += minutes
+        reached = reached.replace(microsecond=0) + timedelta(seconds=1)
+        latest = min(reached + timedelta(days=90), REFERENCE_NOW - timedelta(minutes=1))
+        created = rand_dt(reached, latest) if latest > reached else reached
+
+        # Çok oynayanlar daha olumlu
+        hours = d.minutes_played[(player_id, game_id)] / 60
+        positive_p = min(0.95, REVIEW_POSITIVE_RATE - 0.10 + 0.04 * min(hours, 5))
+        recommended = random.random() < positive_p
+        body = None
+        if random.random() < 0.7:
+            body = random.choice(POSITIVE_REVIEWS if recommended else NEGATIVE_REVIEWS)
+        d.reviews.append({
+            "review_id": len(d.reviews) + 1,
+            "player_id": player_id, "game_id": game_id,
+            "recommended": recommended, "body": body, "created_at": created,
+        })
 
 
 def step12_wishlist(d):
-    pass
+    """Adım 12: istek listesi. Oyuncunun sahip olmadığı, satıştaki ürünler;
+    added_at kullanıcının kayıt tarihinden sonra. Popüler oyunlar daha sık eklenir."""
+    player_ids = sorted(d.players)
+    listed_dlcs = [x["product_id"] for x in d.dlcs if d.product_by_id[x["product_id"]]["is_listed"]]
+    target = d.n(N_WISHLIST)
+    seen = set()
+    attempts = 0
+    while len(d.wishlist) < target and attempts < target * 20:
+        attempts += 1
+        player_id = random.choice(player_ids)
+        if random.random() < 0.8 or not listed_dlcs:
+            product_id = d.game_popularity.pick()
+        else:
+            product_id = random.choice(listed_dlcs)
+        product = d.product_by_id[product_id]
+        if not product["is_listed"]:
+            continue
+        key = (player_id, product_id)
+        if key in seen or key in d.library:
+            continue
+        seen.add(key)
+        added = rand_dt(d.players[player_id]["created_at"] + timedelta(minutes=1),
+                        REFERENCE_NOW - timedelta(minutes=1))
+        d.wishlist.append({"player_id": player_id, "product_id": product_id, "added_at": added})
+    d.wishlist.sort(key=lambda r: (r["player_id"], r["product_id"]))
 
 
 # ----------------------------------------------------------------------------
