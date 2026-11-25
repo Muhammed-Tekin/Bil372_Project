@@ -103,7 +103,7 @@ Sıra, yabancı anahtarlara ve zaman sırasına göredir. Betik her tabloyu bell
     - Satın alınan oyunların ~%20'si hiç oynanmaz (sorgu 6 için).
     - Oturum sayısı oyun başına geometrik dağılır (ortalama 6); süre log-normal, medyan 45 dakika, 5–600 dakika arasında.
     - Başarımlar: oyuncunun o oyundaki toplam süresiyle artan olasılıkla, her başarımın kendi açılma olasılığına göre açılır. `unlocked_at` bir oturumun içine düşer.
-11. **reviews:** Yalnızca toplam oynama süresi 60 dakika veya daha fazla olan oyunlar için (BR-04b); `created_at` 60. dakikadan sonra. `recommended` %75 `true`. Bir oyuncu bir oyuna en fazla bir değerlendirme yazar.
+11. **reviews:** Yalnızca toplam oynama süresi 60 dakika veya daha fazla olan oyunlar için (BR-04b); `created_at` 60. dakikadan sonra. `recommended` %75 `true`. Bir oyuncu bir oyuna en fazla bir değerlendirme yazar. `body` metni Faker olmadan, betikte tanımlanan kısa bir hazır yorum listesinden seçilir ([TK-15](05-teknik-kararlar.md)); bazı değerlendirmelerde boş (NULL) bırakılabilir.
 12. **wishlist:** Oyuncunun sahip olmadığı ürünler; `added_at` kullanıcının `created_at` değerinden sonra.
 
 ## load.sql
