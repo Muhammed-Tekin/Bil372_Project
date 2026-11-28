@@ -10,12 +10,17 @@ import tr.edu.etu.bil372.store.model.AchievementStat;
 import tr.edu.etu.bil372.store.model.CatalogItem;
 import tr.edu.etu.bil372.store.model.Genre;
 import tr.edu.etu.bil372.store.model.ProductReview;
+import tr.edu.etu.bil372.store.model.Review;
 import tr.edu.etu.bil372.store.repository.CatalogRepository;
 import tr.edu.etu.bil372.store.repository.CatalogRepository.Filter;
 import tr.edu.etu.bil372.store.repository.CatalogRepository.Page;
+import tr.edu.etu.bil372.store.repository.LibraryRepository;
+import tr.edu.etu.bil372.store.repository.SocialRepository;
 
 /**
  * Mağaza ve ürün detayı (FR-02, FR-03). Yalnızca okuma yapar; oturumun bağlantısını kullanır.
+ * Ürün detayı oyuncunun istek listesi ve değerlendirme durumunu da getirir (FR-10, FR-11);
+ * bunları değiştirmek SocialService'tedir.
  */
 public class CatalogService {
 
@@ -27,12 +32,22 @@ public class CatalogService {
             boolean baseGameOwned,             // DLC ise oyuncu ana oyuna sahip mi
             List<CatalogItem> dlcs,            // oyunsa DLC'leri
             List<AchievementStat> achievements,
-            List<ProductReview> reviews) {
+            List<ProductReview> reviews,
+            boolean wishlisted,                // ürün istek listesinde mi (FR-10)
+            Review myReview,                   // oyuncunun bu oyundaki değerlendirmesi, yoksa null (FR-11)
+            Long myPlayMinutes) {              // oyuncunun bu oyundaki süresi; oyuna sahip değilse null
+
+        /** Değerlendirme ve başarımların ait olduğu oyun: oyunsa kendisi, DLC ise ana oyunu. */
+        public int gameId() {
+            return item.isDlc() ? item.baseGameId() : item.productId();
+        }
     }
 
     private static final int REVIEW_LIMIT = 20;
 
     private final CatalogRepository repository = new CatalogRepository();
+    private final SocialRepository social = new SocialRepository();
+    private final LibraryRepository library = new LibraryRepository();
 
     public Page search(Filter filter, int pageNo) throws SQLException {
         return repository.search(connection(), filter, pageNo);
@@ -70,7 +85,10 @@ public class CatalogService {
         return Optional.of(new ProductDetail(
                 item, owned, baseGame, baseGameOwned, dlcs,
                 repository.achievements(c, gameId),
-                repository.latestReviews(c, gameId, REVIEW_LIMIT)));
+                repository.latestReviews(c, gameId, REVIEW_LIMIT),
+                social.inWishlist(c, productId),
+                social.myReview(c, gameId).orElse(null),
+                library.playMinutes(c, gameId)));
     }
 
     private static Connection connection() {
