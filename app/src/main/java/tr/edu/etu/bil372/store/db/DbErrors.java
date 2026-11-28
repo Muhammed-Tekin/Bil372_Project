@@ -30,6 +30,11 @@ public final class DbErrors {
             Map.entry("GS013", "Bu ürün için zaten bekleyen bir iade talebiniz var."),
             Map.entry("GS014", "Sipariş zaman aşımına uğradı; lütfen sepeti tekrar onaylayın."),
             Map.entry("GS015", "Oturum zamanı geçersiz; gelecek tarihli veya oyunu edinmeden önceki bir oturum kaydedilemez."),
+            Map.entry("GS016", "Bu kullanıcı adı, e-posta, şirket adı veya vergi numarası zaten kullanılıyor."),
+            Map.entry("GS017", "Yayıncı bilgileri geçersiz; alanları kontrol edin."),
+            // Kısıt ihlalleri: kural ekranda da denetlenir, buraya nadiren düşer
+            Map.entry("23P01", "Bu ürünün bu tarihlerle çakışan bir indirimi zaten var."),
+            Map.entry("23505", "Bu kayıt zaten var (ör. aynı adla bir ürün, başarım ya da arkadaşlık isteği)."),
             Map.entry("42501", "Bu işlem için yetkiniz yok."));
 
     private DbErrors() {
