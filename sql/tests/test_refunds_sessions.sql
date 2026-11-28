@@ -1,7 +1,7 @@
 -- BİL372 Dijital Oyun Mağazası
 -- tests/test_refunds_sessions.sql: iade, cüzdan, oturum ve değerlendirme fonksiyonlarının testleri
 -- (docs/07-test-plani.md: T-12, T-25, T-26, T-27, T-29; docs/10 kod inceleme bulguları K-03–K-07,
---  v_library için S-12)
+--  v_library için S-12, create_publisher için T-31, v_publisher_sales için T-32)
 --
 -- Önkoşul: 01_schema.sql, 03_views.sql, 04_functions.sql ve 02_roles.sql çalışmış olmalı.
 -- Çalıştırma (proje kök klasöründe, süper kullanıcıyla):
@@ -454,6 +454,111 @@ EXCEPTION
     WHEN SQLSTATE 'ZZ999' THEN NULL;
     WHEN assert_failure THEN RAISE NOTICE 'KALDI  S-12  % %', SQLSTATE, SQLERRM;
     WHEN OTHERS THEN RAISE NOTICE 'KALDI  S-12  % %', SQLSTATE, SQLERRM;
+END;
+$$;
+
+------------------------------------------------------------
+-- T-31: create_publisher — admin yayıncı hesabı açar; yeni hesap giriş yapabilir;
+-- kullanılan ad GS016, geçersiz bilgi GS017, oyuncu çağıramaz (FR-17, S-13)
+------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_id integer;
+    r    record;
+BEGIN
+    SET LOCAL ROLE app_admin;
+    PERFORM set_config('app.user_id', '910021', true);
+    v_id := store.create_publisher('r_yeni_pub', 'R_Yeni@Test.local', 'Parola123', 'TR', '1990-01-01',
+                                   ' R Yeni Stüdyo ', '9100000002', '');
+
+    RESET ROLE;
+    SELECT u.user_type, u.email, u.is_active, p.company_name, p.website, u.password_hash LIKE '$2a$08$%' AS bcrypt
+      INTO r
+      FROM store.users u JOIN store.publishers p USING (user_id)
+     WHERE u.user_id = v_id;
+    ASSERT r.user_type = 'PUBLISHER' AND r.email = 'r_yeni@test.local' AND r.is_active
+           AND r.company_name = 'R Yeni Stüdyo' AND r.website IS NULL AND r.bcrypt,
+        'yayıncı satırları beklendiği gibi yazılmadı';
+
+    SET LOCAL ROLE app_auth;
+    ASSERT (SELECT user_type FROM store.authenticate('r_yeni_pub', 'Parola123')) = 'PUBLISHER',
+        'yeni yayıncı giriş yapamadı';
+    RESET ROLE;
+
+    SET LOCAL ROLE app_admin;
+    BEGIN
+        PERFORM store.create_publisher('r_yeni_pub', 'baska@test.local', 'Parola123', 'TR', '1990-01-01',
+                                       'Başka', '9100000003', NULL);
+        RAISE NOTICE 'KALDI  T-31  aynı kullanıcı adı kabul edildi';
+        RAISE EXCEPTION USING ERRCODE = 'ZZ998';
+    EXCEPTION WHEN SQLSTATE 'GS016' THEN NULL;
+    END;
+    BEGIN
+        PERFORM store.create_publisher('r_baska', 'baska@test.local', 'Parola123', 'TR', '1990-01-01',
+                                       'R Yayıncı', '9100000003', NULL);   -- şirket adı zaten var (910001)
+        RAISE NOTICE 'KALDI  T-31  aynı şirket adı kabul edildi';
+        RAISE EXCEPTION USING ERRCODE = 'ZZ998';
+    EXCEPTION WHEN SQLSTATE 'GS016' THEN NULL;
+    END;
+    BEGIN
+        PERFORM store.create_publisher('r_baska', 'baska@test.local', 'kisa', 'TR', '1990-01-01',
+                                       'Başka', '123', NULL);
+        RAISE NOTICE 'KALDI  T-31  geçersiz bilgi kabul edildi';
+        RAISE EXCEPTION USING ERRCODE = 'ZZ998';
+    EXCEPTION WHEN SQLSTATE 'GS017' THEN NULL;
+    END;
+    RESET ROLE;
+
+    SET LOCAL ROLE app_player;
+    PERFORM set_config('app.user_id', '910011', true);
+    BEGIN
+        PERFORM store.create_publisher('r_baska', 'baska@test.local', 'Parola123', 'TR', '1990-01-01',
+                                       'Başka', '9100000004', NULL);
+        RAISE NOTICE 'KALDI  T-31  oyuncu yayıncı hesabı açabildi';
+        RAISE EXCEPTION USING ERRCODE = 'ZZ998';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+
+    RAISE NOTICE 'GEÇTİ  T-31  admin yayıncı açar (bcrypt, giriş yapabilir); kullanılan ad GS016, geçersiz GS017, oyuncu 42501';
+    RAISE EXCEPTION USING ERRCODE = 'ZZ999';
+EXCEPTION
+    WHEN SQLSTATE 'ZZ999' THEN NULL;
+    WHEN assert_failure THEN RAISE NOTICE 'KALDI  T-31  % %', SQLSTATE, SQLERRM;
+    WHEN OTHERS THEN RAISE NOTICE 'KALDI  T-31  % %', SQLSTATE, SQLERRM;
+END;
+$$;
+
+------------------------------------------------------------
+-- T-32: v_publisher_sales indirim sütunları; yayıncı yalnızca kendi satışlarını görür (FR-16)
+------------------------------------------------------------
+
+DO $$
+DECLARE
+    r record;
+BEGIN
+    -- Oyun A (910101) %20 indirimle satılmış olsun
+    UPDATE store.order_items SET discount_pct = 20 WHERE item_id = 910301;
+
+    SET LOCAL ROLE app_publisher;
+    PERFORM set_config('app.user_id', '910001', true);
+    SELECT sum(units_sold) AS units, sum(discounted_units) AS d_units,
+           sum(gross_revenue) AS gross, sum(discounted_revenue) AS d_rev
+      INTO r
+      FROM store.v_publisher_sales
+     WHERE publisher_id = store.app_user_id();
+    ASSERT r.units = 5 AND r.d_units = 1 AND r.gross = 270 AND r.d_rev = 100,
+        format('beklenen 5/1/270/100, gelen %s/%s/%s/%s', r.units, r.d_units, r.gross, r.d_rev);
+    -- Kullanıcı koşulu yazılmasa da başka yayıncının satışı görünmez
+    ASSERT NOT EXISTS (SELECT 1 FROM store.v_publisher_sales WHERE publisher_id <> 910001),
+        'başka yayıncının satışı göründü';
+
+    RAISE NOTICE 'GEÇTİ  T-32  indirimli adet ve gelir doğru; yayıncı yalnızca kendi satışlarını görür';
+    RAISE EXCEPTION USING ERRCODE = 'ZZ999';
+EXCEPTION
+    WHEN SQLSTATE 'ZZ999' THEN NULL;
+    WHEN assert_failure THEN RAISE NOTICE 'KALDI  T-32  % %', SQLSTATE, SQLERRM;
+    WHEN OTHERS THEN RAISE NOTICE 'KALDI  T-32  % %', SQLSTATE, SQLERRM;
 END;
 $$;
 
