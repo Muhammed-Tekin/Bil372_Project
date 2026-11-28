@@ -22,7 +22,7 @@ Steam ve Epic Games Store örnek alınarak tasarlanan bir dijital oyun mağazas�
 | İndeksler (`sql/05_indexes.sql`) | Yazıldı |
 | Sentetik veri üretimi ve yükleme (`data-gen/`) | Tamam (adım 1–12 ve `demo.sql`), tam ölçekte yüklendi ve test edildi |
 | Analitik sorgular ve indeks ölçümleri | Tamam: 7 sorgu ve 12 indeks ölçümü (`sql/benchmark-results/`) |
-| JavaFX uygulaması | Giriş, role göre menü, `db` katmanı. Oyuncu: mağaza, ürün detayı (istek listesi, değerlendirme), sepet ve satın alma, cüzdan, kütüphane (oyun başlat/bitir), siparişlerim (iade talebi), başarımlarım, arkadaşlar, istek listesi, profil. Yayıncı: ürünlerim, fiyat ve indirim, başarımlar, satış raporları. Admin: kullanıcı yönetimi, iade talepleri, analitik raporlar, performans ekranı. Bütün ekranlar yazıldı; arayüzde birer kez denenmeli |
+| JavaFX uygulaması | Giriş, role göre menü, `db` katmanı. Oyuncu: mağaza, ürün detayı (istek listesi, değerlendirme), sepet ve satın alma, cüzdan, kütüphane (oyun başlat/bitir), siparişlerim (iade talebi), başarımlarım, arkadaşlar, istek listesi, profil. Yayıncı: ürünlerim, fiyat ve indirim, başarımlar, satış raporları. Admin: kullanıcı yönetimi, iade talepleri, analitik raporlar, performans ekranı. Üç rolde ortak Ayarlar: açık/koyu tema, yazı boyutu, parola değiştirme. Bütün ekranlar yazıldı ve arayüzde denendi (28 Kasım) |
 | Son rapor ve demo | Yapılacak |
 
 Ayrıntılı iş listesi: [docs/06-checklist.md](docs/06-checklist.md)
