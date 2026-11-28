@@ -46,7 +46,7 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 │   ├── 06_queries.sql           7 analitik sorgu
 │   ├── 07_index_benchmark.sql   İndeksli/indekssiz EXPLAIN ANALYZE karşılaştırması (otomatik, ~2 dk)
 │   ├── benchmark-results/       Ölçüm çıktıları ve planlar
-│   └── tests/                   Test betikleri (fonksiyon/rol testleri kendi verisini ekleyip ROLLBACK yapar; test_data_load.sql ve test_data_activity.sql yüklenen veriyi kontrol eder; test_refunds_sessions.sql iade, cüzdan, oturum fonksiyonlarını, K-03–K-07 düzeltmelerini ve `v_library`'yi, `create_publisher`'ı ve satış raporunun indirim sütunlarını dener)
+│   └── tests/                   Test betikleri (fonksiyon/rol testleri kendi verisini ekleyip ROLLBACK yapar; test_data_load.sql ve test_data_activity.sql yüklenen veriyi kontrol eder; test_refunds_sessions.sql iade, cüzdan, oturum fonksiyonlarını, K-03–K-07 düzeltmelerini ve `v_library`'yi, `create_publisher`'ı ve satış raporunun indirim sütunlarını dener; test_constraints.sql şema kısıtlarını ve silme kurallarını (T-01–T-06) dener)
 ├── data-gen/                    Sentetik veri: generate.py (CSV üretir), load.sql (\copy ile yükler)
 │   ├── generate.py
 │   ├── load.sql                 \copy komutları, sequence ayarı
