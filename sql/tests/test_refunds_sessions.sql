@@ -1,6 +1,7 @@
 -- BİL372 Dijital Oyun Mağazası
 -- tests/test_refunds_sessions.sql: iade, cüzdan, oturum ve değerlendirme fonksiyonlarının testleri
--- (docs/07-test-plani.md: T-12, T-25, T-26, T-27, T-29; docs/10 kod inceleme bulguları K-03–K-07)
+-- (docs/07-test-plani.md: T-12, T-25, T-26, T-27, T-29; docs/10 kod inceleme bulguları K-03–K-07,
+--  v_library için S-12)
 --
 -- Önkoşul: 01_schema.sql, 03_views.sql, 04_functions.sql ve 02_roles.sql çalışmış olmalı.
 -- Çalıştırma (proje kök klasöründe, süper kullanıcıyla):
@@ -415,6 +416,44 @@ EXCEPTION
     WHEN SQLSTATE 'ZZ999' THEN NULL;
     WHEN assert_failure THEN RAISE NOTICE 'KALDI  friend_library  % %', SQLSTATE, SQLERRM;
     WHEN OTHERS THEN RAISE NOTICE 'KALDI  friend_library  % %', SQLSTATE, SQLERRM;
+END;
+$$;
+
+------------------------------------------------------------
+-- S-12: v_library oyuncuya yalnızca kendi kütüphanesini, mağazadan kaldırılmış ürünlerle
+-- birlikte gösterir (kütüphane ekranı, FR-06)
+------------------------------------------------------------
+
+DO $$
+DECLARE
+    r record;
+BEGIN
+    SET LOCAL ROLE app_player;
+    PERFORM set_config('app.user_id', '910011', true);
+
+    ASSERT (SELECT count(*) FROM store.v_library WHERE player_id = store.app_user_id()) = 4,
+        'Ali''nin kütüphanesinde 4 ürün olmalıydı';
+    -- Kullanıcı koşulu yazılmasa da view başkasının satırını göstermez
+    ASSERT (SELECT count(*) FROM store.v_library) = 4, 'view başka oyuncunun satırlarını gösterdi';
+    ASSERT (SELECT count(*) FROM store.v_library WHERE player_id = 910012) = 0,
+        'Bora''nın kütüphanesi görüldü';
+
+    SELECT * INTO r FROM store.v_library WHERE player_id = store.app_user_id() AND product_id = 910103;
+    ASSERT r.title = 'R Oyun B' AND NOT r.is_listed, 'mağazadan kaldırılmış ürünün adı gelmedi';
+
+    SELECT * INTO r FROM store.v_library WHERE player_id = store.app_user_id() AND product_id = 910101;
+    ASSERT r.play_minutes = 50 AND r.last_played IS NOT NULL, 'Oyun A''nın oynama süresi 50 dakika olmalıydı';
+
+    SELECT * INTO r FROM store.v_library WHERE player_id = store.app_user_id() AND product_id = 910102;
+    ASSERT r.base_game_title = 'R Oyun A' AND r.play_minutes = 0 AND r.last_played IS NULL,
+        'DLC satırında ana oyun adı olmalı, oynama süresi 0';
+
+    RAISE NOTICE 'GEÇTİ  S-12  v_library yalnızca kendi kütüphanesini, kaldırılmış ürünlerin adıyla gösterir';
+    RAISE EXCEPTION USING ERRCODE = 'ZZ999';
+EXCEPTION
+    WHEN SQLSTATE 'ZZ999' THEN NULL;
+    WHEN assert_failure THEN RAISE NOTICE 'KALDI  S-12  % %', SQLSTATE, SQLERRM;
+    WHEN OTHERS THEN RAISE NOTICE 'KALDI  S-12  % %', SQLSTATE, SQLERRM;
 END;
 $$;
 
