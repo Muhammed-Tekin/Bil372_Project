@@ -155,6 +155,7 @@ Her ekran bir FXML dosyası ve bir controller. Uzun işlemler (raporlar, karşı
 
 - SQL metni yalnızca `repository` ve `ReportService`'te bulunur; controller'lar SQL bilmez.
 - Kullanıcı girdisi SQL metnine eklenmez; her zaman `PreparedStatement` parametresi (T-24).
+- Kullanıcıya göre filtrelenen view'lar (`v_refund_eligibility`, `v_player_profile`, `v_publisher_sales`) sorgulanırken kullanıcı koşulu sorguya **açıkça** yazılır, ör. `SELECT … FROM v_refund_eligibility WHERE buyer_id = app_user_id()`. View'ın içindeki rol filtresi indeks kullanımını engeller: Siparişlerim sorgusu koşulsuz 456 ms, koşulla 0,07 ms (28 Kasım, tam veri). Admin ekranları için de mümkünse daraltıcı koşul (ör. `refund_status = 'PENDING'`) eklenir.
 - Para değerleri `BigDecimal`; ekranda `"#,##0.00 TL"` biçiminde.
 - Zamanlar `LocalDateTime`; JDBC'de `getObject(i, LocalDateTime.class)`.
 - Uygulama kapanırken `Session` bağlantısını kapatır.
