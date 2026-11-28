@@ -8,12 +8,12 @@ Durum sütununu test edildikçe doldurun: **Geçti**, **Kaldı** (nedeniyle), bo
 
 | No | Test | Beklenen | Durum |
 | --- | --- | --- | --- |
-| T-01 | Bir oyuncunun bakiyesini `UPDATE` ile negatife çek (admin olarak) | `CHECK (wallet_balance >= 0)` ihlali, satır değişmez | |
-| T-02 | Aynı (player_id, product_id) çiftini `library`'ye ikinci kez ekle | Birincil anahtar ihlali | |
-| T-03 | Aynı ürün için zaman aralığı çakışan ikinci indirim ekle | `EXCLUDE` ihlali | |
-| T-04 | Oyuncunun kütüphanesinde olmayan bir oyun için `play_sessions` satırı ekle | Bileşik FK ihlali | |
-| T-05 | Siparişi olan bir oyuncuyu sil / siparişi olmayan bir oyuncuyu sil | İlki RESTRICT hatası; ikincisinde kütüphane, istek listesi, oturumlar CASCADE ile silinir, değerlendirmelerde player_id NULL olur | |
-| T-06 | İade kararı vermiş bir admini sil | `refunds.decided_by` NULL olur, iade kaydı kalır | |
+| T-01 | Bir oyuncunun bakiyesini `UPDATE` ile negatife çek (admin olarak) | `CHECK (wallet_balance >= 0)` ihlali, satır değişmez | Geçti (28 Kasım, `sql/tests/test_constraints.sql`, tam veri): 23514, bakiye değişmedi |
+| T-02 | Aynı (player_id, product_id) çiftini `library`'ye ikinci kez ekle | Birincil anahtar ihlali | Geçti (28 Kasım, `sql/tests/test_constraints.sql`): 23505 |
+| T-03 | Aynı ürün için zaman aralığı çakışan ikinci indirim ekle | `EXCLUDE` ihlali | Geçti (28 Kasım, `sql/tests/test_constraints.sql`): 23P01; bitişik aralık ([başlangıç, bitiş)) ve başka üründe aynı tarihler kabul edildi. Arayüzde de denendi: fiyat ekranında çakışan indirim anlaşılır mesaj verdi |
+| T-04 | Oyuncunun kütüphanesinde olmayan bir oyun için `play_sessions` satırı ekle | Bileşik FK ihlali | Geçti (28 Kasım, `sql/tests/test_constraints.sql`): 23503 |
+| T-05 | Siparişi olan bir oyuncuyu sil / siparişi olmayan bir oyuncuyu sil | İlki RESTRICT hatası; ikincisinde kütüphane, istek listesi, oturumlar CASCADE ile silinir, değerlendirmelerde player_id NULL olur | Geçti (28 Kasım, `sql/tests/test_constraints.sql`): siparişli oyuncu 23503; siparişsiz oyuncunun kütüphanesi, oturumları, istek listesi ve arkadaşlığı silindi, değerlendirmesi `player_id` NULL ile kaldı (`trg_reviews_rules` NULL'da çalışmıyor). Not: siparişi olmayan ama cüzdan hareketi olan oyuncu da silinemez (`wallet_transactions` RESTRICT; para hareketi kaydı korunur) |
+| T-06 | İade kararı vermiş bir admini sil | `refunds.decided_by` NULL olur, iade kaydı kalır | Geçti (28 Kasım, `sql/tests/test_constraints.sql`): admin silindi, iade kaydı durdu, `decided_by` NULL |
 
 ## 2. Fonksiyonlar ve transaction'lar
 
@@ -72,7 +72,7 @@ WHERE p.wallet_balance <> coalesce(w.s, 0);
 
 | No | Test | Beklenen | Durum |
 | --- | --- | --- | --- |
-| T-21 | Üç demo hesabıyla giriş; yanlış parola | Her rol kendi menüsünü görür; yanlış parolada anlaşılır mesaj | Geçti (23 Kasım, `game_store_test`): SQL düzeyinde ve uygulamanın `AuthService`'iyle; üç rol kendi giriş rolüyle bağlanıyor, menüler yükleniyor. Arayüzden tıklanarak ayrıca denenmeli |
-| T-22 | Arayüzden T-08 ve T-09 senaryoları | Türkçe hata mesajı; veritabanında iz kalmaz | Uygulama kodu düzeyinde geçti (28 Kasım, `game_store`, `demo_player`): `Cart` + `PurchaseService.checkout` ile zaten sahip olunan ürün `GS002`, ana oyunsuz DLC `GS003`, boş sepet `GS006`; reddedilen satır doğru bulunuyor, bakiye ve kütüphane değişmiyor, `autocommit` eski haline dönüyor. Arayüzden tıklanarak ayrıca denenmeli |
+| T-21 | Üç demo hesabıyla giriş; yanlış parola | Her rol kendi menüsünü görür; yanlış parolada anlaşılır mesaj | Geçti (23 Kasım, `game_store_test`): SQL düzeyinde ve uygulamanın `AuthService`'iyle; üç rol kendi giriş rolüyle bağlanıyor, menüler yükleniyor. Arayüzde de geçti (28 Kasım, `game_store`): üç demo hesabı kendi menüsüyle açıldı; yanlış parolada "Kullanıcı adı veya parola hatalı." |
+| T-22 | Arayüzden T-08 ve T-09 senaryoları | Türkçe hata mesajı; veritabanında iz kalmaz | Uygulama kodu düzeyinde geçti (28 Kasım, `game_store`, `demo_player`): `Cart` + `PurchaseService.checkout` ile zaten sahip olunan ürün `GS002`, ana oyunsuz DLC `GS003`, boş sepet `GS006`; reddedilen satır doğru bulunuyor, bakiye ve kütüphane değişmiyor, `autocommit` eski haline dönüyor. Arayüzde de geçti (28 Kasım, `demo_player`): ana oyunsuz DLC (GS003) ve bakiyeyi aşan oyun (GS001) sepetten reddedildi, "Sepetteki hiçbir ürün satın alınmadı, bakiyeniz değişmedi" mesajı; bakiye 300 TL, sipariş 3, kütüphane 2 olarak kaldı |
 | T-23 | Performans ekranında bir sorguyu karşılaştır | İki plan ve iki süre görünür; indeks ekrandan sonra hâlâ var | Geçti (28 Kasım, `demo_admin`, tam veri): "son 20 sipariş" indeksli 0,03 ms (Index Scan Backward using `ix_orders_buyer_date`), indekssiz 4,4 ms (Seq Scan); sorgu 4 908 / 930 ms (fark yok, 07'deki ölçümle tutarlı). İndeksler `SET LOCAL` + ROLLBACK ile kapatıldığı için hiçbir şey silinmiyor |
-| T-24 | Mağaza aramasına `' OR 1=1 --` yaz | Normal arama gibi davranır (PreparedStatement), hata veya fazladan sonuç yok | SQL düzeyinde geçti (28 Kasım): `CatalogRepository`'nin arama sorgusu bu metinle ve `'; DROP TABLE …` ile 0 sonuç döndü, tablo yerinde. Arayüzden ayrıca denenmeli |
+| T-24 | Mağaza aramasına `' OR 1=1 --` yaz | Normal arama gibi davranır (PreparedStatement), hata veya fazladan sonuç yok | SQL düzeyinde geçti (28 Kasım): `CatalogRepository`'nin arama sorgusu bu metinle ve `'; DROP TABLE …` ile 0 sonuç döndü, tablo yerinde. Arayüzde de geçti (28 Kasım): mağaza aramasına `\' OR 1=1 --` yazıldı, "Aramanıza uyan ürün yok", hata yok |
