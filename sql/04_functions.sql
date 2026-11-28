@@ -318,9 +318,10 @@ DECLARE
     v_elig      record;
     v_refund_id integer;
 BEGIN
+    -- Filtresiz iç view: sahiplik kontrolü aşağıda açıkça yapılır (K-03)
     SELECT item_id, buyer_id, paid_amount, refund_id, refund_status, is_eligible
       INTO v_elig
-      FROM v_refund_eligibility
+      FROM v_refund_eligibility_all
      WHERE item_id = p_item_id;
 
     -- İadeyi yalnızca ödeyen ister; hediyeyi alan isteyemez (BR-18, S-08)
@@ -339,9 +340,16 @@ BEGIN
             USING ERRCODE = 'GS007';
     END IF;
 
-    INSERT INTO refunds (item_id, reason, amount)
-    VALUES (p_item_id, p_reason, v_elig.paid_amount)
-    RETURNING refund_id INTO v_refund_id;
+    -- Aynı kalem için eşzamanlı iki talepte ikincisi UNIQUE (item_id) kısıtına takılır;
+    -- ham 23505 yerine anlamlı hata verilir (K-05)
+    BEGIN
+        INSERT INTO refunds (item_id, reason, amount)
+        VALUES (p_item_id, p_reason, v_elig.paid_amount)
+        RETURNING refund_id INTO v_refund_id;
+    EXCEPTION WHEN unique_violation THEN
+        RAISE EXCEPTION 'Bu kalem için zaten bekleyen bir iade talebi var'
+            USING ERRCODE = 'GS013';
+    END;
 
     RETURN v_refund_id;
 END;
@@ -359,7 +367,7 @@ DECLARE
     v_admin   integer := app_user_id();
     v_refund  refunds%ROWTYPE;
     v_item    record;
-    v_elig    boolean;
+    v_elig    record;
     v_dlc     record;
 BEGIN
     -- 1. Talebi kilitle; PENDING değilse GS008
@@ -387,11 +395,17 @@ BEGIN
     END IF;
 
     -- 3. Onay: uygunluğu tekrar kontrol et. is_listed bakılmaz (BR-13).
-    SELECT is_eligible INTO v_elig
-      FROM v_refund_eligibility
+    --    Filtresiz iç view kullanılır (K-03). 14 gün kuralı talebin açıldığı ana göre
+    --    değerlendirilir; admin geç onaylasa da süresinde açılmış talep geçerlidir (K-04).
+    --    Oynama süresi ve sahiplik onay anındaki duruma göre kontrol edilir: talepten
+    --    sonra oynanan süre de sayılır.
+    SELECT owned, play_minutes, order_date INTO v_elig
+      FROM v_refund_eligibility_all
      WHERE item_id = v_refund.item_id;
 
-    IF NOT COALESCE(v_elig, false) THEN
+    IF NOT (COALESCE(v_elig.owned, false)
+            AND v_elig.play_minutes < 120
+            AND v_refund.requested_at <= v_elig.order_date + interval '14 days') THEN
         RAISE EXCEPTION 'İade koşulları sağlanmıyor (2 saat / 14 gün)'
             USING ERRCODE = 'GS007';
     END IF;
@@ -507,10 +521,27 @@ SECURITY DEFINER
 SET search_path = store, pg_temp
 AS $$
 DECLARE
-    v_session_id bigint;
+    v_user        integer := app_user_id();
+    v_acquired_at timestamp;
+    v_session_id  bigint;
 BEGIN
+    -- Gelecek tarihli veya oyun edinilmeden önce başlayan oturum kaydedilemez (K-06).
+    -- Oyuncu oyuna sahip değilse v_acquired_at NULL kalır ve INSERT'teki bileşik FK
+    -- 23503 (foreign_key_violation) verir; davranış öncekiyle aynıdır.
+    SELECT acquired_at INTO v_acquired_at
+      FROM library
+     WHERE player_id = v_user
+       AND product_id = p_game_id;
+
+    -- clock_timestamp(): transaction başlangıcı değil gerçek saat; 1 dakika pay, uygulama
+    -- ile sunucu saati arasındaki küçük farklar için
+    IF p_end > clock_timestamp() + interval '1 minute' OR p_start < v_acquired_at THEN
+        RAISE EXCEPTION 'Oturum zamanı geçersiz (gelecek tarihli veya oyun edinilmeden önce)'
+            USING ERRCODE = 'GS015';
+    END IF;
+
     INSERT INTO play_sessions (player_id, game_id, start_time, end_time)
-    VALUES (app_user_id(), p_game_id, p_start, p_end)
+    VALUES (v_user, p_game_id, p_start, p_end)
     RETURNING session_id INTO v_session_id;
 
     RETURN v_session_id;
