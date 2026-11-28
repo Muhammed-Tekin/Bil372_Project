@@ -5,7 +5,9 @@ import java.sql.SQLException;
 import java.util.List;
 
 import tr.edu.etu.bil372.store.db.Session;
+import tr.edu.etu.bil372.store.db.Tx;
 import tr.edu.etu.bil372.store.model.OrderSummary;
+import tr.edu.etu.bil372.store.model.PendingRefund;
 import tr.edu.etu.bil372.store.model.RefundRow;
 import tr.edu.etu.bil372.store.repository.RefundRepository;
 
@@ -39,6 +41,26 @@ public class RefundService {
             r = r.substring(0, MAX_REASON_LENGTH);
         }
         return refunds.requestRefund(connection(), itemId, r.isEmpty() ? null : r);
+    }
+
+    // ------------------------------------------------------------------
+    // Admin (FR-18)
+
+    /** Bekleyen talepler, en eskisi önce, onay anındaki uygunlukla. */
+    public List<PendingRefund> pending() throws SQLException {
+        return refunds.pending(connection());
+    }
+
+    /**
+     * Talebi onaylar ya da reddeder. process_refund tek çağrıdır ama birden fazla tabloyu
+     * değiştirir (refunds, wallet_transactions, players, library, orders); açık bir
+     * transaction içinde çalıştırılır (TK-04): hata olursa hiçbir değişiklik kalmaz.
+     */
+    public void decide(int refundId, boolean approve) throws SQLException {
+        Tx.inTransaction(connection(), c -> {
+            refunds.processRefund(c, refundId, approve);
+            return null;
+        });
     }
 
     private static Connection connection() {
