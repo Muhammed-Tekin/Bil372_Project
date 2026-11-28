@@ -39,9 +39,20 @@ public class AdminService {
 
     /**
      * create_publisher ile aynı kurallar; kullanıcıya hangi alanın hatalı olduğunu söylemek
-     * için burada da denetlenir (veritabanı yalnızca GS017 verir).
+     * için burada da denetlenir (veritabanı yalnızca GS017 verir). Sıra formdaki alan
+     * sırasıyla aynıdır; boş formda ilk hata en üstteki alan için çıkar.
      */
     public static void validate(NewPublisher p) {
+        String company = p.companyName() == null ? "" : p.companyName().strip();
+        if (company.length() < 2 || company.length() > 100) {
+            throw new IllegalArgumentException("Şirket adı 2–100 karakter olmalı.");
+        }
+        if (p.taxNo() == null || !p.taxNo().matches("[0-9]{10}")) {
+            throw new IllegalArgumentException("Vergi numarası 10 rakam olmalı.");
+        }
+        if (p.website() != null && p.website().strip().length() > 200) {
+            throw new IllegalArgumentException("Web sitesi en fazla 200 karakter olabilir.");
+        }
         if (p.username() == null || !p.username().matches("[A-Za-z0-9_.]{3,30}")) {
             throw new IllegalArgumentException("Kullanıcı adı 3–30 karakter olmalı; harf, rakam, _ ve . kullanılabilir.");
         }
@@ -56,16 +67,6 @@ public class AdminService {
         }
         if (p.birthDate() == null || p.birthDate().isAfter(LocalDate.now().minusYears(18))) {
             throw new IllegalArgumentException("Yetkili kişinin doğum tarihi 18 yaşından büyük olmalı.");
-        }
-        String company = p.companyName() == null ? "" : p.companyName().strip();
-        if (company.length() < 2 || company.length() > 100) {
-            throw new IllegalArgumentException("Şirket adı 2–100 karakter olmalı.");
-        }
-        if (p.taxNo() == null || !p.taxNo().matches("[0-9]{10}")) {
-            throw new IllegalArgumentException("Vergi numarası 10 rakam olmalı.");
-        }
-        if (p.website() != null && p.website().strip().length() > 200) {
-            throw new IllegalArgumentException("Web sitesi en fazla 200 karakter olabilir.");
         }
     }
 
