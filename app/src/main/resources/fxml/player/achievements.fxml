@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Başarımlarım (FR-07, docs/14). Nadirlik v_achievement_stats'tan (S-11). -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tr.edu.etu.bil372.store.ui.player.AchievementsController"
+      styleClass="screen" spacing="10">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <Label text="Başarımlarım" styleClass="screen-title"/>
+        <Pane HBox.hgrow="ALWAYS"/>
+        <Label fx:id="summaryLabel" styleClass="muted"/>
+    </HBox>
+    <Label text="Nadirlik: oyuna sahip oyuncuların yüzde kaçının o başarımı açtığı. Yüzde ne kadar küçükse başarım o kadar nadir."
+           styleClass="muted" wrapText="true"/>
+
+    <SplitPane dividerPositions="0.38" VBox.vgrow="ALWAYS">
+        <VBox spacing="6">
+            <CheckBox fx:id="onlyStartedBox" text="Yalnızca başarım açtığım oyunlar"/>
+            <TableView fx:id="gamesTable" VBox.vgrow="ALWAYS">
+                <placeholder><Label text="Kütüphanenizde oyun yok." styleClass="placeholder"/></placeholder>
+                <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+                <columns>
+                    <TableColumn fx:id="gameTitleColumn" text="Oyun" prefWidth="200"/>
+                    <TableColumn fx:id="gameProgressColumn" text="Açılan" prefWidth="70" styleClass="number"/>
+                    <TableColumn fx:id="gamePointsColumn" text="Puan" prefWidth="80" styleClass="number"/>
+                </columns>
+            </TableView>
+        </VBox>
+        <VBox spacing="6">
+            <padding><Insets left="8"/></padding>
+            <Label fx:id="gameTitle" text="Bir oyun seçin" styleClass="section-title"/>
+            <TableView fx:id="achievementsTable" VBox.vgrow="ALWAYS">
+                <placeholder><Label text="Bu oyunun başarımı yok." styleClass="placeholder"/></placeholder>
+                <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+                <columns>
+                    <TableColumn fx:id="statusColumn" text="" prefWidth="32"/>
+                    <TableColumn fx:id="nameColumn" text="Başarım" prefWidth="170"/>
+                    <TableColumn fx:id="descriptionColumn" text="Açıklama" prefWidth="230"/>
+                    <TableColumn fx:id="pointsColumn" text="Puan" prefWidth="55" styleClass="number"/>
+                    <TableColumn fx:id="unlockedColumn" text="Açılma" prefWidth="125"/>
+                    <TableColumn fx:id="rarityColumn" text="Nadirlik" prefWidth="80" styleClass="number"/>
+                </columns>
+            </TableView>
+        </VBox>
+    </SplitPane>
+</VBox>
