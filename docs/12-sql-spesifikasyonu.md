@@ -36,6 +36,8 @@ Fonksiyonlar iş kuralı ihlalinde `RAISE EXCEPTION … USING ERRCODE = '<kod>'`
 | `GS015` | INVALID_SESSION | Oturum gelecek tarihli veya oyun edinilmeden önce başlıyor (`record_session`, K-06) |
 | `GS016` | PUBLISHER_EXISTS | Kullanıcı adı, e-posta, şirket adı veya vergi no zaten kullanılıyor (`create_publisher`, S-13) |
 | `GS017` | INVALID_PUBLISHER | Yayıncı bilgileri geçersiz (`create_publisher`) |
+| `GS018` | WRONG_PASSWORD | Mevcut parola hatalı (`change_password`) |
+| `GS019` | INVALID_PASSWORD | Yeni parola 8 karakterden kısa, 72 bayttan uzun ya da mevcut parolayla aynı (`change_password`) |
 
 ### Oturumdaki kullanıcı
 
@@ -159,6 +161,14 @@ authenticate(p_username text, p_password text)
 ```
 
 `users.password_hash = crypt(p_password, password_hash) AND is_active` ise satırı döndürür, değilse `GS011`. `pgcrypto` eklentisi `01_schema.sql`'e eklenmeli: `CREATE EXTENSION IF NOT EXISTS pgcrypto;`.
+
+### change_password (FR-21; M, 28 Kasım)
+
+```sql
+change_password(p_old text, p_new text) RETURNS void
+```
+
+Oturumdaki kullanıcı (`app_user_id()`) kendi parolasını değiştirir; başkasının parolası değiştirilemez. Satır `FOR UPDATE` ile kilitlenir. Mevcut parola yanlışsa ya da hesap pasifse `GS018`; yeni parola 8 karakterden kısa, 72 bayttan uzun (bcrypt yalnızca ilk 72 baytı kullanır) ya da mevcut parolayla aynıysa `GS019`. Yeni parola `crypt(p_new, gen_salt('bf', 8))` ile yazılır. `player_role`, `publisher_role` ve `admin_role`'e EXECUTE verilir; `app_auth`'a verilmez.
 
 ### create_order
 
@@ -298,9 +308,9 @@ Parolalar betikte yazmaz. Betik `\set` ile psql değişkeni okur ya da rolleri p
 | Rol | SELECT | INSERT / UPDATE / DELETE | EXECUTE |
 | --- | --- | --- | --- |
 | `app_auth` | — | — | authenticate |
-| `player_role` | v_catalog, v_player_profile, v_player_directory, v_refund_eligibility, v_achievement_stats, v_library, genres, game_genres, achievements, game_languages, reviews; kendi satırları: library, wishlist, friendships, player_achievements, play_sessions, orders, order_items, wallet_transactions | reviews, wishlist (INSERT, UPDATE, DELETE); friendships (INSERT, DELETE, yalnızca `status` sütununda UPDATE) | create_order, purchase_item, finalize_order, request_refund, deposit, record_session, friend_library, app_user_id |
-| `publisher_role` | v_publisher_sales; kendi satırları: products, games, dlcs, discounts, achievements, game_languages, game_genres; genres | products, games, dlcs, discounts, achievements, game_languages, game_genres (INSERT, UPDATE); discounts, game_languages, game_genres (DELETE; tür ve dil düzenlemek için) | app_user_id |
-| `admin_role` | Bütün tablo ve view'lar | users (UPDATE is_active), publishers ve users (INSERT) | process_refund, create_publisher, app_user_id |
+| `player_role` | v_catalog, v_player_profile, v_player_directory, v_refund_eligibility, v_achievement_stats, v_library, genres, game_genres, achievements, game_languages, reviews; kendi satırları: library, wishlist, friendships, player_achievements, play_sessions, orders, order_items, wallet_transactions | reviews, wishlist (INSERT, UPDATE, DELETE); friendships (INSERT, DELETE, yalnızca `status` sütununda UPDATE) | create_order, purchase_item, finalize_order, request_refund, deposit, record_session, friend_library, change_password, app_user_id |
+| `publisher_role` | v_publisher_sales; kendi satırları: products, games, dlcs, discounts, achievements, game_languages, game_genres; genres | products, games, dlcs, discounts, achievements, game_languages, game_genres (INSERT, UPDATE); discounts, game_languages, game_genres (DELETE; tür ve dil düzenlemek için) | change_password, app_user_id |
+| `admin_role` | Bütün tablo ve view'lar | users (UPDATE is_active), publishers ve users (INSERT) | process_refund, create_publisher, change_password, app_user_id |
 
 Ara rapordaki REVOKE örnekleri sağlanır: oyuncunun `players`, `orders`, `library` üzerinde doğrudan yazma yetkisi yoktur; yayıncının sipariş ve cüzdan tablolarına hiçbir yetkisi yoktur.
 
