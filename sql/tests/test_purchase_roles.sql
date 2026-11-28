@@ -1,6 +1,6 @@
 -- BİL372 Dijital Oyun Mağazası
 -- tests/test_purchase_roles.sql: satın alma fonksiyonları, kimlik doğrulama,
--- yetkiler ve RLS testleri (docs/07-test-plani.md: T-07–T-10, T-13, T-14, T-21, T-28)
+-- yetkiler ve RLS testleri (docs/07-test-plani.md: T-07–T-10, T-13, T-14, T-21, T-28, T-33)
 --
 -- Önkoşul: 01_schema.sql, 03_views.sql, 04_functions.sql ve 02_roles.sql çalışmış olmalı.
 -- Çalıştırma (proje kök klasöründe):
@@ -426,6 +426,93 @@ EXCEPTION
     WHEN SQLSTATE 'ZZ999' THEN NULL;
     WHEN assert_failure THEN RAISE NOTICE 'KALDI  RLS değerlendirme  % %', SQLSTATE, SQLERRM;
     WHEN OTHERS THEN RAISE NOTICE 'KALDI  RLS değerlendirme  % %', SQLSTATE, SQLERRM;
+END;
+$$;
+
+------------------------------------------------------------
+-- T-33: change_password (Ayarlar, FR-21) — kendi parolasını değiştirir; yanlış mevcut
+-- parola GS018, kısa/aynı yeni parola GS019; başkasının parolasına dokunamaz; üç rol çağırabilir
+------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_ok boolean;
+BEGIN
+    -- Oyuncu Ali kendi parolasını değiştirir; yeni parolayla girer, eskisiyle giremez
+    SET LOCAL ROLE app_player;
+    PERFORM set_config('app.user_id', '900011', true);
+    PERFORM store.change_password('test-parola', 'yeni-parola-1');
+    RESET ROLE;
+
+    SET LOCAL ROLE app_auth;
+    ASSERT (SELECT user_id FROM store.authenticate('t_ali', 'yeni-parola-1')) = 900011,
+        'yeni parolayla giriş yapılamadı';
+    BEGIN
+        PERFORM store.authenticate('t_ali', 'test-parola');
+        RAISE NOTICE 'KALDI  T-33  eski parola hâlâ geçerli';
+        RAISE EXCEPTION USING ERRCODE = 'ZZ998';
+    EXCEPTION WHEN SQLSTATE 'GS011' THEN NULL;
+    END;
+    RESET ROLE;
+
+    -- Yanlış mevcut parola GS018; kısa ya da aynı yeni parola GS019
+    SET LOCAL ROLE app_player;
+    PERFORM set_config('app.user_id', '900011', true);
+    BEGIN
+        PERFORM store.change_password('yanlis-parola', 'baska-parola-2');
+        RAISE NOTICE 'KALDI  T-33  yanlış mevcut parola kabul edildi';
+        RAISE EXCEPTION USING ERRCODE = 'ZZ998';
+    EXCEPTION WHEN SQLSTATE 'GS018' THEN NULL;
+    END;
+    BEGIN
+        PERFORM store.change_password('yeni-parola-1', 'kisa');
+        RAISE NOTICE 'KALDI  T-33  kısa parola kabul edildi';
+        RAISE EXCEPTION USING ERRCODE = 'ZZ998';
+    EXCEPTION WHEN SQLSTATE 'GS019' THEN NULL;
+    END;
+    BEGIN
+        PERFORM store.change_password('yeni-parola-1', 'yeni-parola-1');
+        RAISE NOTICE 'KALDI  T-33  aynı parola kabul edildi';
+        RAISE EXCEPTION USING ERRCODE = 'ZZ998';
+    EXCEPTION WHEN SQLSTATE 'GS019' THEN NULL;
+    END;
+    RESET ROLE;
+
+    -- Bora'nın parolası değişmedi (fonksiyon yalnızca app_user_id'nin satırını günceller)
+    SELECT password_hash = crypt('test-parola', password_hash) INTO v_ok
+      FROM store.users WHERE user_id = 900012;
+    ASSERT v_ok, 'başka kullanıcının parolası değişti';
+
+    -- Yayıncı ve admin de kendi parolasını değiştirebilir
+    SET LOCAL ROLE app_publisher;
+    PERFORM set_config('app.user_id', '900001', true);
+    PERFORM store.change_password('test-parola', 'yeni-parola-p');
+    RESET ROLE;
+    SET LOCAL ROLE app_admin;
+    PERFORM set_config('app.user_id', '900021', true);
+    PERFORM store.change_password('test-parola', 'yeni-parola-a');
+    RESET ROLE;
+    SELECT bool_and(password_hash = crypt(CASE user_id WHEN 900001 THEN 'yeni-parola-p' ELSE 'yeni-parola-a' END,
+                                          password_hash))
+      INTO v_ok
+      FROM store.users WHERE user_id IN (900001, 900021);
+    ASSERT v_ok, 'yayıncı veya admin parolası değişmedi';
+
+    -- Giriş rolü (app_auth) fonksiyonu çağıramaz
+    SET LOCAL ROLE app_auth;
+    BEGIN
+        PERFORM store.change_password('x', 'yyyyyyyy');
+        RAISE NOTICE 'KALDI  T-33  app_auth change_password çağırabildi';
+        RAISE EXCEPTION USING ERRCODE = 'ZZ998';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+
+    RAISE NOTICE 'GEÇTİ  T-33  kendi parolası değişir (bcrypt); yanlış mevcut GS018, kısa/aynı GS019; başkasınınki değişmez; üç rol çağırabilir, app_auth 42501';
+    RAISE EXCEPTION USING ERRCODE = 'ZZ999';
+EXCEPTION
+    WHEN SQLSTATE 'ZZ999' THEN NULL;
+    WHEN assert_failure THEN RAISE NOTICE 'KALDI  T-33  % %', SQLSTATE, SQLERRM;
+    WHEN OTHERS THEN RAISE NOTICE 'KALDI  T-33  % %', SQLSTATE, SQLERRM;
 END;
 $$;
 
