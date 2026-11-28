@@ -11,6 +11,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import tr.edu.etu.bil372.store.db.Session;
 import tr.edu.etu.bil372.store.service.AuthService;
+import tr.edu.etu.bil372.store.service.PlayService;
 
 /**
  * Üç rolün ana menüsü için ortak controller (player/main.fxml, publisher/main.fxml,
@@ -54,6 +55,8 @@ public class MainMenuController {
     private void onLogout() {
         menu.setDisable(true);
         Background.run("logout", () -> {
+            // Çalışan oyun varsa oturumu kaydedilir (FR-06); hata çıkışı engellemez
+            PlayService.stopOnLogout();
             authService.logout();
             return null;
         }, done -> Navigator.showLogin(), null);
