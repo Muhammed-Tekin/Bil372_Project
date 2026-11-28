@@ -89,7 +89,7 @@ public static <T> T inTransaction(Connection c, SqlWork<T> work) throws SQLExcep
 
 ### model
 
-Salt veri sınıfları, Java `record` olarak: `CatalogItem`, `CartLine`, `LibraryItem`, `OrderSummary`, `WalletTx`, `RefundRow`, `Achievement`, `Friend`, `Review`, `PlayerProfile`, `PublisherProduct`, `SalesRow`, `QueryResult` (sütun adları + satırlar), `PlanComparison`.
+Salt veri sınıfları, Java `record` olarak: `CatalogItem`, `CartLine`, `Genre`, `AchievementStat` (`v_achievement_stats` satırı), `ProductReview`, `LibraryItem`, `OrderSummary`, `WalletTx`, `RefundRow`, `Achievement`, `Friend`, `Review`, `PlayerProfile`, `PublisherProduct`, `SalesRow`, `QueryResult` (sütun adları + satırlar), `PlanComparison`.
 
 ### repository
 
@@ -102,6 +102,8 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 | Sınıf | Temel metotlar | Transaction |
 | --- | --- | --- |
 | `AuthService` | `Session login(String username, String password)`; `logout()` | — |
+| `CatalogService` | `search(Filter, page)`, `genres()`, `publisherNames()`, `detail(productId)` (ürün, sahiplik, DLC'ler veya ana oyun, başarımlar, son 20 değerlendirme) | — (yalnızca okuma) |
+| `Cart` | Bellekteki sepet: `addForSelf(item)`, `lines()`, `replace(i, line)` (alıcı değiştirme), `remove(i)`, `clear()`. Oturumdaki kullanıcı değişince kendiliğinden boşalır. Mağaza ve ürün detayı ürünü oyuncunun kendisi için ekler; sepet ekranı ve `PurchaseService` bu listeyi kullanır | — (veritabanına yazmaz) |
 | `PurchaseService` | `BigDecimal checkout(List<CartLine> cart)` | `create_order` → her satır için `purchase_item` → `finalize_order`; tek transaction (FR-04) |
 | `WalletService` | `deposit(BigDecimal)`, `history()` | `deposit` tek çağrı |
 | `PlayService` | `start(gameId)` (zamanı bellekte tutar), `stop()` → `record_session` | — |
@@ -121,6 +123,10 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 ### ui
 
 Her ekran bir FXML dosyası ve bir controller. Uzun işlemler (raporlar, karşılaştırma, satın alma) `javafx.concurrent.Task` ile arka planda çalışır; bu sırada düğmeler devre dışı kalır. Hata `DbErrors` mesajıyla bir `Alert` içinde gösterilir.
+
+Ortak yardımcılar (`ui/common`): `Background.run(ad, iş, başarıda, sonunda)` işi `Task` ile arka planda çalıştırır ve hatayı `Alerts.error` ile gösterir; `Formats` para (`1.234,50 TL`), tarih (`dd.MM.yyyy`) ve oran biçimlerini verir. Oyuncu ekranlarının controller'ları `ui/player` paketindedir.
+
+Mağaza ve ürün detayı: Ürün detayı ayrı bir menü öğesi değildir; mağazada ürüne çift tıklanınca (veya "Ürün detayı" düğmesiyle) ana menünün orta alanında açılır, "Mağazaya dön" aynı mağaza ekranını filtreleri ve sayfasıyla geri koyar. Başlık araması Türkçe harflerde büyük/küçük harf duyarsızdır: iki taraf `translate(lower(...), 'ıİ', 'ii')` ile karşılaştırılır ("KRALLIK" "Krallık"ı bulur); `%` ve `_` düz karakter olarak aranır. DLC detayında başarım ve değerlendirmeler ana oyununkilerdir; oyuncu ana oyuna sahip değilse uyarı gösterilir.
 
 ## Ekranlar
 
