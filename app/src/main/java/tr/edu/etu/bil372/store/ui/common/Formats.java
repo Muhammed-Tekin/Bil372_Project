@@ -1,0 +1,51 @@
+package tr.edu.etu.bil372.store.ui.common;
+
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
+/** Ekranda gösterilen para, tarih ve oran biçimleri (docs/14, "Kurallar"). */
+public final class Formats {
+
+    private static final Locale TR = Locale.forLanguageTag("tr-TR");
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy", TR);
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", TR);
+
+    private Formats() {
+    }
+
+    /** 1234.5 → "1.234,50 TL" */
+    public static String money(BigDecimal value) {
+        if (value == null) {
+            return "";
+        }
+        DecimalFormat format = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(TR));
+        return format.format(value) + " TL";
+    }
+
+    public static String date(LocalDate value) {
+        return value == null ? "" : DATE.format(value);
+    }
+
+    public static String dateTime(LocalDateTime value) {
+        return value == null ? "" : DATE_TIME.format(value);
+    }
+
+    /** 0,856 → "%86" (tavsiye oranı gibi 0–1 arası değerler için) */
+    public static String ratioPercent(BigDecimal ratio) {
+        return ratio == null ? "" : "%" + ratio.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP);
+    }
+
+    /** 12,50 → "%12,5" (zaten yüzde olan değerler için) */
+    public static String percent(BigDecimal pct) {
+        if (pct == null) {
+            return "—";
+        }
+        DecimalFormat format = new DecimalFormat("0.#", DecimalFormatSymbols.getInstance(TR));
+        return "%" + format.format(pct);
+    }
+}
