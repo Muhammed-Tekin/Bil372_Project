@@ -13,7 +13,7 @@
 --
 -- Dosya iki bölümdür; iki kişi aynı dosyada çalıştığı için her üye yalnızca
 -- kendi bölümünü değiştirir:
---   Bölüm 1 (M): authenticate, create_order, purchase_item, finalize_order
+--   Bölüm 1 (M): authenticate, change_password, create_order, purchase_item, finalize_order
 --   Bölüm 2 (T): request_refund, process_refund, deposit, record_session,
 --                friend_library, değerlendirme trigger'ı, create_publisher
 
@@ -48,6 +48,42 @@ BEGIN
     END IF;
 
     RETURN QUERY SELECT v_user.user_id, v_user.user_type::text;
+END;
+$$;
+
+-- change_password: oturumdaki kullanıcı kendi parolasını değiştirir (Ayarlar, FR-21; M, 28 Kasım).
+-- Kullanıcı app_user_id()'den alınır; başkasının parolası değiştirilemez. Mevcut parola yanlışsa
+-- GS018; yeni parola 8 karakterden kısa, 72 karakterden uzun (bcrypt yalnızca ilk 72 baytı
+-- kullanır) ya da mevcut parolayla aynıysa GS019. Satır FOR UPDATE ile kilitlenir; aynı anda
+-- iki değişiklik birbirini ezmez. Üç grup role de EXECUTE verilir (02_roles.sql).
+CREATE OR REPLACE FUNCTION change_password(p_old text, p_new text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_user integer := app_user_id();
+    v_hash text;
+BEGIN
+    SELECT password_hash INTO v_hash
+      FROM users
+     WHERE user_id = v_user AND is_active
+       FOR UPDATE;
+
+    IF NOT FOUND OR p_old IS NULL OR v_hash <> crypt(p_old, v_hash) THEN
+        RAISE EXCEPTION 'Mevcut parola hatalı'
+            USING ERRCODE = 'GS018';
+    END IF;
+
+    IF p_new IS NULL OR length(p_new) < 8 OR octet_length(p_new) > 72 OR p_new = p_old THEN
+        RAISE EXCEPTION 'Yeni parola en az 8 karakter olmalı ve mevcut paroladan farklı olmalı'
+            USING ERRCODE = 'GS019';
+    END IF;
+
+    UPDATE users
+       SET password_hash = crypt(p_new, gen_salt('bf', 8))
+     WHERE user_id = v_user;
 END;
 $$;
 
