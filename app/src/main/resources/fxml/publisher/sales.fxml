@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Satış raporları (FR-16, docs/14). v_publisher_sales (yalnızca kendi ürünleri). -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tr.edu.etu.bil372.store.ui.publisher.SalesController"
+      styleClass="screen" spacing="10">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <Label text="Satış raporları" styleClass="screen-title"/>
+        <Pane HBox.hgrow="ALWAYS"/>
+        <Label text="Dönem"/>
+        <ComboBox fx:id="periodBox" prefWidth="140"/>
+    </HBox>
+    <Label text="Net gelir = brüt gelir − onaylanan iadeler. İndirimli satış: indirim sırasında yapılan satışlar. Tablolar başlığa tıklanınca sıralanır."
+           styleClass="muted" wrapText="true"/>
+
+    <FlowPane fx:id="statsPane" hgap="10" vgap="10"/>
+
+    <TabPane VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
+        <tabs>
+            <Tab text="Ürünler">
+                <content>
+                    <TableView fx:id="productTable">
+                        <placeholder><Label text="Bu dönemde satış yok." styleClass="placeholder"/></placeholder>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+                        <columns>
+                            <TableColumn fx:id="pTitleColumn" text="Ürün" prefWidth="230"/>
+                            <TableColumn fx:id="pUnitsColumn" text="Adet" prefWidth="70" styleClass="number"/>
+                            <TableColumn fx:id="pNetColumn" text="Net gelir" prefWidth="120" styleClass="number"/>
+                            <TableColumn fx:id="pRefundRateColumn" text="İade oranı" prefWidth="80" styleClass="number"/>
+                            <TableColumn fx:id="pDiscountShareColumn" text="İndirimli satış" prefWidth="100" styleClass="number"/>
+                            <TableColumn fx:id="pDiscountRevenueColumn" text="İndirimli gelir" prefWidth="120" styleClass="number"/>
+                        </columns>
+                    </TableView>
+                </content>
+            </Tab>
+            <Tab text="Aylık">
+                <content>
+                    <TableView fx:id="monthTable">
+                        <placeholder><Label text="Bu dönemde satış yok." styleClass="placeholder"/></placeholder>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+                        <columns>
+                            <TableColumn fx:id="mMonthColumn" text="Ay" prefWidth="120"/>
+                            <TableColumn fx:id="mUnitsColumn" text="Adet" prefWidth="70" styleClass="number"/>
+                            <TableColumn fx:id="mGrossColumn" text="Brüt gelir" prefWidth="120" styleClass="number"/>
+                            <TableColumn fx:id="mRefundsColumn" text="İade" prefWidth="60" styleClass="number"/>
+                            <TableColumn fx:id="mRefundedColumn" text="İade tutarı" prefWidth="110" styleClass="number"/>
+                            <TableColumn fx:id="mNetColumn" text="Net gelir" prefWidth="120" styleClass="number"/>
+                            <TableColumn fx:id="mDiscountShareColumn" text="İndirimli satış" prefWidth="100" styleClass="number"/>
+                        </columns>
+                    </TableView>
+                </content>
+            </Tab>
+        </tabs>
+    </TabPane>
+</VBox>
