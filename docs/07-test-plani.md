@@ -70,6 +70,6 @@ WHERE p.wallet_balance <> coalesce(w.s, 0);
 | No | Test | Beklenen | Durum |
 | --- | --- | --- | --- |
 | T-21 | Üç demo hesabıyla giriş; yanlış parola | Her rol kendi menüsünü görür; yanlış parolada anlaşılır mesaj | Geçti (23 Kasım, `game_store_test`): SQL düzeyinde ve uygulamanın `AuthService`'iyle; üç rol kendi giriş rolüyle bağlanıyor, menüler yükleniyor. Arayüzden tıklanarak ayrıca denenmeli |
-| T-22 | Arayüzden T-08 ve T-09 senaryoları | Türkçe hata mesajı; veritabanında iz kalmaz | |
+| T-22 | Arayüzden T-08 ve T-09 senaryoları | Türkçe hata mesajı; veritabanında iz kalmaz | Uygulama kodu düzeyinde geçti (28 Kasım, `game_store`, `demo_player`): `Cart` + `PurchaseService.checkout` ile zaten sahip olunan ürün `GS002`, ana oyunsuz DLC `GS003`, boş sepet `GS006`; reddedilen satır doğru bulunuyor, bakiye ve kütüphane değişmiyor, `autocommit` eski haline dönüyor. Arayüzden tıklanarak ayrıca denenmeli |
 | T-23 | Performans ekranında bir sorguyu karşılaştır | İki plan ve iki süre görünür; indeks ekrandan sonra hâlâ var | |
 | T-24 | Mağaza aramasına `' OR 1=1 --` yaz | Normal arama gibi davranır (PreparedStatement), hata veya fazladan sonuç yok | SQL düzeyinde geçti (28 Kasım): `CatalogRepository`'nin arama sorgusu bu metinle ve `'; DROP TABLE …` ile 0 sonuç döndü, tablo yerinde. Arayüzden ayrıca denenmeli |
