@@ -63,4 +63,17 @@ public final class Formats {
         long s = Math.max(0, d.toSeconds());
         return String.format("%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60);
     }
+
+    /** 12345 → "12.345" */
+    public static String count(Long value) {
+        if (value == null) {
+            return "";
+        }
+        return new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(TR)).format(value);
+    }
+
+    /** 2026-11-01 → "Kasım 2026" */
+    public static String month(LocalDate value) {
+        return value == null ? "" : DateTimeFormatter.ofPattern("LLLL yyyy", TR).format(value);
+    }
 }
