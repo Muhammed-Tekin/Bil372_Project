@@ -1,39 +1,59 @@
 package tr.edu.etu.bil372.store.ui.player;
 
+import java.io.IOException;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
+import tr.edu.etu.bil372.store.db.DbErrors;
 import tr.edu.etu.bil372.store.model.AchievementStat;
 import tr.edu.etu.bil372.store.model.CatalogItem;
 import tr.edu.etu.bil372.store.model.ProductReview;
+import tr.edu.etu.bil372.store.model.Review;
 import tr.edu.etu.bil372.store.service.Cart;
 import tr.edu.etu.bil372.store.service.CatalogService;
 import tr.edu.etu.bil372.store.service.CatalogService.ProductDetail;
+import tr.edu.etu.bil372.store.service.SocialService;
+import tr.edu.etu.bil372.store.ui.common.Alerts;
 import tr.edu.etu.bil372.store.ui.common.Background;
 import tr.edu.etu.bil372.store.ui.common.Formats;
 
 /**
  * Ürün detayı (FR-03): güncel fiyat ve indirim, DLC'ler, başarımlar (açılma oranıyla)
  * ve son değerlendirmeler. DLC'de başarım ve değerlendirmeler ana oyuna aittir.
- * Mağazadan açılır; "Mağazaya dön" mağazayı aynı haliyle geri getirir.
+ * Mağazadan ya da istek listesinden açılır ({@link #open}); geri düğmesi o ekranı aynı
+ * haliyle geri getirir. Oyuncu buradan ürünü istek listesine ekler (FR-10) ve oyuna sahipse
+ * değerlendirmesini yazar, düzenler veya siler (FR-11; 1 saat kuralı trigger'da, GS009).
  */
 public class ProductController {
 
+    private static final String RECOMMEND = "Tavsiye ediyorum";
+    private static final String NOT_RECOMMEND = "Tavsiye etmiyorum";
+    /** Değerlendirme için gereken toplam oynama (BR-04b; trigger aynı kuralı uygular). */
+    private static final long REVIEW_MIN_MINUTES = 60;
+
     private final CatalogService catalog = new CatalogService();
+    private final SocialService social = new SocialService();
 
     @FXML
     private ScrollPane root;
@@ -53,6 +73,10 @@ public class ProductController {
     private Label discountLabel;
     @FXML
     private Label ownedLabel;
+    @FXML
+    private Button backButton;
+    @FXML
+    private Button wishlistButton;
     @FXML
     private Button cartButton;
     @FXML
@@ -88,6 +112,22 @@ public class ProductController {
     @FXML
     private TableColumn<AchievementStat, String> achRarityColumn;
     @FXML
+    private VBox myReviewBox;
+    @FXML
+    private Label myReviewTitle;
+    @FXML
+    private Label myReviewInfo;
+    @FXML
+    private ComboBox<String> recommendBox;
+    @FXML
+    private TextArea reviewArea;
+    @FXML
+    private Button saveReviewButton;
+    @FXML
+    private Button deleteReviewButton;
+    @FXML
+    private Label reviewStatus;
+    @FXML
     private Label reviewSummaryLabel;
     @FXML
     private VBox reviewsBox;
@@ -118,6 +158,32 @@ public class ProductController {
         achPointsColumn.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().points())));
         achRarityColumn.setCellValueFactory(c -> new SimpleStringProperty(Formats.percent(c.getValue().unlockPct())));
         achievementTable.setPlaceholder(new Label("Bu oyunun başarımı yok."));
+
+        recommendBox.setItems(FXCollections.observableArrayList(RECOMMEND, NOT_RECOMMEND));
+        recommendBox.setValue(RECOMMEND);
+        reviewArea.setTextFormatter(new TextFormatter<String>(change ->
+                change.getControlNewText().length() <= SocialService.MAX_REVIEW_LENGTH ? change : null));
+    }
+
+    /**
+     * Ürün detayını from ekranının yerine (ana menünün orta alanına) açar; geri düğmesi
+     * from'u olduğu gibi geri koyar (filtreler, sayfa, seçim korunur). Mağaza ve istek
+     * listesi bunu kullanır. backText: geri düğmesinin metni.
+     */
+    public static void open(Parent from, int productId, String backText) {
+        if (!(from.getParent() instanceof BorderPane host)) {
+            return;
+        }
+        try {
+            FXMLLoader loader = new FXMLLoader(ProductController.class.getResource("/fxml/player/product.fxml"));
+            Parent detail = loader.load();
+            ProductController controller = loader.getController();
+            controller.backButton.setText("‹ " + backText);
+            controller.show(productId, () -> host.setCenter(from));
+            host.setCenter(detail);
+        } catch (IOException | RuntimeException e) {
+            Alerts.error(e);
+        }
     }
 
     /** Ürünü yükler. back: "Mağazaya dön" düğmesine basılınca çalışır. */
@@ -139,6 +205,64 @@ public class ProductController {
     }
 
     @FXML
+    private void onWishlist() {
+        if (detail == null) {
+            return;
+        }
+        int productId = detail.item().productId();
+        boolean add = !detail.wishlisted();
+        wishlistButton.setDisable(true);
+        Background.run("wishlist-toggle", () -> {
+            if (add) {
+                social.addToWishlist(productId);
+            } else {
+                social.removeFromWishlist(productId);
+            }
+            return null;
+        }, done -> reload(), () -> wishlistButton.setDisable(false));
+    }
+
+    @FXML
+    private void onSaveReview() {
+        if (detail == null) {
+            return;
+        }
+        Review mine = detail.myReview();
+        int gameId = detail.gameId();
+        boolean recommended = RECOMMEND.equals(recommendBox.getValue());
+        String body = reviewArea.getText();
+        setReviewBusy(true);
+        setReviewStatus("Kaydediliyor…", false);
+        Background.run("review-save", () -> {
+            try {
+                social.saveReview(mine == null ? null : mine.reviewId(), gameId, recommended, body);
+                return null;
+            } catch (SQLException | IllegalArgumentException | IllegalStateException e) {
+                return e instanceof SQLException ? DbErrors.message(e) : e.getMessage();
+            }
+        }, error -> {
+            if (error != null) {
+                setReviewStatus(error, true);
+            } else {
+                reload();
+            }
+        }, () -> setReviewBusy(false));
+    }
+
+    @FXML
+    private void onDeleteReview() {
+        if (detail == null || detail.myReview() == null) {
+            return;
+        }
+        int reviewId = detail.myReview().reviewId();
+        setReviewBusy(true);
+        Background.run("review-delete", () -> {
+            social.deleteReview(reviewId);
+            return null;
+        }, done -> reload(), () -> setReviewBusy(false));
+    }
+
+    @FXML
     private void onAddToCart() {
         if (detail == null) {
             return;
@@ -150,6 +274,18 @@ public class ProductController {
     // ------------------------------------------------------------------
 
     private void load(int productId) {
+        load(productId, false);
+    }
+
+    /** Aynı ürünü yeniden yükler (istek listesi, değerlendirme sonrası); kaydırma yerinde kalır. */
+    private void reload() {
+        if (detail != null) {
+            load(detail.item().productId(), true);
+        }
+    }
+
+    private void load(int productId, boolean keepScroll) {
+        double scroll = root.getVvalue();
         content.setDisable(true);
         loadingLabel.setText("Yükleniyor…");
         Background.run("product-detail", () -> catalog.detail(productId), found -> {
@@ -160,7 +296,7 @@ public class ProductController {
             loadingLabel.setText("");
             content.setDisable(false);
             render(found.get());
-            root.setVvalue(0);
+            root.setVvalue(keepScroll ? scroll : 0);
         }, null);
     }
 
@@ -202,9 +338,60 @@ public class ProductController {
         // DLC'de yorumlar ana oyunundur; özet (sayı, oran) de ana oyundan alınır
         renderReviews(dlc && d.baseGame() != null ? d.baseGame() : item, d.reviews(), owner);
 
-        // Sahiplik ve sepet
+        // Sahiplik, sepet ve istek listesi
         show(ownedLabel, d.owned());
         updateCartButton();
+        show(wishlistButton, !d.owned());
+        wishlistButton.setText(d.wishlisted() ? "İstek listesinden çıkar" : "İstek listesine ekle");
+
+        renderMyReview(d, owner);
+    }
+
+    /**
+     * Değerlendirme kutusu: oyuna sahip değilse gizli; 1 saatten az oynadıysa açıklama
+     * gösterilir ve form kapalıdır (yine de kural trigger'dadır).
+     */
+    private void renderMyReview(ProductDetail d, String owner) {
+        setReviewStatus("", false);
+        boolean ownsGame = d.myPlayMinutes() != null;
+        show(myReviewBox, ownsGame);
+        if (!ownsGame) {
+            return;
+        }
+        Review mine = d.myReview();
+        myReviewTitle.setText("Senin değerlendirmen" + owner);
+        boolean canWrite = mine != null || d.myPlayMinutes() >= REVIEW_MIN_MINUTES;
+        if (mine != null) {
+            myReviewInfo.setText(Formats.date(mine.createdAt() == null ? null : mine.createdAt().toLocalDate())
+                    + " tarihinde yazdın. Değiştirip kaydedebilir ya da silebilirsin.");
+            recommendBox.setValue(mine.recommended() ? RECOMMEND : NOT_RECOMMEND);
+            reviewArea.setText(mine.body() == null ? "" : mine.body());
+        } else if (canWrite) {
+            myReviewInfo.setText("Bu oyunu " + Formats.minutes(d.myPlayMinutes()) + " oynadın; değerlendirme yazabilirsin.");
+            recommendBox.setValue(RECOMMEND);
+            reviewArea.clear();
+        } else {
+            myReviewInfo.setText("Değerlendirme yazmak için oyunu en az 1 saat oynamış olmalısın (şu an "
+                    + Formats.minutes(d.myPlayMinutes()) + "). Kütüphaneden oynayabilirsin.");
+            reviewArea.clear();
+        }
+        recommendBox.setDisable(!canWrite);
+        reviewArea.setDisable(!canWrite);
+        saveReviewButton.setDisable(!canWrite);
+        show(deleteReviewButton, mine != null);
+    }
+
+    private void setReviewBusy(boolean busy) {
+        saveReviewButton.setDisable(busy);
+        deleteReviewButton.setDisable(busy);
+    }
+
+    private void setReviewStatus(String text, boolean error) {
+        reviewStatus.setText(text);
+        reviewStatus.getStyleClass().removeAll("error", "success");
+        if (!text.isEmpty()) {
+            reviewStatus.getStyleClass().add(error ? "error" : "success");
+        }
     }
 
     private void renderPrice(CatalogItem item) {
