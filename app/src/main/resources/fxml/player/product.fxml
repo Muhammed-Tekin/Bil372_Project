@@ -2,11 +2,13 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.VBox?>
@@ -20,7 +22,7 @@
         <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
 
         <HBox spacing="12" alignment="CENTER_LEFT">
-            <Button text="‹ Mağazaya dön" onAction="#onBack"/>
+            <Button fx:id="backButton" text="‹ Mağazaya dön" onAction="#onBack"/>
             <Label fx:id="loadingLabel" styleClass="muted"/>
         </HBox>
 
@@ -34,6 +36,7 @@
                 <Label fx:id="discountLabel" styleClass="badge-discount"/>
                 <Pane HBox.hgrow="ALWAYS"/>
                 <Label fx:id="ownedLabel" text="Kütüphanenizde" styleClass="badge-owned"/>
+                <Button fx:id="wishlistButton" text="İstek listesine ekle" onAction="#onWishlist"/>
                 <Button fx:id="cartButton" text="Sepete ekle" onAction="#onAddToCart" styleClass="primary"/>
             </HBox>
             <Label fx:id="cartNote" styleClass="muted"/>
@@ -67,6 +70,20 @@
                     <TableColumn fx:id="achRarityColumn" text="Açan oyuncular" prefWidth="110" styleClass="number"/>
                 </columns>
             </TableView>
+
+            <!-- Oyuncunun kendi değerlendirmesi (FR-11): yalnızca oyuna sahipse görünür -->
+            <VBox fx:id="myReviewBox" spacing="6" styleClass="panel">
+                <Label fx:id="myReviewTitle" text="Senin değerlendirmen" styleClass="section-title"/>
+                <Label fx:id="myReviewInfo" wrapText="true" styleClass="muted"/>
+                <ComboBox fx:id="recommendBox" prefWidth="200"/>
+                <TextArea fx:id="reviewArea" prefRowCount="3" wrapText="true"
+                          promptText="Oyun hakkında düşüncelerin (isteğe bağlı)"/>
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Button fx:id="saveReviewButton" text="Kaydet" onAction="#onSaveReview" styleClass="primary"/>
+                    <Button fx:id="deleteReviewButton" text="Sil" onAction="#onDeleteReview"/>
+                    <Label fx:id="reviewStatus" wrapText="true"/>
+                </HBox>
+            </VBox>
 
             <Label fx:id="reviewSummaryLabel" text="Değerlendirmeler" styleClass="section-title" wrapText="true"/>
             <VBox fx:id="reviewsBox" spacing="8"/>
