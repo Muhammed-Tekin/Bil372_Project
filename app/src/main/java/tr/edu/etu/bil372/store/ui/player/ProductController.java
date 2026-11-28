@@ -199,7 +199,8 @@ public class ProductController {
         String owner = dlc ? " (ana oyun)" : "";
         achievementsTitle.setText("Başarımlar" + owner + " · " + d.achievements().size());
         achievementTable.setItems(FXCollections.observableArrayList(d.achievements()));
-        renderReviews(item, d.reviews(), owner);
+        // DLC'de yorumlar ana oyunundur; özet (sayı, oran) de ana oyundan alınır
+        renderReviews(dlc && d.baseGame() != null ? d.baseGame() : item, d.reviews(), owner);
 
         // Sahiplik ve sepet
         show(ownedLabel, d.owned());
@@ -226,8 +227,11 @@ public class ProductController {
     }
 
     private void renderReviews(CatalogItem item, List<ProductReview> reviews, String owner) {
-        if (item.reviewCount() == 0) {
+        if (reviews.isEmpty()) {
             reviewSummaryLabel.setText("Değerlendirmeler" + owner + " · henüz değerlendirme yok");
+        } else if (item.reviewCount() == 0) {
+            // DLC'nin ana oyunu mağazadan kaldırılmış: oran bilinmiyor, yalnızca yorumlar gösterilir
+            reviewSummaryLabel.setText("Değerlendirmeler" + owner + " · son " + reviews.size() + " tanesi");
         } else {
             reviewSummaryLabel.setText("Değerlendirmeler" + owner + " · "
                     + StoreController.ratingText(item) + (item.reviewCount() > reviews.size()
