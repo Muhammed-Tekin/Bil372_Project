@@ -1,0 +1,35 @@
+/* Koyu tema (M, 28 Kasım). app.css'ten sonra yüklenir; yalnızca renk değişkenlerini ve
+   JavaFX'in (Modena) temel renklerini yeniden tanımlar. Tablo, açılır liste, metin alanı gibi
+   hazır kontrollerin renkleri -fx-base, -fx-background ve -fx-control-inner-background'dan
+   türetilir; yazı rengi koyu zeminde kendiliğinden açık olur. */
+
+.root {
+    -fx-base: #3a3f45;
+    -fx-background: #1e2227;
+    -fx-control-inner-background: #262b31;
+    -fx-control-inner-background-alt: #2b3037;
+    -fx-accent: #3b7ae8;
+    -fx-focus-color: #5b8def;
+    -fx-faint-focus-color: #5b8def22;
+
+    -app-bg: #1e2227;
+    -app-surface: #2a2f36;
+    -app-dark: #111418;
+    -app-border: #3a4048;
+    -app-hover: #343a42;
+    -app-selected: #2c3e5c;
+    -app-selected-text: #a9c4f5;
+    -app-accent: #3b7ae8;
+    -app-muted: #a7b0bb;
+    -app-faint: #7d8793;
+    -app-dim: #7d8793;
+    -app-success: #6cc070;
+    -app-success-bg: #1f3324;
+    -app-danger: #ef7b6c;
+    -app-warn-bg: #3a3320;
+}
+
+/* Metin alanlarının yer tutucu yazısı koyu zeminde okunur olsun */
+.text-input {
+    -fx-prompt-text-fill: -app-faint;
+}
