@@ -134,3 +134,32 @@
 .success {
     -fx-text-fill: #2e7d32;
 }
+
+/* ---- Oyuncu ekranları: cüzdan, kütüphane, siparişlerim (T) ---- */
+
+.amount-in {
+    -fx-text-fill: #2e7d32;
+}
+
+.amount-out {
+    -fx-text-fill: #c0392b;
+}
+
+.table-row-cell:selected .amount-in,
+.table-row-cell:selected .amount-out {
+    -fx-text-fill: white;
+}
+
+.now-playing {
+    -fx-background-color: #e8f3ec;
+    -fx-border-color: #2e7d32;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-padding: 8 12 8 12;
+}
+
+.panel {
+    -fx-background-color: white;
+    -fx-background-radius: 6;
+    -fx-padding: 10 14;
+}
