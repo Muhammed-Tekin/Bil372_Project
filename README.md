@@ -40,7 +40,7 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 ├── sql/
 │   ├── 01_schema.sql            Tablolar, anahtarlar, kısıtlar, ON DELETE kuralları
 │   ├── 02_roles.sql             Roller, GRANT/REVOKE, Row Level Security
-│   ├── 03_views.sql             app_user_id() ve 5 view: v_catalog, v_publisher_sales, v_player_profile, v_player_directory, v_refund_eligibility
+│   ├── 03_views.sql             app_user_id(), iç view v_refund_eligibility_all ve 6 view: v_catalog, v_publisher_sales, v_player_profile, v_player_directory, v_refund_eligibility, v_achievement_stats
 │   ├── 04_functions.sql         authenticate, create_order, purchase_item, finalize_order, iade, cüzdan, oturum, friend_library, değerlendirme trigger'ı
 │   ├── 05_indexes.sql           7 performans indeksi
 │   ├── 06_queries.sql           7 analitik sorgu

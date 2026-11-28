@@ -19,6 +19,7 @@ Her karar için bağlam, seçenekler, seçim ve sonuç yazılır. Bir karar değ
 | TK-13 | İade edilen ürünün oturum ve başarım kayıtları silinir | Kabul |
 | TK-14 | `app_user_id()` fonksiyonu `03_views.sql`'de tanımlanır | Kabul |
 | TK-15 | Veri üretici dış kütüphane kullanmaz (Faker yerine sabit isim listeleri) | Kabul |
+| TK-16 | Performans ekranı indeksleri planlayıcı ayarlarıyla kapatır, `DROP INDEX` kullanmaz | Kabul |
 
 ---
 
@@ -121,3 +122,11 @@ Her karar için bağlam, seçenekler, seçim ve sonuç yazılır. Bir karar değ
 - **Seçim:** (b), 25 Kasım.
 - **Gerekçe:** Faker'ın çıktısı sürümüne göre değişebiliyor; sabit listelerle aynı seed (372) her bilgisayarda birebir aynı CSV'leri üretir (tam veri iki kez üretilip dosyalar karşılaştırıldı, aynı çıktı). Kurulacak ek paket yok; `requirements.txt` boş kalır. Veri, Faker'ın sağladığı çeşitliliğe ihtiyaç duymuyor: kurallar ve dağılımlar betiğin kendisinde.
 - **Sonuç:** `generate.py` yalnızca standart kütüphaneyi kullanır. İsimler yine uydurmadır; gerçek kişi veya ürün içermez.
+
+## TK-16 — Performans ekranı `DROP INDEX` kullanmaz
+
+- **Bağlam:** FR-20, bir sorguyu indeksli ve indekssiz karşılaştırmayı istiyor. Mimaride ekranın indeksi `DROP INDEX` ile kaldırıp geri alması öngörülmüştü. Ancak `DROP INDEX` tablo sahipliği ister; `app_admin` sahip değil ve sahip yapılması bütün yetki modelini bozardı. Ayrıca tabloyu kilitler (R-06).
+- **Seçenekler:** (a) `app_admin`'i tablo sahibi yapmak. (b) `DROP INDEX`'i SECURITY DEFINER bir fonksiyonda yapmak. (c) `SET LOCAL enable_indexscan/indexonlyscan/bitmapscan = off` ile planlayıcının indeks kullanmasını engellemek.
+- **Seçim:** (c), 28 Kasım ([10](10-riskler-ve-acik-sorular.md) S-10).
+- **Gerekçe:** DDL ve kilit yok, ek yetki gerekmiyor, ayarlar transaction bitince kendiliğinden geri dönüyor. (b) güvenlik açısından riskli: uygulama rolüne indeks silebilen bir fonksiyon açılmış olurdu.
+- **Sonuç:** Ekran bütün indeksleri birlikte kapatır; tek bir indeksin etkisi `sql/07_index_benchmark.sql` ile ölçülür ve raporda o kullanılır. Demo adımı 11 ekranla canlı gösterilir.

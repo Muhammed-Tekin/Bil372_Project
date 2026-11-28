@@ -88,7 +88,7 @@ Proje rehberindeki her şartın projede nerede karşılandığı:
 | Kullanıcı etkileşimli uygulama | JavaFX masaüstü uygulaması | Planlandı |
 | İki veya üç katmanlı mimari, ODBC/JDBC | İki katmanlı, PostgreSQL JDBC sürücüsü | Planlandı |
 | Transaction yönetimi (BEGIN/COMMIT/ROLLBACK) | Satın alma, hediye, iade akışları | Planlandı |
-| View'lar | `sql/03_views.sql` (5 view) | Tamam |
+| View'lar | `sql/03_views.sql` (6 view + 1 iç view) | Tamam |
 | En az 5 analitik sorgu (3+ tablo JOIN, subquery, GROUP BY/HAVING veya window) | `sql/06_queries.sql` (7 sorgu) | Tamam (T-19, T-20) |
 | Sorgu maliyeti analizi ve indeks karşılaştırması | `sql/07_index_benchmark.sql`, performans ekranı | Kısmen (ölçüm betiği ve sonuçlar tamam; performans ekranı yapılacak) |
 | Yazılım, donanım ve VTYS bilgileri | Son rapor bölüm 5 | Planlandı |

@@ -99,6 +99,19 @@ Bakiye gibi kişisel bilgi içerdiği için oyuncu yalnızca kendi satırını g
 
 Yalnızca `player_id`, `username`, `country`; `is_active = true` oyuncular. Arkadaş arama ekranı bu view'ı kullanır, böylece başka oyuncuların bakiyesi görünmez.
 
+### v_achievement_stats — başarım nadirliği (S-11)
+
+Başarım başına toplam sayılar; kişisel veri içermediği için filtresi yoktur. RLS oyuncuya yalnızca kendi `player_achievements` satırlarını gösterdiği için nadirlik bu view'da hesaplanır.
+
+| Sütun | Açıklama |
+| --- | --- |
+| game_id, ach_no, name, description, points | `achievements` |
+| owners | Oyuna sahip oyuncu sayısı (`library`) |
+| unlocked | Başarımı açan oyuncu sayısı |
+| unlock_pct | `100 * unlocked / owners`, 2 hane; sahibi yoksa NULL (sorgu 4 ile aynı tanım) |
+
+Ekran tek oyun için sorgular (`WHERE game_id = ?`); tam veride ~20 ms.
+
 ### v_refund_eligibility — iade ekranları
 
 Her sipariş kalemi için bir satır.
@@ -259,7 +272,7 @@ Parolalar betikte yazmaz. Betik `\set` ile psql değişkeni okur ya da rolleri p
 | Rol | SELECT | INSERT / UPDATE / DELETE | EXECUTE |
 | --- | --- | --- | --- |
 | `app_auth` | — | — | authenticate |
-| `player_role` | v_catalog, v_player_profile, v_player_directory, v_refund_eligibility, genres, game_genres, achievements, game_languages, reviews; kendi satırları: library, wishlist, friendships, player_achievements, play_sessions, orders, order_items, wallet_transactions | reviews, wishlist (INSERT, UPDATE, DELETE); friendships (INSERT, DELETE, yalnızca `status` sütununda UPDATE) | create_order, purchase_item, finalize_order, request_refund, deposit, record_session, friend_library, app_user_id |
+| `player_role` | v_catalog, v_player_profile, v_player_directory, v_refund_eligibility, v_achievement_stats, genres, game_genres, achievements, game_languages, reviews; kendi satırları: library, wishlist, friendships, player_achievements, play_sessions, orders, order_items, wallet_transactions | reviews, wishlist (INSERT, UPDATE, DELETE); friendships (INSERT, DELETE, yalnızca `status` sütununda UPDATE) | create_order, purchase_item, finalize_order, request_refund, deposit, record_session, friend_library, app_user_id |
 | `publisher_role` | v_publisher_sales; kendi satırları: products, games, dlcs, discounts, achievements, game_languages, game_genres; genres | products, games, dlcs, discounts, achievements, game_languages, game_genres (INSERT, UPDATE); discounts, game_languages, game_genres (DELETE; tür ve dil düzenlemek için) | app_user_id |
 | `admin_role` | Bütün tablo ve view'lar | users (UPDATE is_active), publishers ve users (INSERT) | process_refund, app_user_id |
 

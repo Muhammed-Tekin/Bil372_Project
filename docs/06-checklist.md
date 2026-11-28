@@ -21,6 +21,7 @@ Sorumlular öneridir: ders, her üyenin bütün aşamalarda görev almasını is
 - [x] Ortak paylaşım: GitHub özel deposu (Muhammed-Tekin/Bil372_Project) kuruldu ve ilk commit'ler gönderildi (M) — 19 Kasım
 - [x] `sql/01_schema.sql`'e `CREATE EXTENSION IF NOT EXISTS pgcrypto;` eklendi ve betik PostgreSQL 16'da hatasız çalıştı (T) — 23 Kasım
 - [x] Açık sorular S-07, S-08, S-09 karara bağlandı; BR-16–BR-18 ve T-27–T-29 eklendi ([10](10-riskler-ve-acik-sorular.md)) (M, T) — 19 Kasım
+- [x] Açık sorular S-10 ve S-11 karara bağlandı; `v_achievement_stats` eklendi, TK-16 yazıldı (M, T) — 28 Kasım
 - [x] Açık sorular S-01, S-02, S-03, S-04, S-06 karara bağlandı ([10](10-riskler-ve-acik-sorular.md)) (M, T) — 19 Kasım
 - [x] Kararlar [02](02-gereksinimler.md) (BR-04b, BR-13–BR-15), [05](05-teknik-kararlar.md) (TK-13) ve [07](07-test-plani.md) (T-25, T-26) dokümanlarına işlendi; şemada değişiklik gerekmedi — 19 Kasım
 

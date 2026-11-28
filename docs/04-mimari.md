@@ -14,7 +14,7 @@ flowchart LR
     end
     subgraph DB["Katman 2 — PostgreSQL 16"]
         T["22 tablo + kısıtlar"]
-        V["5 view"]
+        V["6 view"]
         F["Saklı fonksiyonlar<br/>create_order, purchase_item,<br/>finalize_order, process_refund"]
         R["Roller + RLS"]
     end
@@ -32,7 +32,7 @@ Bütün nesneler `store` şemasındadır. Betikler numara sırasıyla çalışt�
 | --- | --- | --- |
 | `01_schema.sql` | 22 tablo, PK/FK/UNIQUE/CHECK/EXCLUDE, ON DELETE/UPDATE kuralları | — |
 | `02_roles.sql` | Grup rolleri, giriş rolleri, GRANT/REVOKE, RLS politikaları | 01, 03, 04 (view ve fonksiyon yetkileri için) |
-| `03_views.sql` | `app_user_id()` yardımcı fonksiyonu; `v_catalog`, `v_publisher_sales`, `v_player_profile`, `v_player_directory`, `v_refund_eligibility` (ve fonksiyonların kullandığı filtresiz `v_refund_eligibility_all`) | 01 |
+| `03_views.sql` | `app_user_id()` yardımcı fonksiyonu; `v_catalog`, `v_publisher_sales`, `v_player_profile`, `v_player_directory`, `v_refund_eligibility`, `v_achievement_stats` (ve fonksiyonların kullandığı filtresiz `v_refund_eligibility_all`) | 01 |
 | `04_functions.sql` | Satın alma, iade, kimlik doğrulama fonksiyonları; değerlendirme trigger'ı | 01, 03 |
 | `05_indexes.sql` | 7 performans indeksi | Veri yüklendikten sonra |
 | `06_queries.sql` | 7 analitik sorgu | Veri |
@@ -133,12 +133,14 @@ sequenceDiagram
 
 ### İndeks karşılaştırması (performans ekranı)
 
-1. Admin bir analitik sorgu seçer.
-2. Servis sorguyu `EXPLAIN (ANALYZE, BUFFERS)` ile çalıştırır, planı ve süreyi saklar.
-3. Aynı transaction içinde ilgili indeksi `DROP INDEX` ile kaldırır, sorguyu tekrar ölçer ve `ROLLBACK` yapar. Böylece indeks kalıcı olarak silinmez.
+Karar: S-10, TK-16 (28 Kasım). `app_admin` tabloların sahibi olmadığı için `DROP INDEX` yapamaz; ekran indeksleri planlayıcı ayarlarıyla devre dışı bırakır.
+
+1. Admin bir sorgu seçer: 06'daki 7 analitik sorgudan biri ya da ekranların tekil aramalarından biri (`07_index_benchmark.sql`'deki işlerle aynı).
+2. Servis sorguyu `EXPLAIN (ANALYZE, BUFFERS)` ile bir kez ısınma, sonra ölçüm için çalıştırır; planı ve süreyi saklar.
+3. Aynı transaction içinde `SET LOCAL enable_indexscan = off`, `SET LOCAL enable_indexonlyscan = off`, `SET LOCAL enable_bitmapscan = off` çalıştırır, sorguyu tekrar ölçer ve `ROLLBACK` yapar. Ayarlar yalnızca o transaction için geçerlidir; DDL ve kilit yoktur.
 4. İki plan ve iki süre yan yana gösterilir.
 
-`DROP INDEX` tabloyu kilitlediği için bu ekran yalnızca admin içindir ve demo dışında kullanılmamalıdır.
+Fark: ekran bütün indeksleri birlikte kapatır (birincil anahtar indeksleri dahil); `07_index_benchmark.sql` ise tek bir indeksi kaldırarak ölçer. İndeks bazında karşılaştırma için raporda betiğin çıktısı kullanılır; ekran demoda canlı gösterim içindir.
 
 ## 5. Veri üretimi
 

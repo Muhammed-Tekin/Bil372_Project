@@ -112,11 +112,11 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 
 `ReportService.compare` adımları ([04 Mimari](04-mimari.md) bölüm 4):
 
-1. Sorguyu `qN.sql` dosyasından oku; `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)` ile bir kez ısınma, sonra ölç.
-2. `setAutoCommit(false)`; `DROP INDEX store.<indeks>`; tekrar ölç; `rollback()`.
+1. Sorguyu `qN.sql` dosyasından (ya da tekil aramalar için `app/src/main/resources/sql/benchmark/` altına eklenecek sabit dosyalardan; `07_index_benchmark.sql`'deki işlerle aynı) oku; `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)` ile bir kez ısınma, sonra ölç.
+2. `setAutoCommit(false)`; `SET LOCAL enable_indexscan = off`, `SET LOCAL enable_indexonlyscan = off`, `SET LOCAL enable_bitmapscan = off`; tekrar ölç; `rollback()` (ayarlar geri döner).
 3. İki planı ve `Execution Time` değerlerini döndür.
 
-İndeks adları kullanıcı girdisi değildir; ekrandaki açılır listeden, [12](12-sql-spesifikasyonu.md)'deki sabit listeden seçilir. `DROP INDEX` SQL'i bu listeyle doğrulanmadan çalıştırılmaz.
+`DROP INDEX` kullanılmaz: `app_admin` tablo sahibi olmadığı için yetkisi yoktur ve tabloyu kilitlerdi (S-10, TK-16). Seçilebilecek sorgular sabit bir listedir; kullanıcı SQL yazamaz.
 
 ### ui
 
@@ -136,7 +136,7 @@ Her ekran bir FXML dosyası ve bir controller. Uzun işlemler (raporlar, karşı
 | Cüzdan | `player/wallet.fxml` | `deposit`, wallet_transactions | FR-05 | 1 |
 | Kütüphane | `player/library.fxml` | library + oynama süresi; Başlat/Bitir | FR-06 | 1 |
 | Siparişlerim | `player/orders.fxml` | orders, `v_refund_eligibility`; "İade iste" yalnızca `is_eligible` satırlarda aktif | FR-08 | 1 |
-| Başarımlarım | `player/achievements.fxml` | player_achievements + nadirlik yüzdesi | FR-07 | 3 |
+| Başarımlarım | `player/achievements.fxml` | player_achievements (kendi) + `v_achievement_stats` (nadirlik yüzdesi, S-11) | FR-07 | 3 |
 | Arkadaşlar | `player/friends.fxml` | `v_player_directory`, friendships, `friend_library` | FR-09 | 3 |
 | İstek listesi | `player/wishlist.fxml` | wishlist + `v_catalog.discount_pct` | FR-10 | 3 |
 | Profil | `player/profile.fxml` | `v_player_profile`, reviews | FR-11, FR-12 | 3 |
