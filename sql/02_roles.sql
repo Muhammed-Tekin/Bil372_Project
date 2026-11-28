@@ -74,6 +74,8 @@ GRANT EXECUTE ON FUNCTION authenticate(text, text) TO app_auth;
 -- Bütün uygulama rolleri: view'lar ve politikalar app_user_id() çağırır;
 -- view içindeki fonksiyonlar çağıranın yetkisiyle çalıştığı için EXECUTE gerekir.
 GRANT EXECUTE ON FUNCTION app_user_id() TO player_role, publisher_role, admin_role;
+-- Ayarlar ekranı (FR-21): herkes yalnızca kendi parolasını değiştirir (app_user_id)
+GRANT EXECUTE ON FUNCTION change_password(text, text) TO player_role, publisher_role, admin_role;
 
 -- player_role -------------------------------------------------------------
 GRANT SELECT ON v_catalog, v_player_profile, v_player_directory, v_refund_eligibility,
