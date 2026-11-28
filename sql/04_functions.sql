@@ -15,7 +15,7 @@
 -- kendi bölümünü değiştirir:
 --   Bölüm 1 (M): authenticate, create_order, purchase_item, finalize_order
 --   Bölüm 2 (T): request_refund, process_refund, deposit, record_session,
---                friend_library, değerlendirme trigger'ı
+--                friend_library, değerlendirme trigger'ı, create_publisher
 
 SET search_path TO store;
 
@@ -650,3 +650,61 @@ CREATE TRIGGER trg_reviews_rules
     BEFORE INSERT OR UPDATE OF player_id, game_id ON reviews
     FOR EACH ROW
     EXECUTE FUNCTION reviews_rules();
+
+-- create_publisher: admin yeni bir yayıncı hesabı açar (FR-17). Döndürür: user_id
+-- users ve publishers satırları birlikte yazılır (fonksiyon tek ifade olduğu için atomik).
+-- Parola pgcrypto ile hash'lenir; giriş rolleri crypt()'i doğrudan çağıramadığı için
+-- (02_roles.sql bütün fonksiyonlarda PUBLIC yetkisini kaldırıyor) bu iş burada yapılır.
+-- Yalnızca admin_role'e EXECUTE verilir; ayrıca çağıranın admins tablosunda olduğu
+-- app_user_id() ile kontrol edilir (GS010).
+-- Geçersiz bilgi GS017; kullanıcı adı, e-posta, şirket adı veya vergi no kullanılıyorsa GS016.
+CREATE OR REPLACE FUNCTION create_publisher(p_username   text,
+                                            p_email      text,
+                                            p_password   text,
+                                            p_country    text,
+                                            p_birth_date date,
+                                            p_company    text,
+                                            p_tax_no     text,
+                                            p_website    text)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = store, pg_temp
+AS $$
+DECLARE
+    v_admin   integer := app_user_id();
+    v_user_id integer;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM admins WHERE user_id = v_admin) THEN
+        RAISE EXCEPTION 'Yayıncı hesabını yalnızca admin açabilir'
+            USING ERRCODE = 'GS010';
+    END IF;
+
+    IF p_username IS NULL OR p_username !~ '^[A-Za-z0-9_.]{3,30}$'
+       OR p_email IS NULL OR p_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' OR length(p_email) > 100
+       OR p_password IS NULL OR length(p_password) < 8
+       OR p_country IS NULL OR p_country !~ '^[A-Z]{2}$'
+       OR p_birth_date IS NULL OR p_birth_date > CURRENT_DATE - interval '18 years'
+       OR p_company IS NULL OR length(btrim(p_company)) NOT BETWEEN 2 AND 100
+       OR p_tax_no IS NULL OR p_tax_no !~ '^[0-9]{10}$'
+       OR length(p_website) > 200 THEN
+        RAISE EXCEPTION 'Yayıncı bilgileri geçersiz'
+            USING ERRCODE = 'GS017';
+    END IF;
+
+    BEGIN
+        INSERT INTO users (username, email, password_hash, country, birth_date, user_type)
+        VALUES (p_username, lower(p_email), crypt(p_password, gen_salt('bf', 8)),
+                p_country, p_birth_date, 'PUBLISHER')
+        RETURNING user_id INTO v_user_id;
+
+        INSERT INTO publishers (user_id, company_name, tax_no, website)
+        VALUES (v_user_id, btrim(p_company), p_tax_no, NULLIF(btrim(p_website), ''));
+    EXCEPTION WHEN unique_violation THEN
+        RAISE EXCEPTION 'Kullanıcı adı, e-posta, şirket adı veya vergi no zaten kullanılıyor'
+            USING ERRCODE = 'GS016';
+    END;
+
+    RETURN v_user_id;
+END;
+$$;
