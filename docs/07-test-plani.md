@@ -38,6 +38,8 @@ Durum sütununu test edildikçe doldurun: **Geçti**, **Kaldı** (nedeniyle), bo
 | T-13 | `app_player` ile bağlanıp `UPDATE players SET wallet_balance = …` ve `INSERT INTO orders …` çalıştır | İkisi de `permission denied` | Geçti (23 Kasım, `game_store_test`) |
 | T-14 | `app_publisher` ile, `app.user_id` = yayıncı A iken ürünleri listele | Yalnızca A'nın ürünleri görünür (RLS) | Geçti (23 Kasım, `game_store_test`) |
 | T-30 | `app_player` ile, `app.user_id` = oyuncu A iken `v_library`'yi kullanıcı koşulu olmadan oku (S-12) | Yalnızca A'nın kütüphanesi gelir; mağazadan kaldırılmış ürünün adı da görünür; DLC satırında ana oyunun adı, oynama süresi 0 | Geçti (28 Kasım, `sql/tests/test_refunds_sessions.sql`, tam veri + demo.sql üzerinde) |
+| T-31 | `app_admin` ile `create_publisher` çağır; aynı kullanıcı adı veya şirket adıyla tekrar çağır; geçersiz bilgiyle çağır; `app_player` ile çağır (S-13, FR-17) | Hesap açılır, parola bcrypt ile saklanır, yeni yayıncı giriş yapabilir; tekrarlarda `GS016`, geçersizde `GS017`, oyuncuda `permission denied` | Geçti (28 Kasım, `sql/tests/test_refunds_sessions.sql`, tam veri + demo.sql üzerinde) |
+| T-32 | Bir satış kalemini indirimli yap; `app_publisher` ile `v_publisher_sales`'i oku (S-14, FR-16) | `discounted_units` ve `discounted_revenue` doğru; kullanıcı koşulu olmadan da başka yayıncının satışı görünmez | Geçti (28 Kasım, `sql/tests/test_refunds_sessions.sql`) |
 
 ## 4. Veri
 
