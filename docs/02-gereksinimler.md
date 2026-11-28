@@ -54,6 +54,7 @@ Her kuralın hangi katmanda zorlandığı önemlidir. Veritabanında zorlanan ku
 | FR-18 | Bekleyen iade taleplerini uygunlukla görme, onaylama veya reddetme | Admin | İade talepleri | Tamam (28 Kasım) |
 | FR-19 | 7 analitik sorgunun sonuçlarını görme | Admin | Analitik raporlar | Tamam (28 Kasım) |
 | FR-20 | Seçilen sorguyu indeksli ve indekssiz çalıştırıp süre ve planı karşılaştırma | Admin | Performans ekranı | Tamam (28 Kasım) |
+| FR-21 | Ayarlar: açık/koyu tema ve yazı boyutu (bu bilgisayarda hatırlanır); kendi parolasını değiştirme | Hepsi | Ayarlar | Tamam (28 Kasım) |
 
 ## 3. Fonksiyonel olmayan gereksinimler
 
