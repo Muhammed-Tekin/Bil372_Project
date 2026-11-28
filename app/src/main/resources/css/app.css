@@ -163,3 +163,19 @@
     -fx-background-radius: 6;
     -fx-padding: 10 14;
 }
+
+/* Admin ekranları (M) */
+.table-row-cell.row-blocked .table-cell {
+    -fx-text-fill: #8a8a8a;
+}
+.table-row-cell.row-blocked:selected .table-cell {
+    -fx-text-fill: white;
+}
+.plan-text {
+    -fx-font-family: "Consolas", "Monospaced";
+    -fx-font-size: 11px;
+}
+.metric {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
