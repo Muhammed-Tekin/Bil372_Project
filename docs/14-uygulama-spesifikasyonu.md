@@ -108,10 +108,10 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 | `WalletService` | `balance()`, `deposit(BigDecimal)` (yeni bakiye), `history()`; `parseAmount(text)` kullanıcının yazdığı tutarı okur ("49,90", "1.250") ve 0 < tutar ≤ 5.000 kuralını önceden denetler | `deposit` tek çağrı; bakiye ve `DEPOSIT` hareketi fonksiyonun içinde birlikte yazılır |
 | `LibraryService` | `items()` (`v_library`, S-12) | — (yalnızca okuma) |
 | `PlayService` | `running()`, `start(item)`, `stop()` → `record_session`, `stopOnLogout()`. Çalışan oyun bellekte tutulur (ekrandan çıkınca da sürer, aynı anda tek oyun); başlangıç ve bitiş veritabanı sunucusunun saatinden (`clock_timestamp()`) alınır, bilgisayarın saati farklı olsa da `GS015` çıkmaz. Kullanıcı değişince çalışan oyun bırakılır; çıkışta oturum kaydedilir | Tek çağrı |
-| `RefundService` | `myOrders()`, `orderItems(orderId)`, `request(itemId, reason)` (gerekçe en fazla 300 karakter, boşsa NULL); `decide(refundId, approve)` (admin, FR-18) | Talep tek çağrı; `process_refund` transaction içinde (FR-18) |
+| `RefundService` | `myOrders()`, `orderItems(orderId)`, `request(itemId, reason)` (gerekçe en fazla 300 karakter, boşsa NULL); `pending()` (admin: bekleyen talepler, onay anındaki uygunlukla); `decide(refundId, approve)` (admin, FR-18) | Talep tek çağrı; `decide` `process_refund`'ı `Tx.inTransaction` içinde çağırır (FR-18) |
 | `SocialService` | arkadaş arama/istek/kabul, istek listesi, değerlendirme | Tek tablolu işlemler |
 | `PublisherService` | ürün ekleme (products + games/dlcs + game_genres + game_languages), fiyat, indirim, başarım | Ürün ekleme tek transaction |
-| `ReportService` | `QueryResult run(int queryNo)`; `PlanComparison compare(int queryNo, String indexName)` | `compare` aşağıda |
+| `ReportService` | `queries()` (7 sorgu, `sql/queries/qN.sql`'den); `QueryResult run(AnalyticQuery)`; `benchmarkJobs()` (6 tekil arama + 7 analitik sorgu; tekil aramaların değerleri veritabanından seçilir); `PlanComparison compare(BenchmarkJob)` | `compare` aşağıda |
 
 `ReportService.compare` adımları ([04 Mimari](04-mimari.md) bölüm 4):
 
@@ -120,6 +120,8 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 3. İki planı ve `Execution Time` değerlerini döndür.
 
 `DROP INDEX` kullanılmaz: `app_admin` tablo sahibi olmadığı için yetkisi yoktur ve tabloyu kilitlerdi (S-10, TK-16). Seçilebilecek sorgular sabit bir listedir; kullanıcı SQL yazamaz.
+
+**Admin ekranları (M, 28 Kasım):** `RefundRepository`'ye `pending()` ve `processRefund()` eklendi; bekleyen taleplerin uygunluğu `process_refund`'ın kuralıyla hesaplanır (14 gün talebin açıldığı ana göre, K-04; view'daki `is_eligible` bugüne göre saydığı için kullanılmaz). `ReportRepository`: `query()` (sonuç sütunları dinamik), `explain()` ve `explainWithoutIndexes()` (`SET LOCAL enable_indexscan / indexonlyscan / bitmapscan = off`, ısınma + ölçüm, sonra ROLLBACK), `sampleValues()`. `compare` her iki durumda bir ısınma, bir ölçüm yapar; analitik sorgularda 30 sn'yi bulabilir. Ekranlar: `ui/admin/RefundsController`, `ReportsController`, `PerformanceController`.
 
 **Cüzdan, kütüphane, siparişlerim (T, 28 Kasım):** `WalletRepository`'ye `deposit()` ve `history()` eklendi; `LibraryRepository` (`v_library`, `serverNow()`, `record_session`) ve `RefundRepository` (oyuncunun siparişleri, sipariş kalemleri `v_refund_eligibility`'den, `request_refund`) yazıldı. Admin iade ekranı (FR-18) bekleyen talepleri ve `process_refund`'ı `RefundRepository`'ye eklemeli. `MainMenuController.onLogout` çıkıştan önce `PlayService.stopOnLogout()` çağırır.
 
