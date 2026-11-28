@@ -85,6 +85,8 @@ public static <T> T inTransaction(Connection c, SqlWork<T> work) throws SQLExcep
 | `GS015` | Oturum zamanı geçersiz; gelecek tarihli veya oyunu edinmeden önceki bir oturum kaydedilemez. |
 | `GS016` | Bu kullanıcı adı, e-posta, şirket adı veya vergi numarası zaten kullanılıyor. |
 | `GS017` | Yayıncı bilgileri geçersiz; alanları kontrol edin. |
+| `GS018` | Mevcut parolanız hatalı. |
+| `GS019` | Yeni parola en az 8 karakter olmalı ve mevcut paroladan farklı olmalı. |
 | `23P01` (EXCLUDE) | Bu ürünün bu tarihlerle çakışan bir indirimi zaten var. |
 | `23505` (UNIQUE) | Bu kayıt zaten var (ör. aynı adla bir ürün, başarım ya da arkadaşlık isteği). |
 | Diğer `23xxx` (kısıt ihlali) | Kaydedilemedi: girilen bilgiler kurallara uymuyor. (Ayrıntı log'a yazılır.) |
@@ -105,7 +107,7 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 
 | Sınıf | Temel metotlar | Transaction |
 | --- | --- | --- |
-| `AuthService` | `Session login(String username, String password)`; `logout()` | — |
+| `AuthService` | `Session login(String username, String password)`; `logout()`; `changePassword(old, new, repeat)` (tekrar ve uzunluk burada da denetlenir) | `change_password` tek çağrı |
 | `CatalogService` | `search(Filter, page)`, `genres()`, `publisherNames()`, `detail(productId)` (ürün, sahiplik, DLC'ler veya ana oyun, başarımlar, son 20 değerlendirme; oyuncunun istek listesi durumu, kendi değerlendirmesi ve oyundaki süresi) | — (yalnızca okuma) |
 | `Cart` | Bellekteki sepet: `addForSelf(item)`, `lines()`, `replace(i, line)` (alıcı değiştirme), `remove(i)`, `clear()`. Oturumdaki kullanıcı değişince kendiliğinden boşalır. Mağaza ve ürün detayı ürünü oyuncunun kendisi için ekler; sepet ekranı ve `PurchaseService` bu listeyi kullanır | — (veritabanına yazmaz) |
 | `PurchaseService` | `Receipt checkout(List<CartLine>)` (sipariş no, kalem sayısı, toplam, yeni bakiye); `balance()`, `friends()`, `currentItems(lines)` (sepetteki ürünlerin güncel fiyatı) | `create_order` → her satır için `purchase_item` → `finalize_order`; tek transaction. Bir satır reddedilirse `Tx` ROLLBACK yapar ve `CheckoutException` reddedilen satırı ve nedenini (GS0xx) taşır; ekran "hiçbir ürün satın alınmadı" mesajıyla hangi satır olduğunu gösterir |
@@ -127,6 +129,8 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 `DROP INDEX` kullanılmaz: `app_admin` tablo sahibi olmadığı için yetkisi yoktur ve tabloyu kilitlerdi (S-10, TK-16). Seçilebilecek sorgular sabit bir listedir; kullanıcı SQL yazamaz.
 
 **Sosyal, yayıncı ve kullanıcı yönetimi ekranları (T, 28 Kasım):** `SocialRepository`'ye arkadaşlık, istek listesi, değerlendirme ve profil sorguları; `LibraryRepository`'ye başarım ve oynama süresi sorguları eklendi. `PublisherRepository` ve `AdminRepository` yazıldı. Ürün detayına "İstek listesine ekle" düğmesi ve oyuncunun kendi değerlendirmesi (yaz, düzenle, sil; 1 saatten az oynadıysa nedeni yazar) eklendi; ürün detayı `ProductController.open(ekran, ürün, geri metni)` ile mağazadan ve istek listesinden açılır. Yayıncı ürünü silemez: "mağazadan kaldırma" `is_listed = false`'tur. Yayıncı başarım silemez ve kaç oyuncunun açtığını göremez (player_achievements kişisel veri). Kullanıcının yazdığı TL tutarları `Amounts.parse` ile okunur (cüzdan ve fiyat aynı kural).
+
+**Ayarlar ve tema (M, 28 Kasım):** `app.css`'teki renkler `.root`'ta değişken (`-app-bg`, `-app-surface`, `-app-muted` vb.), yazı boyutları `em` cinsinden. `dark.css` yalnızca bu değişkenleri ve Modena'nın `-fx-base`, `-fx-background`, `-fx-control-inner-background` renklerini yeniden tanımlar; `large.css` kök yazı boyutunu 13'ten 15 piksele çıkarır. `ui/common/Theme` seçimi `java.util.prefs`'e kaydeder ve `Window.getWindows()` dinleyicisiyle açılan her pencereye (uyarı ve diyaloglar dahil) aynı stil dosyalarını ekler; diyaloglarda yükseklik içeriğe göre ayarlanır, büyük yazıda metin kesilmez. Yeni ekranlar renk yazarken bu değişkenleri kullanmalı (sabit renk yazılırsa koyu temada okunmaz).
 
 **Admin ekranları (M, 28 Kasım):** `RefundRepository`'ye `pending()` ve `processRefund()` eklendi; bekleyen taleplerin uygunluğu `process_refund`'ın kuralıyla hesaplanır (14 gün talebin açıldığı ana göre, K-04; view'daki `is_eligible` bugüne göre saydığı için kullanılmaz). `ReportRepository`: `query()` (sonuç sütunları dinamik), `explain()` ve `explainWithoutIndexes()` (`SET LOCAL enable_indexscan / indexonlyscan / bitmapscan = off`, ısınma + ölçüm, sonra ROLLBACK), `sampleValues()`. `compare` her iki durumda bir ısınma, bir ölçüm yapar; analitik sorgularda 30 sn'yi bulabilir. Ekranlar: `ui/admin/RefundsController`, `ReportsController`, `PerformanceController`.
 
@@ -172,6 +176,7 @@ Cüzdan: bakiye, tutar kutusu ve hızlı tutar düğmeleri (50, 100, 250, 500 TL
 | İade talepleri | `admin/refunds.fxml` | refunds + `v_refund_eligibility`; Onayla/Reddet | FR-18 | 1 |
 | Analitik raporlar | `admin/reports.fxml` | 7 sorgudan biri seçilir; sonuç dinamik `TableView` | FR-19 | 1 |
 | Performans | `admin/performance.fxml` | Sorgu + indeks seçimi; iki plan yan yana, süreler | FR-20 | 1 |
+| Ayarlar (üç rol) | `common/settings.fxml` | Tema ve yazı boyutu: `Theme` (java.util.prefs, veritabanına gitmez); parola: `change_password` | FR-21 | 3 |
 
 ## Kurallar
 
