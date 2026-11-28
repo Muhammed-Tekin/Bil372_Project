@@ -1,6 +1,7 @@
 package tr.edu.etu.bil372.store.ui.player;
 
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.util.List;
 
 import javafx.beans.property.SimpleObjectProperty;
@@ -14,6 +15,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import tr.edu.etu.bil372.store.db.DbErrors;
 import tr.edu.etu.bil372.store.model.WalletTx;
 import tr.edu.etu.bil372.store.service.WalletService;
 import tr.edu.etu.bil372.store.ui.common.Background;
@@ -27,6 +29,10 @@ import tr.edu.etu.bil372.store.ui.common.Formats;
 public class WalletController {
 
     private record Snapshot(BigDecimal balance, List<WalletTx> history) {
+    }
+
+    /** Yüklemenin sonucu: başarılıysa yeni bakiye, değilse veritabanı hatası. */
+    private record Deposit(BigDecimal newBalance, SQLException error) {
     }
 
     private static final String[] QUICK_AMOUNTS = {"50", "100", "250", "500"};
@@ -89,9 +95,20 @@ public class WalletController {
         }
         setBusy(true);
         setStatus("Yükleniyor…", false);
-        Background.run("wallet-deposit", () -> wallet.deposit(amount), newBalance -> {
+        Background.run("wallet-deposit", () -> {
+            try {
+                return new Deposit(wallet.deposit(amount), null);
+            } catch (SQLException e) {
+                return new Deposit(null, e);
+            }
+        }, result -> {
+            if (result.error() != null) {
+                // Veritabanı hatası (ör. GS012) durum satırında gösterilir; "Yükleniyor…" kalmaz
+                setStatus(DbErrors.message(result.error()) + " Bakiye değişmedi.", true);
+                return;
+            }
             amountField.clear();
-            setStatus(Formats.money(amount) + " yüklendi. Yeni bakiye: " + Formats.money(newBalance) + ".", false);
+            setStatus(Formats.money(amount) + " yüklendi. Yeni bakiye: " + Formats.money(result.newBalance()) + ".", false);
             reload();
         }, () -> setBusy(false));
     }
