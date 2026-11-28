@@ -6,6 +6,7 @@ import tr.edu.etu.bil372.store.db.Session;
 import tr.edu.etu.bil372.store.service.PlayService;
 import tr.edu.etu.bil372.store.ui.common.Background;
 import tr.edu.etu.bil372.store.ui.common.Navigator;
+import tr.edu.etu.bil372.store.ui.common.Theme;
 
 import java.io.IOException;
 import java.util.logging.FileHandler;
@@ -21,6 +22,7 @@ public class App extends Application {
     @Override
     public void start(Stage stage) {
         setUpLogging();
+        Theme.install();                                 // tema ve yazı boyutu her pencereye
         stage.setTitle("Dijital Oyun Mağazası");
         stage.setMinWidth(900);
         stage.setMinHeight(600);
