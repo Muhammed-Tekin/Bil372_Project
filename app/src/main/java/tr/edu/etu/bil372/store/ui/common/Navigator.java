@@ -13,7 +13,6 @@ import java.net.URL;
 /** Ekranlar arası geçiş. FXML dosyaları resources/fxml altındadır. */
 public final class Navigator {
 
-    private static final String STYLESHEET = "/css/app.css";
     private static Stage stage;
 
     private Navigator() {
@@ -57,10 +56,7 @@ public final class Navigator {
     private static void setRoot(Parent root) {
         if (stage.getScene() == null) {
             Scene scene = new Scene(root, 1100, 700);
-            URL css = Navigator.class.getResource(STYLESHEET);
-            if (css != null) {
-                scene.getStylesheets().add(css.toExternalForm());
-            }
+            Theme.apply(scene);                          // app.css (+ dark.css, large.css)
             stage.setScene(scene);
         } else {
             stage.getScene().setRoot(root);
