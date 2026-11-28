@@ -32,7 +32,7 @@ Bütün nesneler `store` şemasındadır. Betikler numara sırasıyla çalışt�
 | --- | --- | --- |
 | `01_schema.sql` | 22 tablo, PK/FK/UNIQUE/CHECK/EXCLUDE, ON DELETE/UPDATE kuralları | — |
 | `02_roles.sql` | Grup rolleri, giriş rolleri, GRANT/REVOKE, RLS politikaları | 01, 03, 04 (view ve fonksiyon yetkileri için) |
-| `03_views.sql` | `app_user_id()` yardımcı fonksiyonu; `v_catalog`, `v_publisher_sales`, `v_player_profile`, `v_player_directory`, `v_refund_eligibility` | 01 |
+| `03_views.sql` | `app_user_id()` yardımcı fonksiyonu; `v_catalog`, `v_publisher_sales`, `v_player_profile`, `v_player_directory`, `v_refund_eligibility` (ve fonksiyonların kullandığı filtresiz `v_refund_eligibility_all`) | 01 |
 | `04_functions.sql` | Satın alma, iade, kimlik doğrulama fonksiyonları; değerlendirme trigger'ı | 01, 03 |
 | `05_indexes.sql` | 7 performans indeksi | Veri yüklendikten sonra |
 | `06_queries.sql` | 7 analitik sorgu | Veri |
