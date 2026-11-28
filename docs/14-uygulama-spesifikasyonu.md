@@ -104,7 +104,7 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 | `AuthService` | `Session login(String username, String password)`; `logout()` | — |
 | `CatalogService` | `search(Filter, page)`, `genres()`, `publisherNames()`, `detail(productId)` (ürün, sahiplik, DLC'ler veya ana oyun, başarımlar, son 20 değerlendirme) | — (yalnızca okuma) |
 | `Cart` | Bellekteki sepet: `addForSelf(item)`, `lines()`, `replace(i, line)` (alıcı değiştirme), `remove(i)`, `clear()`. Oturumdaki kullanıcı değişince kendiliğinden boşalır. Mağaza ve ürün detayı ürünü oyuncunun kendisi için ekler; sepet ekranı ve `PurchaseService` bu listeyi kullanır | — (veritabanına yazmaz) |
-| `PurchaseService` | `BigDecimal checkout(List<CartLine> cart)` | `create_order` → her satır için `purchase_item` → `finalize_order`; tek transaction (FR-04) |
+| `PurchaseService` | `Receipt checkout(List<CartLine>)` (sipariş no, kalem sayısı, toplam, yeni bakiye); `balance()`, `friends()`, `currentItems(lines)` (sepetteki ürünlerin güncel fiyatı) | `create_order` → her satır için `purchase_item` → `finalize_order`; tek transaction. Bir satır reddedilirse `Tx` ROLLBACK yapar ve `CheckoutException` reddedilen satırı ve nedenini (GS0xx) taşır; ekran "hiçbir ürün satın alınmadı" mesajıyla hangi satır olduğunu gösterir |
 | `WalletService` | `deposit(BigDecimal)`, `history()` | `deposit` tek çağrı |
 | `PlayService` | `start(gameId)` (zamanı bellekte tutar), `stop()` → `record_session` | — |
 | `RefundService` | `request(itemId, reason)`; `decide(refundId, approve)` (admin) | `process_refund` transaction içinde (FR-18) |
@@ -119,6 +119,8 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 3. İki planı ve `Execution Time` değerlerini döndür.
 
 `DROP INDEX` kullanılmaz: `app_admin` tablo sahibi olmadığı için yetkisi yoktur ve tabloyu kilitlerdi (S-10, TK-16). Seçilebilecek sorgular sabit bir listedir; kullanıcı SQL yazamaz.
+
+**Sepet (M, 28 Kasım):** `OrderRepository` (create_order, purchase_item, finalize_order), `WalletRepository.balance()` ve `SocialRepository.acceptedFriends()` yazıldı. Cüzdan ekranı (FR-05) ve arkadaşlar ekranı (FR-09) yeni sınıf açmadan bu iki sınıfa ekleme yapmalı. Ana menüdeki çıkış da `Background` üzerinden yapılır; bekleyen sorgu bitmeden bağlantı kapanmaz (K-10).
 
 ### ui
 
