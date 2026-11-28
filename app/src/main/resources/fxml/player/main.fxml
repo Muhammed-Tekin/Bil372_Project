@@ -29,6 +29,9 @@
             <Button text="Arkadaşlar" userData="player/friends.fxml" onAction="#onMenu" maxWidth="Infinity"/>
             <Button text="İstek listesi" userData="player/wishlist.fxml" onAction="#onMenu" maxWidth="Infinity"/>
             <Button text="Profil" userData="player/profile.fxml" onAction="#onMenu" maxWidth="Infinity"/>
+            <!-- Ayarlar her rolde menünün en altında (FR-21) -->
+            <Region VBox.vgrow="ALWAYS"/>
+            <Button text="Ayarlar" userData="common/settings.fxml" onAction="#onMenu" maxWidth="Infinity"/>
         </VBox>
     </left>
 </BorderPane>
