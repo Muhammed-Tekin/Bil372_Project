@@ -1,0 +1,6 @@
+/* Büyük yazı (M, 28 Kasım): projeksiyonda okunurluk için. app.css'teki yazı boyutları em
+   cinsinden olduğu için yalnızca kök boyutu değiştirmek yeterlidir. */
+
+.root {
+    -fx-font-size: 15px;
+}
