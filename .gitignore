@@ -16,3 +16,5 @@ app/src/main/resources/db.properties
 # Uygulama log dosyası
 app.log
 app.log.lck
+# İki uygulama aynı anda açıkken log app.log.1, app.log.2 ... dosyalarına yazılır
+app.log.*
