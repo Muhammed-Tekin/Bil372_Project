@@ -24,6 +24,9 @@
             <Button text="Fiyat ve indirim" userData="publisher/pricing.fxml" onAction="#onMenu" maxWidth="Infinity"/>
             <Button text="Başarımlar" userData="publisher/achievements.fxml" onAction="#onMenu" maxWidth="Infinity"/>
             <Button text="Satış raporları" userData="publisher/sales.fxml" onAction="#onMenu" maxWidth="Infinity"/>
+            <!-- Ayarlar her rolde menünün en altında (FR-21) -->
+            <Region VBox.vgrow="ALWAYS"/>
+            <Button text="Ayarlar" userData="common/settings.fxml" onAction="#onMenu" maxWidth="Infinity"/>
         </VBox>
     </left>
 </BorderPane>
