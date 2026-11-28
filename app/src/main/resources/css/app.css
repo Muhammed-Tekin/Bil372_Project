@@ -179,3 +179,22 @@
     -fx-font-size: 20px;
     -fx-font-weight: bold;
 }
+
+/* ---- Başarımlarım, profil, satış raporları (T) ---- */
+
+.stat-card {
+    -fx-background-color: white;
+    -fx-background-radius: 6;
+    -fx-padding: 10 16;
+    -fx-min-width: 130;
+}
+
+.stat-value {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+/* Açılmamış başarım satırı soluk görünür */
+.table-row-cell.locked-row .table-cell {
+    -fx-opacity: 0.55;
+}
