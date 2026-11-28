@@ -68,7 +68,7 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 
 - [x] Maven projesi (Maven Wrapper ile), `Database`, `Session`, `Tx`, `DbErrors`, `db.properties.example` (M) — 23 Kasım
 - [x] Giriş ekranı ve role göre menü (FR-01) (M) — 23 Kasım; üç rolle giriş, yanlış parola ve ekran yüklemesi denendi
-- [x] Mağaza ve ürün detayı (FR-02, FR-03) (T) — 28 Kasım; sorgular tam veride oyuncu rolüyle test edildi, kod derlendi; arayüzde bir kez tıklanarak denenmeli (T-24)
+- [x] Mağaza ve ürün detayı (FR-02, FR-03) (T) — 28 Kasım; sorgular tam veride oyuncu rolüyle test edildi, kod derlendi; arayüzde denendi (M, 28 Kasım: arama, ürün detayı, indirimli fiyat, sepete ekleme; T-24)
 - [x] Sepet, satın alma ve hediye — transaction (FR-04) (M) — 28 Kasım; demo adım 5–6 uygulama koduyla `game_store`'da denendi
 - [x] Cüzdan (FR-05) (T) — 28 Kasım; sorgular ve `deposit` tam veride oyuncu rolüyle denendi, kod derlendi; arayüzde denendi (M, 28 Kasım: bakiye ve hareketler, 5.000 TL üstü tutar uyarısı)
 - [x] Kütüphane, oyun başlat/bitir (FR-06) (T) — 28 Kasım; yeni `v_library` view'ı (S-12) ve `record_session` oyuncu rolüyle denendi; arayüzde denendi (M, 28 Kasım: oyna/bitir, pencere kapanınca kayıt K-13)
@@ -76,10 +76,10 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 - [x] Admin: iade talepleri — transaction (FR-18) (M) — 28 Kasım; demo adım 8 arayüzden denendi (demo_player'ın talebi onaylandı: bakiye 300 → 450, ürün kütüphaneden çıktı, sipariş REFUNDED), sonra `demo.sql` tekrar çalıştırıldı (10/10 HAZIR)
 - [x] Admin: analitik raporlar (FR-19) (M) — 28 Kasım; 7 sorgu `app_admin` ile çalışıyor (sorgu 1: 15 satır ~5,4 sn; sorgu 5: 65.062 satır ~1,6 sn)
 - [x] Admin: performans ekranı (FR-20) (M) — 28 Kasım; 6 tekil arama + 7 analitik sorgu; ör. "son 20 sipariş" 0,03 ms (Index Scan) / 4,4 ms (Seq Scan)
-- [x] Yayıncı: ürünlerim, fiyat ve indirim (FR-13, FR-14) (T) — 28 Kasım; ürün ekleme/düzenleme tek transaction, RLS ve çakışan indirim (23P01) yayıncı rolüyle denendi; arayüzde bir kez denenmeli
-- [x] Yayıncı: satış raporları (FR-16) (T) — 28 Kasım; `v_publisher_sales`'e indirim sütunları eklendi (S-14, T-32); en büyük yayıncıda ~50 ms; arayüzde bir kez denenmeli
-- [x] Başarımlarım, arkadaşlar, istek listesi, değerlendirme, profil (FR-07, FR-09–FR-12) (M, T) — 28 Kasım (T); sorgular ve yazma işlemleri tam veride oyuncu rolüyle denendi (RLS, GS009); arayüzde bir kez denenmeli
-- [x] Yayıncı: başarımlar; admin: kullanıcı yönetimi (FR-15, FR-17) (T) — 28 Kasım; yayıncı hesabı için yeni `create_publisher()` (S-13, T-31); arayüzde bir kez denenmeli
+- [x] Yayıncı: ürünlerim, fiyat ve indirim (FR-13, FR-14) (T) — 28 Kasım; ürün ekleme/düzenleme tek transaction, RLS ve çakışan indirim (23P01) yayıncı rolüyle denendi; arayüzde denendi (M, 28 Kasım: ürün formu, çakışan indirim uyarısı; dar pencerede "Yeni indirim" satırı artık kırılıyor)
+- [x] Yayıncı: satış raporları (FR-16) (T) — 28 Kasım; `v_publisher_sales`'e indirim sütunları eklendi (S-14, T-32); en büyük yayıncıda ~50 ms; arayüzde denendi (M, 28 Kasım: `demo_publisher` toplamları 4.510 TL, indirimli satış payı tutarlı)
+- [x] Başarımlarım, arkadaşlar, istek listesi, değerlendirme, profil (FR-07, FR-09–FR-12) (M, T) — 28 Kasım (T); sorgular ve yazma işlemleri tam veride oyuncu rolüyle denendi (RLS, GS009); arayüzde denendi (M, 28 Kasım: başarımlar ve nadirlik, arkadaş arama ve kütüphanesi, istek listesi, ürün detayındaki değerlendirme kutusu, profil)
+- [x] Yayıncı: başarımlar; admin: kullanıcı yönetimi (FR-15, FR-17) (T) — 28 Kasım; yayıncı hesabı için yeni `create_publisher()` (S-13, T-31); arayüzde denendi (M, 28 Kasım: başarım listesi, kullanıcı arama, yeni yayıncı formunun denetimi; hata sırası formdaki alan sırasına çekildi)
 - [ ] Hata mesajları Türkçe ve anlaşılır (NFR-08) (M, T)
 - [ ] Uygulama testleri T-21–T-24 geçti (M, T)
 
