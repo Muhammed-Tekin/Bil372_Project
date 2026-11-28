@@ -34,16 +34,16 @@ Açık sorular kodlamaya başlamadan önce karara bağlanmalı; her kararı ilgi
 
 ## Kod inceleme bulguları (23 Kasım)
 
-`03_views.sql` ve `04_functions.sql` (T'nin bölümü) incelemesinden çıkanlar. Durum: **Çözüldü** (hangi dosyada), **Açık** (sorumlu).
+`03_views.sql` ve `04_functions.sql` (T'nin bölümü) incelemesinden çıkanlar. Çözülen bulgular `sql/tests/test_refunds_sessions.sql` ile test edilir; düzeltmeden önceki kodda K-03–K-07 testleri KALDI veriyordu. Durum: **Çözüldü** (hangi dosyada), **Açık** (sorumlu).
 
 | No | Bulgu | Önem | Durum |
 | --- | --- | --- | --- |
 | K-01 | `refund_to_wallet` ve `refresh_order_status` varsayılan olarak `PUBLIC`'e açık; herhangi bir giriş rolü kendine para yükleyebilirdi | Yüksek | Çözüldü: `02_roles.sql` bütün fonksiyonlarda `PUBLIC` yetkisini kaldırıyor ve varsayılan yetkiyi kapatıyor; T-13 kontrol ediyor |
 | K-02 | Oyuncu başkasının değerlendirme metnini değiştirebilir veya silebilirdi (trigger yalnızca INSERT ve player_id/game_id değişikliğini denetliyor) | Orta | Çözüldü: `02_roles.sql`'de `reviews` RLS politikaları; test betiğinde kontrol ediliyor |
-| K-03 | `process_refund`, uygunluk kontrolünde filtreli `v_refund_eligibility`'yi kullanıyor; fonksiyon sahibi süper kullanıcı değilse admin onayları `GS007` verir | Orta | Açık (T): filtresiz bir iç view kullanılsın |
-| K-04 | 14 gün kuralı onay anında kontrol ediliyor; admin geç onaylarsa uygun talep reddedilir | Düşük | Açık (T): onayda sipariş tarihi ile `requested_at` karşılaştırılsın |
-| K-05 | Aynı kalem için eşzamanlı iki `request_refund` `23505` verir | Düşük | Açık (T): `unique_violation` → `GS013` |
-| K-06 | `record_session` gelecek tarihli ve edinmeden önceki oturumları kabul ediyor | Düşük | Açık (T) |
-| K-07 | `app.user_id` ayarlı değilken üç view `GS010` veriyor (`OR`'un sol tarafı önce çalışıyor) | Düşük | Açık (T): `pg_has_role` önce yazılsın |
+| K-03 | `process_refund`, uygunluk kontrolünde filtreli `v_refund_eligibility`'yi kullanıyor; fonksiyon sahibi süper kullanıcı değilse admin onayları `GS007` verir | Orta | Çözüldü (28 Kasım): `03_views.sql`'de filtresiz `v_refund_eligibility_all`; `request_refund` ve `process_refund` onu kullanıyor. `test_refunds_sessions.sql` fonksiyonların sahibini süper kullanıcı olmayan bir role verip onayı deniyor |
+| K-04 | 14 gün kuralı onay anında kontrol ediliyor; admin geç onaylarsa uygun talep reddedilir | Düşük | Çözüldü (28 Kasım): `process_refund` 14 gün kuralını `requested_at <= order_date + 14 gün` ile kontrol ediyor; testte geç onay ve geç talep ayrı ayrı deneniyor |
+| K-05 | Aynı kalem için eşzamanlı iki `request_refund` `23505` verir | Düşük | Çözüldü (28 Kasım): `request_refund` `unique_violation`'ı `GS013`'e çeviriyor; iki psql oturumuyla eşzamanlı denendi (ikinci oturum GS013 aldı, tabloda tek talep kaldı) |
+| K-06 | `record_session` gelecek tarihli ve edinmeden önceki oturumları kabul ediyor | Düşük | Çözüldü (28 Kasım): bitiş gerçek saatten 1 dakikadan fazla ileride veya başlangıç edinme zamanından önceyse yeni hata kodu `GS015`; `DbErrors` ve [14](14-uygulama-spesifikasyonu.md)'e mesajı eklendi |
+| K-07 | `app.user_id` ayarlı değilken üç view `GS010` veriyor (`OR`'un sol tarafı önce çalışıyor) | Düşük | Çözüldü (28 Kasım): üç view'da filtre `CASE WHEN pg_has_role(...) THEN true ELSE ... = app_user_id() END`; `CASE` değerlendirme sırasını garanti eder |
 | K-08 | `pgcrypto` başka bir şemada kuruluysa `crypt()` bulunamaz | Düşük | Not: `authenticate` `store` şemasındaki eklentiye dayanıyor; `01_schema.sql` eklentiyi oraya kuruyor |
-| K-09 | `sql/tests/test_data_load.sql` kontrol 19 (tarihler 2026-11-15'ten önce), `demo.sql`'den sonra demo hesaplarının güncel tarihli verisi yüzünden KALDI veriyor | Düşük | Açık (T): `username LIKE 'demo\_%'` olan kullanıcılar hariç tutulsun (`test_data_activity.sql` kontrol 13'teki gibi) |
+| K-09 | `sql/tests/test_data_load.sql` kontrol 19 (tarihler 2026-11-15'ten önce), `demo.sql`'den sonra demo hesaplarının güncel tarihli verisi yüzünden KALDI veriyor | Düşük | Çözüldü (28 Kasım): kontrol 19 demo hesaplarını hariç tutuyor; `demo.sql` sonrası 19/19 GEÇTİ |
