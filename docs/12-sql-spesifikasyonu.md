@@ -33,6 +33,7 @@ Fonksiyonlar iş kuralı ihlalinde `RAISE EXCEPTION … USING ERRCODE = '<kod>'`
 | `GS012` | INVALID_AMOUNT | Yükleme tutarı 0 veya negatif ya da 5.000'den büyük (`deposit`) |
 | `GS013` | REFUND_ALREADY_REQUESTED | Kalem için zaten bekleyen (`PENDING`) bir iade talebi var (`request_refund`) |
 | `GS014` | ORDER_CLOSED | Sipariş başka bir transaction'da açılmış ya da zaten tamamlanmış (`purchase_item`, `finalize_order`) |
+| `GS015` | INVALID_SESSION | Oturum gelecek tarihli veya oyun edinilmeden önce başlıyor (`record_session`, K-06) |
 
 ### Oturumdaki kullanıcı
 
@@ -47,6 +48,8 @@ store.app_user_id() RETURNS integer   -- STABLE
 ## 03_views.sql
 
 Bütün view'lar tablo sahibine aittir ve `security_invoker` kullanmaz; böylece rollerin alttaki tablolara yetkisi gerekmez.
+
+Kullanıcıya göre filtrelenen view'larda (`v_publisher_sales`, `v_player_profile`, `v_refund_eligibility`) filtre `CASE WHEN pg_has_role(current_user, 'admin_role', 'MEMBER') THEN true ELSE <sahip sütunu> = app_user_id() END` biçimindedir. Önce admin kontrolü yapılır; `OR` ile yazıldığında hangi tarafın önce çalışacağı garanti olmadığından `app.user_id` ayarlanmamış bir admin bağlantısı `GS010` alabiliyordu (K-07).
 
 ### v_catalog — mağaza ekranı
 
@@ -110,6 +113,8 @@ Her sipariş kalemi için bir satır.
 | refund_id, refund_status | Talep yoksa NULL |
 | is_eligible | `owned AND play_minutes < 120 AND order_date > now() - interval '14 days' AND (refund_status IS NULL OR refund_status = 'PENDING')` |
 
+İki view olarak yazılır (K-03): `v_refund_eligibility_all` filtresizdir ve yalnızca `request_refund` ile `process_refund` içinde kullanılır; giriş rollerine yetkisi verilmez (admin_role bütün view'ları okuyabildiği için onu da görür). `v_refund_eligibility` aynı sütunları kullanıcıya göre filtreleyerek gösterir. Fonksiyonlar SECURITY DEFINER olduğu için içlerinde `current_user` fonksiyonun sahibidir; filtreli view kullanılsaydı, sahip süper kullanıcı değilse admin onayında satır görünmez ve uygun talepler `GS007` ile reddedilirdi.
+
 Oyuncu bu view'da yalnızca `buyer_id = app_user_id()` satırlarını görür (admin hepsini); filtre v_publisher_sales'teki gibi view içinde yapılır.
 
 ## 04_functions.sql
@@ -168,7 +173,7 @@ finalize_order(p_order_id integer) RETURNS numeric   -- toplam tutar
 request_refund(p_item_id integer, p_reason text) RETURNS integer   -- refund_id
 ```
 
-Kalemin siparişi `app_user_id()`'ye ait değilse `GS010` (iadeyi yalnızca ödeyen ister, [S-08](10-riskler-ve-acik-sorular.md)). Kalem için zaten `PENDING` talep varsa `GS013`. `v_refund_eligibility.is_eligible` false ise `GS007`. `PENDING` talep ekler, `amount = unit_price`.
+Kalemin siparişi `app_user_id()`'ye ait değilse `GS010` (iadeyi yalnızca ödeyen ister, [S-08](10-riskler-ve-acik-sorular.md)). Kalem için zaten `PENDING` talep varsa `GS013`. `v_refund_eligibility_all.is_eligible` false ise `GS007`. `PENDING` talep ekler, `amount = unit_price`. Aynı kalem için eşzamanlı iki talepte ikinci INSERT'in `unique_violation` hatası da `GS013`'e çevrilir (K-05).
 
 ### process_refund
 
@@ -180,7 +185,7 @@ Yalnızca admin çağırır (yetkiyle sınırlanır).
 
 1. Talebi `FOR UPDATE` ile kilitle; talep yoksa `P0002` (no_data_found), `PENDING` değilse `GS008`.
 2. Red: `status = 'REJECTED'`, `decided_at = now()`, `decided_by = app_user_id()`; bitti.
-3. Onay: uygunluğu tekrar kontrol et, değilse `GS007`. Ürün mağazadan kaldırılmış olabilir; bu kontrol edilmez (BR-13).
+3. Onay: uygunluğu tekrar kontrol et, değilse `GS007`: ürün hâlâ alıcıda, oynama süresi 120 dakikanın altında ve talep sipariş tarihinden sonraki 14 gün içinde açılmış (`requested_at <= order_date + 14 gün`). 14 gün kuralı talebin açıldığı ana göre değerlendirilir; admin geç onaylasa da süresinde açılmış talep geçerlidir (K-04). Oynama süresi onay anındaki değerdir. Ürün mağazadan kaldırılmış olabilir; bu kontrol edilmez (BR-13).
 4. Ödeyenin bakiyesine `amount` ekle; `REFUND` hareketi yaz (`order_id` = kalemin siparişi).
 5. Alıcının kütüphanesinden ürünü sil. CASCADE ile o oyunun oturumları ve başarımları da silinir (BR-14).
 6. Ürün oyunsa, alıcının kütüphanesindeki bu oyuna ait DLC'leri de sil (BR-17, [S-07](10-riskler-ve-acik-sorular.md)):
@@ -212,7 +217,7 @@ end_session(p_session_id bigint) RETURNS void
 record_session(p_game_id integer, p_start timestamp, p_end timestamp) RETURNS bigint
 ```
 
-Oyuncu `app_user_id()`; kütüphane kontrolü bileşik FK ile yapılır (BR-04a). `start_session`/`end_session` yazılmaz.
+Oyuncu `app_user_id()`; kütüphane kontrolü bileşik FK ile yapılır (BR-04a), sahip olunmayan oyunda `23503`. Bitiş zamanı gerçek saatten (`clock_timestamp()`) 1 dakikadan fazla ileride ise veya başlangıç oyunun edinilme zamanından önceyse `GS015` (K-06). `start_session`/`end_session` yazılmaz.
 
 ### Değerlendirme trigger'ı
 
