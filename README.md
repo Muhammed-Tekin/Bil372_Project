@@ -126,6 +126,18 @@ cd app
 
 Hatalar `app/app.log` dosyasına yazılır.
 
+#### Sorun giderme: ekranlar "Beklenmeyen bir hata oluştu" diyor
+
+`app.log`'da `Unresolved compilation problems` (ör. "FriendRow cannot be resolved to a type") ya da yeni bir sınıf için `ClassNotFoundException` görüyorsanız sorun kodda değil, derleme çıktısındadır. VS Code'un Java eklentisi (Red Hat) arka planda projeyi Maven'ın kullandığı `app/target/classes` klasörüne derler. `git pull`'dan sonra yeni dosyaları henüz görmeden derlerse hatalı `.class` dosyaları yazar; Maven bu dosyaları kaynaktan yeni gördüğü için tekrar derlemez ve uygulama hatalı sınıfları yükler (28 Kasım'da yaşandı).
+
+Çözüm: uygulamayı kapatın ve temiz derlemeyle başlatın (`clean` eski çıktıyı siler):
+
+```bash
+./mvnw clean javafx:run
+```
+
+Tekrarlanmaması için `git pull`'dan sonra uygulamayı `clean` ile başlatın ya da VS Code'da bu proje için otomatik Java derlemesini kapatın (ayarlar → "Java › Autobuild: Enabled", `java.autobuild.enabled`). Hata altını çizmeleri çalışmaya devam eder; yalnızca `.class` dosyası yazılmaz.
+
 ## Dokümanlar
 
 | Doküman | İçerik |
