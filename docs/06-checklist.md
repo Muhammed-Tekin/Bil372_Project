@@ -68,7 +68,7 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 
 - [x] Maven projesi (Maven Wrapper ile), `Database`, `Session`, `Tx`, `DbErrors`, `db.properties.example` (M) — 23 Kasım
 - [x] Giriş ekranı ve role göre menü (FR-01) (M) — 23 Kasım; üç rolle giriş, yanlış parola ve ekran yüklemesi denendi
-- [ ] Mağaza ve ürün detayı (FR-02, FR-03) (T)
+- [x] Mağaza ve ürün detayı (FR-02, FR-03) (T) — 28 Kasım; sorgular tam veride oyuncu rolüyle test edildi, kod derlendi; arayüzde bir kez tıklanarak denenmeli (T-24)
 - [ ] Sepet, satın alma ve hediye — transaction (FR-04) (M)
 - [ ] Cüzdan (FR-05) (T)
 - [ ] Kütüphane, oyun başlat/bitir (FR-06) (T)
