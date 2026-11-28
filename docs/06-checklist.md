@@ -38,7 +38,7 @@ Ayrıntılar: [12 SQL spesifikasyonu](12-sql-spesifikasyonu.md)
 - [x] `02_roles.sql`: grup rolleri, giriş rolleri, GRANT/REVOKE (M) — 23 Kasım; T-13 geçti
 - [x] `02_roles.sql`: Row Level Security — yayıncı, oyuncu ve `reviews` (M) — 23 Kasım; T-14 ve değerlendirme RLS testi geçti
 - [x] `sql/tests/test_purchase_roles.sql` sunucuda çalıştırıldı, bütün satırlar GEÇTİ; iki açık bilerek geri açıldığında test KALDI verdi (M) — 23 Kasım
-- [ ] Kısıt, transaction ve yetki testleri T-01–T-14, T-25–T-29 geçti ([07](07-test-plani.md)) (M, T)
+- [x] Kısıt, transaction ve yetki testleri T-01–T-14, T-25–T-29 geçti ([07](07-test-plani.md)) (M, T) — 28 Kasım; T-01–T-06 için yeni `sql/tests/test_constraints.sql` 6/6, `test_purchase_roles.sql` 10/10, `test_refunds_sessions.sql` 12/12 (tam veri + demo.sql)
 
 ## 2. Veri — 25 Kasım
 
@@ -80,8 +80,8 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 - [x] Yayıncı: satış raporları (FR-16) (T) — 28 Kasım; `v_publisher_sales`'e indirim sütunları eklendi (S-14, T-32); en büyük yayıncıda ~50 ms; arayüzde denendi (M, 28 Kasım: `demo_publisher` toplamları 4.510 TL, indirimli satış payı tutarlı)
 - [x] Başarımlarım, arkadaşlar, istek listesi, değerlendirme, profil (FR-07, FR-09–FR-12) (M, T) — 28 Kasım (T); sorgular ve yazma işlemleri tam veride oyuncu rolüyle denendi (RLS, GS009); arayüzde denendi (M, 28 Kasım: başarımlar ve nadirlik, arkadaş arama ve kütüphanesi, istek listesi, ürün detayındaki değerlendirme kutusu, profil)
 - [x] Yayıncı: başarımlar; admin: kullanıcı yönetimi (FR-15, FR-17) (T) — 28 Kasım; yayıncı hesabı için yeni `create_publisher()` (S-13, T-31); arayüzde denendi (M, 28 Kasım: başarım listesi, kullanıcı arama, yeni yayıncı formunun denetimi; hata sırası formdaki alan sırasına çekildi)
-- [ ] Hata mesajları Türkçe ve anlaşılır (NFR-08) (M, T)
-- [ ] Uygulama testleri T-21–T-24 geçti (M, T)
+- [x] Hata mesajları Türkçe ve anlaşılır (NFR-08) (M, T) — 28 Kasım; `DbErrors` veritabanının verdiği bütün iş kuralı kodlarını (GS001–GS017), kısıt ihlallerini ve bağlantı hatalarını Türkçe mesaja çeviriyor; teknik ayrıntı yalnızca log'a yazılıyor. Ekranların girdi denetimleri durum satırında Türkçe mesaj veriyor. Arayüzde görülenler: GS001, GS003, GS011, 23P01, form denetimleri
+- [x] Uygulama testleri T-21–T-24 geçti (M, T) — 28 Kasım; dördü de arayüzden denendi ([07](07-test-plani.md))
 
 ## 5. Son rapor — 2 Aralık
 
