@@ -263,3 +263,42 @@ SELECT a.game_id,
   FROM achievements a
   LEFT JOIN owners  o ON o.game_id = a.game_id
   LEFT JOIN unlocks u ON u.game_id = a.game_id AND u.ach_no = a.ach_no;
+
+------------------------------------------------------------
+-- v_library — kütüphane ekranı (S-12; T, 28 Kasım)
+------------------------------------------------------------
+-- Oyuncu products tablosunu okuyamaz; v_catalog ise yalnızca mağazadaki ürünleri
+-- gösterir. Mağazadan kaldırılmış (is_listed = false) ama oyuncunun sahip olduğu ürünlerin
+-- adı bu yüzden ancak tablo sahibine ait bir view'dan gelir. Her kütüphane satırı için bir
+-- satır; oyuncu yalnızca kendi kütüphanesini, admin hepsini görür (filtre K-07'deki gibi
+-- CASE ile). Ekran sorgusu kullanıcı koşulunu yine açıkça yazar (WHERE player_id =
+-- app_user_id()); koşul ix_play_sessions_player_game indeksine iner.
+-- play_minutes ve last_played yalnızca oyunlar için dolar (oturumlar oyuna yazılır);
+-- DLC'de 0 ve NULL'dır.
+
+CREATE OR REPLACE VIEW v_library AS
+SELECT
+    l.player_id,
+    l.product_id,
+    p.title,
+    p.product_type,
+    d.base_game_id,
+    bp.title                                           AS base_game_title,
+    l.acquired_at,
+    l.source,
+    p.is_listed,
+    COALESCE(s.play_minutes, 0)::bigint                AS play_minutes,
+    s.last_played
+FROM library l
+JOIN products p        ON p.product_id = l.product_id
+LEFT JOIN dlcs d       ON d.product_id = l.product_id
+LEFT JOIN products bp  ON bp.product_id = d.base_game_id
+LEFT JOIN LATERAL (
+    SELECT round(sum(EXTRACT(EPOCH FROM (ps.end_time - ps.start_time))) / 60) AS play_minutes,
+           max(ps.end_time)                                                   AS last_played
+      FROM play_sessions ps
+     WHERE ps.player_id = l.player_id
+       AND ps.game_id = l.product_id
+) s ON true
+WHERE CASE WHEN pg_has_role(current_user, 'admin_role', 'MEMBER') THEN true
+           ELSE l.player_id = app_user_id() END;
