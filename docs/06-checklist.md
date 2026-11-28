@@ -76,10 +76,10 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 - [x] Admin: iade talepleri — transaction (FR-18) (M) — 28 Kasım; demo adım 8 arayüzden denendi (demo_player'ın talebi onaylandı: bakiye 300 → 450, ürün kütüphaneden çıktı, sipariş REFUNDED), sonra `demo.sql` tekrar çalıştırıldı (10/10 HAZIR)
 - [x] Admin: analitik raporlar (FR-19) (M) — 28 Kasım; 7 sorgu `app_admin` ile çalışıyor (sorgu 1: 15 satır ~5,4 sn; sorgu 5: 65.062 satır ~1,6 sn)
 - [x] Admin: performans ekranı (FR-20) (M) — 28 Kasım; 6 tekil arama + 7 analitik sorgu; ör. "son 20 sipariş" 0,03 ms (Index Scan) / 4,4 ms (Seq Scan)
-- [ ] Yayıncı: ürünlerim, fiyat ve indirim (FR-13, FR-14) (T)
-- [ ] Yayıncı: satış raporları (FR-16) (T)
-- [ ] Başarımlarım, arkadaşlar, istek listesi, değerlendirme, profil (FR-07, FR-09–FR-12) (M, T)
-- [ ] Yayıncı: başarımlar; admin: kullanıcı yönetimi (FR-15, FR-17) (T)
+- [x] Yayıncı: ürünlerim, fiyat ve indirim (FR-13, FR-14) (T) — 28 Kasım; ürün ekleme/düzenleme tek transaction, RLS ve çakışan indirim (23P01) yayıncı rolüyle denendi; arayüzde bir kez denenmeli
+- [x] Yayıncı: satış raporları (FR-16) (T) — 28 Kasım; `v_publisher_sales`'e indirim sütunları eklendi (S-14, T-32); en büyük yayıncıda ~50 ms; arayüzde bir kez denenmeli
+- [x] Başarımlarım, arkadaşlar, istek listesi, değerlendirme, profil (FR-07, FR-09–FR-12) (M, T) — 28 Kasım (T); sorgular ve yazma işlemleri tam veride oyuncu rolüyle denendi (RLS, GS009); arayüzde bir kez denenmeli
+- [x] Yayıncı: başarımlar; admin: kullanıcı yönetimi (FR-15, FR-17) (T) — 28 Kasım; yayıncı hesabı için yeni `create_publisher()` (S-13, T-31); arayüzde bir kez denenmeli
 - [ ] Hata mesajları Türkçe ve anlaşılır (NFR-08) (M, T)
 - [ ] Uygulama testleri T-21–T-24 geçti (M, T)
 
