@@ -25,7 +25,7 @@ public class CatalogRepository {
 
     public static final int PAGE_SIZE = 50;
 
-    private static final String CATALOG_COLUMNS = """
+    static final String CATALOG_COLUMNS = """
             c.product_id, c.title, c.description, c.product_type, c.release_date, c.age_rating,
             c.publisher_id, c.publisher_name, c.base_game_id, c.base_price, c.discount_pct,
             c.current_price, c.discount_ends_at, c.genres, c.review_count, c.recommend_ratio
@@ -254,7 +254,7 @@ public class CatalogRepository {
         return i;
     }
 
-    private static CatalogItem catalogItem(ResultSet rs) throws SQLException {
+    static CatalogItem catalogItem(ResultSet rs) throws SQLException {
         int baseGameId = rs.getInt("base_game_id");
         Integer baseGame = rs.wasNull() ? null : baseGameId;
         return new CatalogItem(
