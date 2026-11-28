@@ -10,6 +10,9 @@
 --   app_user_id() ile öğrenir. View oluşturulurken fonksiyonun var olması gerektiği için
 --   app_user_id() bu dosyada tanımlanır (04_functions.sql'den önce çalışır).
 -- * Admin kontrolü pg_has_role(current_user, 'admin_role', 'MEMBER') ile yapılır.
+--   Filtreler CASE ile yazılır: önce admin kontrolü yapılır, app_user_id() yalnızca
+--   admin olmayanlar için çağrılır. OR'un hangi tarafının önce çalışacağı garanti
+--   olmadığından, app.user_id ayarlanmamış bir admin bağlantısı GS010 alabiliyordu (K-07).
 --   admin_role, 02_roles.sql ile oluşturulur; o çalışmadan bu üç view sorgulanırsa
 --   "role does not exist" hatası alınır.
 
@@ -106,8 +109,8 @@ JOIN products p ON p.product_id = oi.product_id
 LEFT JOIN refunds r
        ON r.item_id = oi.item_id
       AND r.status = 'APPROVED'
-WHERE p.publisher_id = app_user_id()
-   OR pg_has_role(current_user, 'admin_role', 'MEMBER')
+WHERE CASE WHEN pg_has_role(current_user, 'admin_role', 'MEMBER') THEN true
+           ELSE p.publisher_id = app_user_id() END
 GROUP BY p.publisher_id, p.product_id, p.title, date_trunc('month', o.order_date)::date;
 
 ------------------------------------------------------------
@@ -150,8 +153,8 @@ SELECT
 FROM players pl
 JOIN users u ON u.user_id = pl.user_id
 -- Bakiye kişisel bilgi: oyuncu yalnızca kendi satırını görür, admin hepsini
-WHERE pl.user_id = app_user_id()
-   OR pg_has_role(current_user, 'admin_role', 'MEMBER');
+WHERE CASE WHEN pg_has_role(current_user, 'admin_role', 'MEMBER') THEN true
+           ELSE pl.user_id = app_user_id() END;
 
 ------------------------------------------------------------
 -- v_player_directory — arkadaş arama
@@ -167,10 +170,15 @@ JOIN users u ON u.user_id = pl.user_id
 WHERE u.is_active;
 
 ------------------------------------------------------------
--- v_refund_eligibility — iade ekranları (her sipariş kalemi için bir satır)
+-- v_refund_eligibility_all — filtresiz iade uygunluğu (iç view, K-03)
 ------------------------------------------------------------
+-- request_refund ve process_refund bu view'ı kullanır. Fonksiyonlar SECURITY DEFINER
+-- olduğu için içlerinde current_user fonksiyon sahibidir; filtreli view'ı
+-- kullansalardı, sahip süper kullanıcı değilse admin onayında hiçbir satır görünmez ve
+-- uygun talepler GS007 ile reddedilirdi. Bu view'a giriş rollerine yetki verilmez
+-- (02_roles.sql yalnızca admin_role'e bütün tablo ve view'larda SELECT verir).
 
-CREATE OR REPLACE VIEW v_refund_eligibility AS
+CREATE OR REPLACE VIEW v_refund_eligibility_all AS
 SELECT
     x.*,
     (x.owned
@@ -208,7 +216,15 @@ FROM (
     LEFT JOIN library l ON l.player_id = oi.recipient_id
                        AND l.product_id = oi.product_id
     LEFT JOIN refunds r ON r.item_id = oi.item_id
-    -- Oyuncu yalnızca ödediği kalemleri görür, admin hepsini
-    WHERE o.buyer_id = app_user_id()
-       OR pg_has_role(current_user, 'admin_role', 'MEMBER')
 ) x;
+
+------------------------------------------------------------
+-- v_refund_eligibility — iade ekranları (her sipariş kalemi için bir satır)
+------------------------------------------------------------
+
+CREATE OR REPLACE VIEW v_refund_eligibility AS
+SELECT *
+  FROM v_refund_eligibility_all
+ -- Oyuncu yalnızca ödediği kalemleri görür, admin hepsini
+ WHERE CASE WHEN pg_has_role(current_user, 'admin_role', 'MEMBER') THEN true
+            ELSE buyer_id = app_user_id() END;
