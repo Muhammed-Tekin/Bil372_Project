@@ -80,6 +80,7 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 - [x] Yayıncı: satış raporları (FR-16) (T) — 28 Kasım; `v_publisher_sales`'e indirim sütunları eklendi (S-14, T-32); en büyük yayıncıda ~50 ms; arayüzde denendi (M, 28 Kasım: `demo_publisher` toplamları 4.510 TL, indirimli satış payı tutarlı)
 - [x] Başarımlarım, arkadaşlar, istek listesi, değerlendirme, profil (FR-07, FR-09–FR-12) (M, T) — 28 Kasım (T); sorgular ve yazma işlemleri tam veride oyuncu rolüyle denendi (RLS, GS009); arayüzde denendi (M, 28 Kasım: başarımlar ve nadirlik, arkadaş arama ve kütüphanesi, istek listesi, ürün detayındaki değerlendirme kutusu, profil)
 - [x] Yayıncı: başarımlar; admin: kullanıcı yönetimi (FR-15, FR-17) (T) — 28 Kasım; yayıncı hesabı için yeni `create_publisher()` (S-13, T-31); arayüzde denendi (M, 28 Kasım: başarım listesi, kullanıcı arama, yeni yayıncı formunun denetimi; hata sırası formdaki alan sırasına çekildi)
+- [x] Ayarlar: açık/koyu tema, yazı boyutu, parola değiştirme (FR-21) (M) — 28 Kasım; yeni `change_password()` (T-33), üç rolün menüsünde; arayüzde denendi (T-34)
 - [x] Hata mesajları Türkçe ve anlaşılır (NFR-08) (M, T) — 28 Kasım; `DbErrors` veritabanının verdiği bütün iş kuralı kodlarını (GS001–GS017), kısıt ihlallerini ve bağlantı hatalarını Türkçe mesaja çeviriyor; teknik ayrıntı yalnızca log'a yazılıyor. Ekranların girdi denetimleri durum satırında Türkçe mesaj veriyor. Arayüzde görülenler: GS001, GS003, GS011, 23P01, form denetimleri
 - [x] Uygulama testleri T-21–T-24 geçti (M, T) — 28 Kasım; dördü de arayüzden denendi ([07](07-test-plani.md))
 
