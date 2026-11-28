@@ -1,14 +1,11 @@
 package tr.edu.etu.bil372.store.ui.player;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -17,14 +14,12 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import tr.edu.etu.bil372.store.model.CatalogItem;
 import tr.edu.etu.bil372.store.model.Genre;
 import tr.edu.etu.bil372.store.repository.CatalogRepository.Filter;
 import tr.edu.etu.bil372.store.repository.CatalogRepository.Page;
 import tr.edu.etu.bil372.store.service.CatalogService;
-import tr.edu.etu.bil372.store.ui.common.Alerts;
 import tr.edu.etu.bil372.store.ui.common.Background;
 import tr.edu.etu.bil372.store.ui.common.Formats;
 
@@ -257,17 +252,6 @@ public class StoreController {
      * mağaza düğümü geri konduğu için filtreler ve sayfa kaybolmaz.
      */
     private void openDetail(int productId) {
-        if (!(root.getParent() instanceof BorderPane host)) {
-            return;
-        }
-        try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/player/product.fxml"));
-            Parent detail = loader.load();
-            ProductController controller = loader.getController();
-            controller.show(productId, () -> host.setCenter(root));
-            host.setCenter(detail);
-        } catch (IOException | RuntimeException e) {
-            Alerts.error(e);
-        }
+        ProductController.open(root, productId, "Mağazaya dön");
     }
 }
