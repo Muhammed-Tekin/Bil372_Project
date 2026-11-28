@@ -51,9 +51,9 @@ Her kuralın hangi katmanda zorlandığı önemlidir. Veritabanında zorlanan ku
 | FR-15 | Oyuna başarım ekleme ve düzenleme | Yayıncı | Başarımlar | Planlandı |
 | FR-16 | Aylık satış, gelir, en çok satanlar, indirim etkisi, iade oranı raporları | Yayıncı | Satış raporları | Planlandı |
 | FR-17 | Kullanıcı arama, hesabı pasife alma, yayıncı hesabı oluşturma | Admin | Kullanıcı yönetimi | Planlandı |
-| FR-18 | Bekleyen iade taleplerini uygunlukla görme, onaylama veya reddetme | Admin | İade talepleri | Planlandı |
-| FR-19 | 7 analitik sorgunun sonuçlarını görme | Admin | Analitik raporlar | Planlandı |
-| FR-20 | Seçilen sorguyu indeksli ve indekssiz çalıştırıp süre ve planı karşılaştırma | Admin | Performans ekranı | Planlandı |
+| FR-18 | Bekleyen iade taleplerini uygunlukla görme, onaylama veya reddetme | Admin | İade talepleri | Tamam (28 Kasım) |
+| FR-19 | 7 analitik sorgunun sonuçlarını görme | Admin | Analitik raporlar | Tamam (28 Kasım) |
+| FR-20 | Seçilen sorguyu indeksli ve indekssiz çalıştırıp süre ve planı karşılaştırma | Admin | Performans ekranı | Tamam (28 Kasım) |
 
 ## 3. Fonksiyonel olmayan gereksinimler
 
