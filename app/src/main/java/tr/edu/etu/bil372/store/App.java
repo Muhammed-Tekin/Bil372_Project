@@ -3,6 +3,8 @@ package tr.edu.etu.bil372.store;
 import javafx.application.Application;
 import javafx.stage.Stage;
 import tr.edu.etu.bil372.store.db.Session;
+import tr.edu.etu.bil372.store.service.PlayService;
+import tr.edu.etu.bil372.store.ui.common.Background;
 import tr.edu.etu.bil372.store.ui.common.Navigator;
 
 import java.io.IOException;
@@ -27,9 +29,16 @@ public class App extends Application {
         stage.show();
     }
 
+    /**
+     * Pencere kapanınca: çalışan oyun varsa oturumu yazılır, sonra bağlantı kapanır (K-13).
+     * Çıkıştaki gibi veritabanı işlerinin sırasına girer (K-10); en çok 5 sn beklenir.
+     */
     @Override
     public void stop() {
-        Session.end();
+        Background.finish("shutdown", () -> {
+            PlayService.stopOnLogout();
+            Session.end();
+        }, 5);
     }
 
     /** Ayrıntılı hatalar app.log dosyasına yazılır; parolalar log'a yazılmaz. */
