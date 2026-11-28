@@ -129,3 +129,8 @@
     -fx-text-fill: #c0392b;
     -fx-font-weight: bold;
 }
+
+/* Sepet (M) */
+.success {
+    -fx-text-fill: #2e7d32;
+}
