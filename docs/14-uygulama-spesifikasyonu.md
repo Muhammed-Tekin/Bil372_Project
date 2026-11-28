@@ -83,13 +83,17 @@ public static <T> T inTransaction(Connection c, SqlWork<T> work) throws SQLExcep
 | `GS013` | Bu ürün için zaten bekleyen bir iade talebiniz var. |
 | `GS014` | Sipariş zaman aşımına uğradı; lütfen sepeti tekrar onaylayın. |
 | `GS015` | Oturum zamanı geçersiz; gelecek tarihli veya oyunu edinmeden önceki bir oturum kaydedilemez. |
-| `23xxx` (kısıt ihlali) | Kaydedilemedi: girilen bilgiler kurallara uymuyor. (Ayrıntı log'a yazılır.) |
+| `GS016` | Bu kullanıcı adı, e-posta, şirket adı veya vergi numarası zaten kullanılıyor. |
+| `GS017` | Yayıncı bilgileri geçersiz; alanları kontrol edin. |
+| `23P01` (EXCLUDE) | Bu ürünün bu tarihlerle çakışan bir indirimi zaten var. |
+| `23505` (UNIQUE) | Bu kayıt zaten var (ör. aynı adla bir ürün, başarım ya da arkadaşlık isteği). |
+| Diğer `23xxx` (kısıt ihlali) | Kaydedilemedi: girilen bilgiler kurallara uymuyor. (Ayrıntı log'a yazılır.) |
 | `42501` (yetki) | Bu işlem için yetkiniz yok. |
 | Diğer | Beklenmeyen bir veritabanı hatası oluştu. (Ayrıntı log'a yazılır.) |
 
 ### model
 
-Salt veri sınıfları, Java `record` olarak: `CatalogItem`, `CartLine`, `Genre`, `AchievementStat` (`v_achievement_stats` satırı), `ProductReview`, `LibraryItem`, `OrderSummary`, `WalletTx`, `RefundRow`, `Achievement`, `Friend`, `Review`, `PlayerProfile`, `PublisherProduct`, `SalesRow`, `QueryResult` (sütun adları + satırlar), `PlanComparison`.
+Salt veri sınıfları, Java `record` olarak: `CatalogItem`, `CartLine`, `Genre`, `AchievementStat` (`v_achievement_stats` satırı), `ProductReview`, `LibraryItem`, `OrderSummary`, `WalletTx`, `RefundRow`, `PendingRefund`, `Friend`, `FriendRow` (arkadaş, gelen/gönderilen istek), `FriendLibraryItem`, `WishlistItem`, `Review`, `PlayerProfile`, `AchievementGame`, `PlayerAchievement`, `PublisherProduct`, `ProductDraft` (ürün formu), `DiscountRow`, `PublisherAchievement`, `SalesRow`, `UserRow`, `NewPublisher`, `QueryResult` (sütun adları + satırlar), `AnalyticQuery`, `BenchmarkJob`, `PlanComparison`.
 
 ### repository
 
@@ -102,15 +106,16 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 | Sınıf | Temel metotlar | Transaction |
 | --- | --- | --- |
 | `AuthService` | `Session login(String username, String password)`; `logout()` | — |
-| `CatalogService` | `search(Filter, page)`, `genres()`, `publisherNames()`, `detail(productId)` (ürün, sahiplik, DLC'ler veya ana oyun, başarımlar, son 20 değerlendirme) | — (yalnızca okuma) |
+| `CatalogService` | `search(Filter, page)`, `genres()`, `publisherNames()`, `detail(productId)` (ürün, sahiplik, DLC'ler veya ana oyun, başarımlar, son 20 değerlendirme; oyuncunun istek listesi durumu, kendi değerlendirmesi ve oyundaki süresi) | — (yalnızca okuma) |
 | `Cart` | Bellekteki sepet: `addForSelf(item)`, `lines()`, `replace(i, line)` (alıcı değiştirme), `remove(i)`, `clear()`. Oturumdaki kullanıcı değişince kendiliğinden boşalır. Mağaza ve ürün detayı ürünü oyuncunun kendisi için ekler; sepet ekranı ve `PurchaseService` bu listeyi kullanır | — (veritabanına yazmaz) |
 | `PurchaseService` | `Receipt checkout(List<CartLine>)` (sipariş no, kalem sayısı, toplam, yeni bakiye); `balance()`, `friends()`, `currentItems(lines)` (sepetteki ürünlerin güncel fiyatı) | `create_order` → her satır için `purchase_item` → `finalize_order`; tek transaction. Bir satır reddedilirse `Tx` ROLLBACK yapar ve `CheckoutException` reddedilen satırı ve nedenini (GS0xx) taşır; ekran "hiçbir ürün satın alınmadı" mesajıyla hangi satır olduğunu gösterir |
 | `WalletService` | `balance()`, `deposit(BigDecimal)` (yeni bakiye), `history()`; `parseAmount(text)` kullanıcının yazdığı tutarı okur ("49,90", "1.250") ve 0 < tutar ≤ 5.000 kuralını önceden denetler | `deposit` tek çağrı; bakiye ve `DEPOSIT` hareketi fonksiyonun içinde birlikte yazılır |
-| `LibraryService` | `items()` (`v_library`, S-12) | — (yalnızca okuma) |
+| `LibraryService` | `items()` (`v_library`, S-12); `achievementGames()`, `achievements(gameId)` (Başarımlarım: açılanlar önce, nadirlik `v_achievement_stats`'tan) | — (yalnızca okuma) |
 | `PlayService` | `running()`, `start(item)`, `stop()` → `record_session`, `stopOnLogout()`. Çalışan oyun bellekte tutulur (ekrandan çıkınca da sürer, aynı anda tek oyun); başlangıç ve bitiş veritabanı sunucusunun saatinden (`clock_timestamp()`) alınır, bilgisayarın saati farklı olsa da `GS015` çıkmaz. Kullanıcı değişince çalışan oyun bırakılır; çıkışta oturum kaydedilir | Tek çağrı |
 | `RefundService` | `myOrders()`, `orderItems(orderId)`, `request(itemId, reason)` (gerekçe en fazla 300 karakter, boşsa NULL); `pending()` (admin: bekleyen talepler, onay anındaki uygunlukla); `decide(refundId, approve)` (admin, FR-18) | Talep tek çağrı; `decide` `process_refund`'ı `Tx.inTransaction` içinde çağırır (FR-18) |
-| `SocialService` | arkadaş arama/istek/kabul, istek listesi, değerlendirme | Tek tablolu işlemler |
-| `PublisherService` | ürün ekleme (products + games/dlcs + game_genres + game_languages), fiyat, indirim, başarım | Ürün ekleme tek transaction |
+| `SocialService` | Arkadaşlar: `friendships()`, `searchPlayers(text)` (en az 2 karakter, en fazla 50 sonuç), `sendRequest`, `accept`, `remove`, `friendLibrary`; istek listesi: `wishlist()`, `inWishlist`, `addToWishlist`, `removeFromWishlist`; değerlendirme: `myReview(gameId)`, `myReviews()`, `saveReview(reviewId?, gameId, recommended, body)` (en fazla 2.000 karakter), `deleteReview`; `profile()` | Tek tablolu işlemler; kurallar RLS'te ve `trg_reviews_rules`'ta (GS009) |
+| `PublisherService` | `products()`, `draft(id)`, `save(ProductDraft)` (ekleme ya da düzenleme), `setListed`, `setPrice`; `discounts(id)`, `addDiscount` (başlangıç geçmişte olamaz), `cancelDiscount` (başlamamışı siler, geçerliyi şimdi bitirir, bitmiş değişmez); `achievements(gameId)`, `saveAchievement`; `monthly(months)`, `byProduct(months)` (`v_publisher_sales`) | Ürün ekleme/düzenleme tek transaction: products + games/dlcs + game_genres + game_languages (TK-04). Diğerleri tek ifade |
+| `AdminService` | `search(text, type, onlyInactive)` (en fazla 200), `setActive(user, active)` (kendi hesabını pasife alamaz), `createPublisher(NewPublisher)` | `create_publisher()` tek çağrı (users + publishers aynı ifadede, S-13) |
 | `ReportService` | `queries()` (7 sorgu, `sql/queries/qN.sql`'den); `QueryResult run(AnalyticQuery)`; `benchmarkJobs()` (6 tekil arama + 7 analitik sorgu; tekil aramaların değerleri veritabanından seçilir); `PlanComparison compare(BenchmarkJob)` | `compare` aşağıda |
 
 `ReportService.compare` adımları ([04 Mimari](04-mimari.md) bölüm 4):
@@ -120,6 +125,8 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 3. İki planı ve `Execution Time` değerlerini döndür.
 
 `DROP INDEX` kullanılmaz: `app_admin` tablo sahibi olmadığı için yetkisi yoktur ve tabloyu kilitlerdi (S-10, TK-16). Seçilebilecek sorgular sabit bir listedir; kullanıcı SQL yazamaz.
+
+**Sosyal, yayıncı ve kullanıcı yönetimi ekranları (T, 28 Kasım):** `SocialRepository`'ye arkadaşlık, istek listesi, değerlendirme ve profil sorguları; `LibraryRepository`'ye başarım ve oynama süresi sorguları eklendi. `PublisherRepository` ve `AdminRepository` yazıldı. Ürün detayına "İstek listesine ekle" düğmesi ve oyuncunun kendi değerlendirmesi (yaz, düzenle, sil; 1 saatten az oynadıysa nedeni yazar) eklendi; ürün detayı `ProductController.open(ekran, ürün, geri metni)` ile mağazadan ve istek listesinden açılır. Yayıncı ürünü silemez: "mağazadan kaldırma" `is_listed = false`'tur. Yayıncı başarım silemez ve kaç oyuncunun açtığını göremez (player_achievements kişisel veri). Kullanıcının yazdığı TL tutarları `Amounts.parse` ile okunur (cüzdan ve fiyat aynı kural).
 
 **Admin ekranları (M, 28 Kasım):** `RefundRepository`'ye `pending()` ve `processRefund()` eklendi; bekleyen taleplerin uygunluğu `process_refund`'ın kuralıyla hesaplanır (14 gün talebin açıldığı ana göre, K-04; view'daki `is_eligible` bugüne göre saydığı için kullanılmaz). `ReportRepository`: `query()` (sonuç sütunları dinamik), `explain()` ve `explainWithoutIndexes()` (`SET LOCAL enable_indexscan / indexonlyscan / bitmapscan = off`, ısınma + ölçüm, sonra ROLLBACK), `sampleValues()`. `compare` her iki durumda bir ısınma, bir ölçüm yapar; analitik sorgularda 30 sn'yi bulabilir. Ekranlar: `ui/admin/RefundsController`, `ReportsController`, `PerformanceController`.
 
@@ -131,7 +138,7 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 
 Her ekran bir FXML dosyası ve bir controller. Uzun işlemler (raporlar, karşılaştırma, satın alma) `javafx.concurrent.Task` ile arka planda çalışır; bu sırada düğmeler devre dışı kalır. Hata `DbErrors` mesajıyla bir `Alert` içinde gösterilir.
 
-Ortak yardımcılar (`ui/common`): `Background.run(ad, iş, başarıda, sonunda)` işi `Task` ile arka planda çalıştırır ve hatayı `Alerts.error` ile gösterir. Bütün işler tek bir arka plan thread'inde sırayla çalışır, çünkü oturumun tek bağlantısı var ve transaction durumu bağlantıya ait (K-10). Bu yüzden oturum bağlantısını kullanan her iş, satın alma gibi `Tx.inTransaction` çağıranlar dahil, `Background.run` ile çalıştırılmalı, kendi thread'ini açmamalı; `Formats` para (`1.234,50 TL`), tarih (`dd.MM.yyyy`), oran, oynama süresi (`5 sa 5 dk`) ve sayaç (`0:05:12`) biçimlerini verir. Oyuncu ekranlarının controller'ları `ui/player` paketindedir.
+Ortak yardımcılar (`ui/common`): `Background.run(ad, iş, başarıda, sonunda)` işi `Task` ile arka planda çalıştırır ve hatayı `Alerts.error` ile gösterir. Bütün işler tek bir arka plan thread'inde sırayla çalışır, çünkü oturumun tek bağlantısı var ve transaction durumu bağlantıya ait (K-10). Bu yüzden oturum bağlantısını kullanan her iş, satın alma gibi `Tx.inTransaction` çağıranlar dahil, `Background.run` ile çalıştırılmalı, kendi thread'ini açmamalı; `Formats` para (`1.234,50 TL`), tarih (`dd.MM.yyyy`), oran, oynama süresi (`5 sa 5 dk`) ve sayaç (`0:05:12`) biçimlerini verir. `Cells` tablo sütunları için kısa yollar verir: para ve sayı sütunları değeri kendi türünde tutar (başlığa tıklanınca sayısal sıralanır), ekranda Türkçe biçimde gösterir; satır düğmeleri ve özet kartları. Oyuncu ekranlarının controller'ları `ui/player`, yayıncınınkiler `ui/publisher`, admininkiler `ui/admin` paketindedir.
 
 Mağaza ve ürün detayı: Ürün detayı ayrı bir menü öğesi değildir; mağazada ürüne çift tıklanınca (veya "Ürün detayı" düğmesiyle) ana menünün orta alanında açılır, "Mağazaya dön" aynı mağaza ekranını filtreleri ve sayfasıyla geri koyar. Başlık araması Türkçe harflerde büyük/küçük harf duyarsızdır: iki taraf `translate(lower(...), 'ıİ', 'ii')` ile karşılaştırılır ("KRALLIK" "Krallık"ı bulur); `%` ve `_` düz karakter olarak aranır. DLC detayında başarım ve değerlendirmeler ana oyununkilerdir; oyuncu ana oyuna sahip değilse uyarı gösterilir.
 
@@ -151,17 +158,17 @@ Cüzdan: bakiye, tutar kutusu ve hızlı tutar düğmeleri (50, 100, 250, 500 TL
 | Cüzdan | `player/wallet.fxml` | `deposit`, wallet_transactions | FR-05 | 1 |
 | Kütüphane | `player/library.fxml` | `v_library` (S-12) + oynama süresi; Oyna/Bitir → `record_session` | FR-06 | 1 |
 | Siparişlerim | `player/orders.fxml` | orders, `v_refund_eligibility`; "İade iste" yalnızca `is_eligible` satırlarda aktif | FR-08 | 1 |
-| Başarımlarım | `player/achievements.fxml` | player_achievements (kendi) + `v_achievement_stats` (nadirlik yüzdesi, S-11) | FR-07 | 3 |
+| Başarımlarım | `player/achievements.fxml` | `v_library` (oyunlar), achievements, player_achievements (kendi) + `v_achievement_stats` (nadirlik yüzdesi, S-11) | FR-07 | 3 |
 | Arkadaşlar | `player/friends.fxml` | `v_player_directory`, friendships, `friend_library` | FR-09 | 3 |
-| İstek listesi | `player/wishlist.fxml` | wishlist + `v_catalog.discount_pct` | FR-10 | 3 |
-| Profil | `player/profile.fxml` | `v_player_profile`, reviews | FR-11, FR-12 | 3 |
+| İstek listesi | `player/wishlist.fxml` | wishlist + `v_catalog` (güncel fiyat, indirim); "Yalnızca indirimdekiler" | FR-10 | 3 |
+| Profil | `player/profile.fxml` | `v_player_profile`, reviews (kendi değerlendirmeleri: düzenle, sil) | FR-11, FR-12 | 3 |
 | Yayıncı ana menü | `publisher/main.fxml` | — | FR-01 | 2 |
-| Ürünlerim | `publisher/products.fxml` | products (RLS) | FR-13 | 2 |
-| Fiyat ve indirim | `publisher/pricing.fxml` | products, discounts | FR-14 | 2 |
+| Ürünlerim | `publisher/products.fxml` | products, games/dlcs, game_genres, game_languages (RLS); ekleme/düzenleme tek transaction | FR-13 | 2 |
+| Fiyat ve indirim | `publisher/pricing.fxml` | products.base_price, discounts (EXCLUDE: çakışan indirim 23P01) | FR-14 | 2 |
 | Başarımlar | `publisher/achievements.fxml` | achievements | FR-15 | 3 |
-| Satış raporları | `publisher/sales.fxml` | `v_publisher_sales` | FR-16 | 2 |
+| Satış raporları | `publisher/sales.fxml` | `v_publisher_sales` (indirim sütunları S-14); dönem seçimi, aylık ve ürün tabloları | FR-16 | 2 |
 | Admin ana menü | `admin/main.fxml` | — | FR-01 | 1 |
-| Kullanıcı yönetimi | `admin/users.fxml` | users, publishers | FR-17 | 3 |
+| Kullanıcı yönetimi | `admin/users.fxml` | users, publishers; `create_publisher()` (S-13) | FR-17 | 3 |
 | İade talepleri | `admin/refunds.fxml` | refunds + `v_refund_eligibility`; Onayla/Reddet | FR-18 | 1 |
 | Analitik raporlar | `admin/reports.fxml` | 7 sorgudan biri seçilir; sonuç dinamik `TableView` | FR-19 | 1 |
 | Performans | `admin/performance.fxml` | Sorgu + indeks seçimi; iki plan yan yana, süreler | FR-20 | 1 |
