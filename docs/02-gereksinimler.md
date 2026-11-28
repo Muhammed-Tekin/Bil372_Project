@@ -37,7 +37,7 @@ Her kuralın hangi katmanda zorlandığı önemlidir. Veritabanında zorlanan ku
 | FR-01 | Giriş yapma; role göre menü açılması | Hepsi | Giriş | Tamam (T-21) |
 | FR-02 | Ürünleri ada, türe, fiyata ve yayıncıya göre arama; indirimdeki ürünleri listeleme | Oyuncu | Mağaza | Yazıldı (28 Kasım) |
 | FR-03 | Ürün detayında güncel fiyat, DLC'ler, başarımlar ve değerlendirmeler | Oyuncu | Ürün detayı | Yazıldı (28 Kasım) |
-| FR-04 | Sepete ekleme; kendine satın alma veya arkadaşa hediye etme (tek transaction) | Oyuncu | Sepet | Planlandı |
+| FR-04 | Sepete ekleme; kendine satın alma veya arkadaşa hediye etme (tek transaction) | Oyuncu | Sepet | Tamam (28 Kasım) |
 | FR-05 | Bakiye yükleme ve cüzdan hareketlerini görme | Oyuncu | Cüzdan | Planlandı |
 | FR-06 | Kütüphaneyi görme, oyunu başlatıp bitirme (oturum kaydı) | Oyuncu | Kütüphane | Planlandı |
 | FR-07 | Açılan ve açılmayan başarımları nadirlik yüzdesiyle görme | Oyuncu | Başarımlarım | Planlandı |
