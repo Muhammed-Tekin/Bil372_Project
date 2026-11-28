@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Ayarlar (FR-21; üç rol için ortak). Görünüm bu bilgisayara, parola veritabanına kaydedilir. -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tr.edu.etu.bil372.store.ui.common.SettingsController"
+      styleClass="screen" spacing="12">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+
+    <fx:define>
+        <ToggleGroup fx:id="themeGroup"/>
+        <ToggleGroup fx:id="fontGroup"/>
+    </fx:define>
+
+    <Label text="Ayarlar" styleClass="screen-title"/>
+
+    <VBox styleClass="panel" spacing="8" maxWidth="560">
+        <Label text="Görünüm" styleClass="section-title"/>
+        <HBox spacing="14" alignment="CENTER_LEFT">
+            <Label text="Tema" minWidth="90"/>
+            <RadioButton fx:id="lightRadio" text="Açık" toggleGroup="$themeGroup"/>
+            <RadioButton fx:id="darkRadio" text="Koyu" toggleGroup="$themeGroup"/>
+        </HBox>
+        <HBox spacing="14" alignment="CENTER_LEFT">
+            <Label text="Yazı boyutu" minWidth="90"/>
+            <RadioButton fx:id="normalRadio" text="Normal" toggleGroup="$fontGroup"/>
+            <RadioButton fx:id="largeRadio" text="Büyük (sunum için)" toggleGroup="$fontGroup"/>
+        </HBox>
+        <Label text="Seçtiğiniz anda bütün ekranlara uygulanır ve bu bilgisayarda hatırlanır." styleClass="muted" wrapText="true"/>
+    </VBox>
+
+    <VBox styleClass="panel" spacing="8" maxWidth="560">
+        <Label text="Hesap" styleClass="section-title"/>
+        <Label fx:id="accountLabel"/>
+
+        <Label text="Parola değiştir" styleClass="section-title"/>
+        <GridPane hgap="10" vgap="8">
+            <Label text="Mevcut parola" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <PasswordField fx:id="oldPassword" prefWidth="260" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+            <Label text="Yeni parola" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <PasswordField fx:id="newPassword" promptText="en az 8 karakter" prefWidth="260"
+                           GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+            <Label text="Yeni parola (tekrar)" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <PasswordField fx:id="repeatPassword" prefWidth="260" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        </GridPane>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <Button fx:id="changeButton" text="Parolayı değiştir" onAction="#onChangePassword" styleClass="primary"/>
+        </HBox>
+        <Label fx:id="statusLabel" wrapText="true"/>
+    </VBox>
+</VBox>
