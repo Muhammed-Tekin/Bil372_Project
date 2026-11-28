@@ -2,7 +2,10 @@
 -- tests/test_data_load.sql: yüklenen sentetik verinin iş kurallarına uyup uymadığını kontrol eder.
 -- (docs/07-test-plani.md: T-15 ve docs/13 "Kontrol" bölümü; adım 1–9'un ürettiği tablolar)
 --
--- Önkoşul: data-gen/load.sql çalışmış olmalı. Çalıştırma (proje kök klasöründe):
+-- Önkoşul: data-gen/load.sql çalışmış olmalı. demo.sql'den sonra da çalıştırılabilir:
+-- demo hesaplarının (username 'demo_' ile başlar) güncel tarihli verisi kontrol 19'da
+-- hariç tutulur, diğer kontroller demo verisine de uygulanır.
+-- Çalıştırma (proje kök klasöründe):
 --   psql -U postgres -d game_store -f sql/tests/test_data_load.sql
 --
 -- Her kontrol kuralı bozan satır sayısını sayar; "GEÇTİ" için 0 olmalı.
@@ -174,11 +177,14 @@ WITH checks(no, kontrol, ihlal) AS (
       JOIN products x ON x.product_id = d.product_id
      WHERE x.release_date <= g.release_date
 
-    -- Siparişlerin hepsi REFERENCE_NOW (2026-11-15) öncesinde
+    -- Siparişlerin hepsi REFERENCE_NOW (2026-11-15) öncesinde.
+    -- demo.sql'in demo hesapları güncel tarihli veri eklediği için hariç tutulur (K-09)
     UNION ALL
     SELECT 19, 'Tarihler 2024-01-01 ile 2026-11-15 arasında', count(*)
-      FROM orders
-     WHERE order_date < '2024-01-01' OR order_date >= '2026-11-15'
+      FROM orders o
+      JOIN users u ON u.user_id = o.buyer_id
+     WHERE (o.order_date < '2024-01-01' OR o.order_date >= '2026-11-15')
+       AND u.username NOT LIKE 'demo\_%'
 )
 SELECT no, kontrol, ihlal, CASE WHEN ihlal = 0 THEN 'GEÇTİ' ELSE 'KALDI' END AS sonuc
   FROM checks
