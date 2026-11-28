@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Ürünlerim (FR-13, docs/14). products, games/dlcs, game_genres, game_languages (RLS: yalnızca kendi ürünleri). -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tr.edu.etu.bil372.store.ui.publisher.ProductsController"
+      styleClass="screen" spacing="10">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <Label text="Ürünlerim" styleClass="screen-title"/>
+        <Pane HBox.hgrow="ALWAYS"/>
+        <Label fx:id="summaryLabel" styleClass="muted"/>
+    </HBox>
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField" promptText="Ürünlerimde ara" prefWidth="220"/>
+        <CheckBox fx:id="onlyUnlistedBox" text="Yalnızca mağazada olmayanlar"/>
+        <Pane HBox.hgrow="ALWAYS"/>
+        <Button text="Yeni oyun" onAction="#onNewGame" styleClass="primary"/>
+        <Button text="Yeni DLC" onAction="#onNewDlc"/>
+    </HBox>
+
+    <SplitPane dividerPositions="0.52" VBox.vgrow="ALWAYS">
+        <TableView fx:id="table">
+            <placeholder><Label text="Henüz ürününüz yok. &quot;Yeni oyun&quot; ile ekleyin." styleClass="placeholder"/></placeholder>
+            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+            <columns>
+                <TableColumn fx:id="titleColumn" text="Ürün" prefWidth="200"/>
+                <TableColumn fx:id="typeColumn" text="Tip" prefWidth="50"/>
+                <TableColumn fx:id="priceColumn" text="Fiyat" prefWidth="100" styleClass="number"/>
+                <TableColumn fx:id="discountColumn" text="İndirim" prefWidth="60" styleClass="number"/>
+                <TableColumn fx:id="listedColumn" text="Mağazada" prefWidth="75"/>
+                <TableColumn fx:id="releaseColumn" text="Çıkış" prefWidth="90"/>
+            </columns>
+        </TableView>
+
+        <ScrollPane fitToWidth="true">
+            <VBox fx:id="form" spacing="8">
+                <padding><Insets top="4" right="8" bottom="8" left="12"/></padding>
+                <Label fx:id="formTitle" text="Bir ürün seçin ya da yeni ürün ekleyin" styleClass="section-title" wrapText="true"/>
+                <Label fx:id="formHint" styleClass="muted" wrapText="true"/>
+                <GridPane hgap="8" vgap="8">
+                    <Label text="Başlık" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <TextField fx:id="titleField" GridPane.rowIndex="0" GridPane.columnIndex="1" prefWidth="300"/>
+                    <Label fx:id="baseGameLabel" text="Ana oyun" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="baseGameBox" GridPane.rowIndex="1" GridPane.columnIndex="1" prefWidth="300"/>
+                    <Label text="Fiyat (TL)" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <TextField fx:id="priceField" GridPane.rowIndex="2" GridPane.columnIndex="1" promptText="ör. 249,90"/>
+                    <Label text="Çıkış tarihi" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                    <DatePicker fx:id="releasePicker" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                    <Label text="Yaş sınırı" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="ageBox" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                    <Label text="Mağazada" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                    <CheckBox fx:id="listedBox" text="Mağazada satışta" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                </GridPane>
+                <Label text="Açıklama"/>
+                <TextArea fx:id="descriptionArea" prefRowCount="3" wrapText="true"/>
+
+                <VBox fx:id="gameFields" spacing="8">
+                    <Label text="Oyun bilgileri" styleClass="section-title"/>
+                    <GridPane hgap="8" vgap="8">
+                        <Label text="Geliştirici" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                        <TextField fx:id="developerField" GridPane.rowIndex="0" GridPane.columnIndex="1" prefWidth="300"/>
+                        <Label text="En az RAM (GB)" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                        <TextField fx:id="ramField" GridPane.rowIndex="1" GridPane.columnIndex="1" prefWidth="80"/>
+                        <Label text="Depolama (GB)" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                        <TextField fx:id="storageField" GridPane.rowIndex="2" GridPane.columnIndex="1" prefWidth="80"/>
+                        <Label text="Diller" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                        <TextField fx:id="languagesField" GridPane.rowIndex="3" GridPane.columnIndex="1" promptText="ör. tr, en, de"/>
+                    </GridPane>
+                    <Label text="Türler"/>
+                    <FlowPane fx:id="genresPane" hgap="10" vgap="6"/>
+                </VBox>
+
+                <Label fx:id="statusLabel" wrapText="true"/>
+                <HBox spacing="8">
+                    <Button fx:id="saveButton" text="Kaydet" onAction="#onSave" styleClass="primary"/>
+                    <Button fx:id="cancelButton" text="Vazgeç" onAction="#onCancel"/>
+                </HBox>
+            </VBox>
+        </ScrollPane>
+    </SplitPane>
+</VBox>
