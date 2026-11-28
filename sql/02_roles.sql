@@ -77,6 +77,7 @@ GRANT EXECUTE ON FUNCTION app_user_id() TO player_role, publisher_role, admin_ro
 
 -- player_role -------------------------------------------------------------
 GRANT SELECT ON v_catalog, v_player_profile, v_player_directory, v_refund_eligibility,
+                v_achievement_stats,
                 genres, game_genres, game_languages, achievements, reviews
              TO player_role;
 

@@ -228,3 +228,38 @@ SELECT *
  -- Oyuncu yalnızca ödediği kalemleri görür, admin hepsini
  WHERE CASE WHEN pg_has_role(current_user, 'admin_role', 'MEMBER') THEN true
             ELSE buyer_id = app_user_id() END;
+
+------------------------------------------------------------
+-- v_achievement_stats — başarım nadirliği (S-11; M, 28 Kasım)
+------------------------------------------------------------
+-- Başarımlarım ekranındaki nadirlik yüzdesi bütün oyuncuların açtığı başarımları
+-- saymayı gerektirir; RLS oyuncuya yalnızca kendi kayıtlarını gösterdiği için bu sayım
+-- tablo sahibine ait bu view'da yapılır. Yalnızca toplam sayıları içerir, kişisel veri
+-- içermez; bu yüzden filtre yoktur. Oran, oyuna sahip olanların yüzdesidir (sorgu 4 ile
+-- aynı tanım). Ekran tek oyun için sorgular (WHERE game_id = ?); filtre CTE'lerin içine
+-- iner ve indeksle çalışır.
+
+CREATE OR REPLACE VIEW v_achievement_stats AS
+WITH owners AS (
+    SELECT product_id AS game_id, count(*) AS owner_count
+      FROM library
+     GROUP BY product_id
+),
+unlocks AS (
+    SELECT game_id, ach_no, count(*) AS unlocked
+      FROM player_achievements
+     GROUP BY game_id, ach_no
+)
+SELECT a.game_id,
+       a.ach_no,
+       a.name,
+       a.description,
+       a.points,
+       COALESCE(o.owner_count, 0)                                 AS owners,
+       COALESCE(u.unlocked, 0)                                    AS unlocked,
+       CASE WHEN o.owner_count > 0
+            THEN round(100.0 * COALESCE(u.unlocked, 0) / o.owner_count, 2)
+       END                                                        AS unlock_pct
+  FROM achievements a
+  LEFT JOIN owners  o ON o.game_id = a.game_id
+  LEFT JOIN unlocks u ON u.game_id = a.game_id AND u.ach_no = a.ach_no;
