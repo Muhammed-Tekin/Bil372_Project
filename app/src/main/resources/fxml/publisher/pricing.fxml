@@ -8,6 +8,7 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -52,15 +53,22 @@
 
             <VBox spacing="6" styleClass="panel">
                 <Label text="Yeni indirim" styleClass="section-title"/>
-                <HBox spacing="8" alignment="CENTER_LEFT">
-                    <Label text="Yüzde"/>
-                    <TextField fx:id="percentField" promptText="1–90" prefWidth="60"/>
-                    <Label text="Başlangıç"/>
-                    <DatePicker fx:id="startPicker" prefWidth="130"/>
-                    <Label text="Bitiş"/>
-                    <DatePicker fx:id="endPicker" prefWidth="130"/>
-                    <Button fx:id="discountButton" text="İndirim ekle" onAction="#onAddDiscount"/>
-                </HBox>
+                <!-- Dar pencerede satır kırılır; etiket alanıyla birlikte kalır ve kısalmaz -->
+                <FlowPane hgap="12" vgap="6" alignment="CENTER_LEFT">
+                    <HBox spacing="6" alignment="CENTER_LEFT">
+                        <Label text="Yüzde" minWidth="-Infinity"/>
+                        <TextField fx:id="percentField" promptText="1–90" prefWidth="60"/>
+                    </HBox>
+                    <HBox spacing="6" alignment="CENTER_LEFT">
+                        <Label text="Başlangıç" minWidth="-Infinity"/>
+                        <DatePicker fx:id="startPicker" prefWidth="130"/>
+                    </HBox>
+                    <HBox spacing="6" alignment="CENTER_LEFT">
+                        <Label text="Bitiş" minWidth="-Infinity"/>
+                        <DatePicker fx:id="endPicker" prefWidth="130"/>
+                    </HBox>
+                    <Button fx:id="discountButton" text="İndirim ekle" onAction="#onAddDiscount" minWidth="-Infinity"/>
+                </FlowPane>
                 <Label fx:id="discountPreview" styleClass="muted" wrapText="true"/>
             </VBox>
 
