@@ -126,6 +126,7 @@ GRANT UPDATE (is_active) ON users TO admin_role;
 GRANT INSERT ON users, publishers TO admin_role;
 GRANT USAGE ON SEQUENCE users_user_id_seq TO admin_role;
 GRANT EXECUTE ON FUNCTION process_refund(integer, boolean) TO admin_role;
+GRANT EXECUTE ON FUNCTION create_publisher(text, text, text, text, date, text, text, text) TO admin_role;
 
 ------------------------------------------------------------
 -- 4. Row Level Security
