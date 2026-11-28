@@ -22,7 +22,7 @@ Steam ve Epic Games Store örnek alınarak tasarlanan bir dijital oyun mağazas�
 | İndeksler (`sql/05_indexes.sql`) | Yazıldı |
 | Sentetik veri üretimi ve yükleme (`data-gen/`) | Tamam (adım 1–12 ve `demo.sql`), tam ölçekte yüklendi ve test edildi |
 | Analitik sorgular ve indeks ölçümleri | Tamam: 7 sorgu ve 12 indeks ölçümü (`sql/benchmark-results/`) |
-| JavaFX uygulaması | Giriş, role göre menü, `db` katmanı; mağaza, ürün detayı, sepet ve satın alma yazıldı; diğer ekranlar yapılacak |
+| JavaFX uygulaması | Giriş, role göre menü, `db` katmanı; oyuncu tarafında mağaza, ürün detayı, sepet ve satın alma, cüzdan, kütüphane (oyun başlat/bitir) ve siparişlerim (iade talebi) yazıldı; diğer ekranlar yapılacak |
 | Son rapor ve demo | Yapılacak |
 
 Ayrıntılı iş listesi: [docs/06-checklist.md](docs/06-checklist.md)
@@ -46,7 +46,7 @@ Aşağıdaki yapı hedeflenen yapıdır. "(planlandı)" ile işaretli olanlar he
 │   ├── 06_queries.sql           7 analitik sorgu
 │   ├── 07_index_benchmark.sql   İndeksli/indekssiz EXPLAIN ANALYZE karşılaştırması (otomatik, ~2 dk)
 │   ├── benchmark-results/       Ölçüm çıktıları ve planlar
-│   └── tests/                   Test betikleri (fonksiyon/rol testleri kendi verisini ekleyip ROLLBACK yapar; test_data_load.sql ve test_data_activity.sql yüklenen veriyi kontrol eder; test_refunds_sessions.sql iade, cüzdan, oturum fonksiyonlarını ve K-03–K-07 düzeltmelerini dener)
+│   └── tests/                   Test betikleri (fonksiyon/rol testleri kendi verisini ekleyip ROLLBACK yapar; test_data_load.sql ve test_data_activity.sql yüklenen veriyi kontrol eder; test_refunds_sessions.sql iade, cüzdan, oturum fonksiyonlarını, K-03–K-07 düzeltmelerini ve `v_library`'yi dener)
 ├── data-gen/                    Sentetik veri: generate.py (CSV üretir), load.sql (\copy ile yükler)
 │   ├── generate.py
 │   ├── load.sql                 \copy komutları, sequence ayarı
