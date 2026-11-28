@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Performans (FR-20, docs/14; S-10, TK-16). İndeksler SET LOCAL enable_*scan = off ile kapatılır. -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tr.edu.etu.bil372.store.ui.admin.PerformanceController"
+      styleClass="screen" spacing="10">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+
+    <Label text="Performans" styleClass="screen-title"/>
+    <Label text="Seçilen sorgu iki kez ölçülür: indeksler açıkken ve planlayıcıda indeks taramaları kapalıyken (SET LOCAL enable_indexscan, enable_indexonlyscan, enable_bitmapscan = off; yalnızca o transaction için, sonunda ROLLBACK). Tablolar ve indeksler değişmez. Tek bir indeksin etkisi 07_index_benchmark.sql ile ölçülür."
+           styleClass="muted" wrapText="true"/>
+
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <ComboBox fx:id="jobBox" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Button fx:id="compareButton" text="Karşılaştır" onAction="#onCompare" styleClass="primary" defaultButton="true" minWidth="-Infinity"/>
+    </HBox>
+    <Label fx:id="indexLabel" styleClass="muted"/>
+    <Label fx:id="summaryLabel" styleClass="section-title" wrapText="true"/>
+
+    <HBox spacing="10" VBox.vgrow="ALWAYS">
+        <VBox styleClass="panel" spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+            <Label text="İndeksler açık" styleClass="muted"/>
+            <Label fx:id="indexedTimeLabel" styleClass="metric"/>
+            <Label fx:id="indexedNodeLabel" wrapText="true"/>
+            <TextArea fx:id="indexedPlanArea" editable="false" styleClass="plan-text" VBox.vgrow="ALWAYS"/>
+        </VBox>
+        <VBox styleClass="panel" spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+            <Label text="İndeks taramaları kapalı" styleClass="muted"/>
+            <Label fx:id="noIndexTimeLabel" styleClass="metric"/>
+            <Label fx:id="noIndexNodeLabel" wrapText="true"/>
+            <TextArea fx:id="noIndexPlanArea" editable="false" styleClass="plan-text" VBox.vgrow="ALWAYS"/>
+        </VBox>
+    </HBox>
+    <Label fx:id="statusLabel" styleClass="muted" wrapText="true"/>
+</VBox>
