@@ -34,6 +34,8 @@ Fonksiyonlar iş kuralı ihlalinde `RAISE EXCEPTION … USING ERRCODE = '<kod>'`
 | `GS013` | REFUND_ALREADY_REQUESTED | Kalem için zaten bekleyen (`PENDING`) bir iade talebi var (`request_refund`) |
 | `GS014` | ORDER_CLOSED | Sipariş başka bir transaction'da açılmış ya da zaten tamamlanmış (`purchase_item`, `finalize_order`) |
 | `GS015` | INVALID_SESSION | Oturum gelecek tarihli veya oyun edinilmeden önce başlıyor (`record_session`, K-06) |
+| `GS016` | PUBLISHER_EXISTS | Kullanıcı adı, e-posta, şirket adı veya vergi no zaten kullanılıyor (`create_publisher`, S-13) |
+| `GS017` | INVALID_PUBLISHER | Yayıncı bilgileri geçersiz (`create_publisher`) |
 
 ### Oturumdaki kullanıcı
 
@@ -80,6 +82,7 @@ Ay ve ürün bazında. Görünürlük view'ın içinde filtrelenir:
 | gross_revenue | `sum(unit_price)` |
 | refund_count, refunded_amount | `APPROVED` iadeler |
 | net_revenue | `gross_revenue - refunded_amount` |
+| discounted_units, discounted_revenue | Satış anında indirimde olan (`discount_pct > 0`) kalemlerin sayısı ve tutarı; indirim etkisi raporu (FR-16, S-14). Sona eklendi |
 
 ### v_player_profile — profil ekranı
 
@@ -265,6 +268,15 @@ friend_library(p_friend_id integer)
 
 `app_user_id()` ile `p_friend_id` arasında `ACCEPTED` arkadaşlık yoksa `GS005`. Arkadaşın kütüphanesini önce oyunlar, sonra DLC'ler olmak üzere başlığa göre sıralı döndürür; `play_minutes` arkadaşın o oyundaki toplam oynama süresidir (DLC için 0).
 
+### create_publisher (S-13)
+
+```sql
+create_publisher(p_username text, p_email text, p_password text, p_country text, p_birth_date date,
+                 p_company text, p_tax_no text, p_website text) RETURNS integer   -- user_id
+```
+
+Admin'in yayıncı hesabı açması (FR-17). Çağıran `admins`'te değilse `GS010`. Kurallar: kullanıcı adı 3–30 karakter (harf, rakam, `_`, `.`), geçerli e-posta, parola en az 8 karakter, ülke iki büyük harf, yetkili 18 yaşından büyük, şirket adı 2–100 karakter, vergi no 10 rakam; değilse `GS017`. Parola `crypt(p_password, gen_salt('bf', 8))` ile hash'lenir, e-posta küçük harfe çevrilir; users ve publishers aynı ifadede yazılır. Kullanıcı adı, e-posta, şirket adı veya vergi no kullanılıyorsa (`unique_violation`) `GS016`. Yalnızca `admin_role`'e EXECUTE verilir.
+
 ## 02_roles.sql
 
 ### Roller
@@ -288,7 +300,7 @@ Parolalar betikte yazmaz. Betik `\set` ile psql değişkeni okur ya da rolleri p
 | `app_auth` | — | — | authenticate |
 | `player_role` | v_catalog, v_player_profile, v_player_directory, v_refund_eligibility, v_achievement_stats, v_library, genres, game_genres, achievements, game_languages, reviews; kendi satırları: library, wishlist, friendships, player_achievements, play_sessions, orders, order_items, wallet_transactions | reviews, wishlist (INSERT, UPDATE, DELETE); friendships (INSERT, DELETE, yalnızca `status` sütununda UPDATE) | create_order, purchase_item, finalize_order, request_refund, deposit, record_session, friend_library, app_user_id |
 | `publisher_role` | v_publisher_sales; kendi satırları: products, games, dlcs, discounts, achievements, game_languages, game_genres; genres | products, games, dlcs, discounts, achievements, game_languages, game_genres (INSERT, UPDATE); discounts, game_languages, game_genres (DELETE; tür ve dil düzenlemek için) | app_user_id |
-| `admin_role` | Bütün tablo ve view'lar | users (UPDATE is_active), publishers ve users (INSERT) | process_refund, app_user_id |
+| `admin_role` | Bütün tablo ve view'lar | users (UPDATE is_active), publishers ve users (INSERT) | process_refund, create_publisher, app_user_id |
 
 Ara rapordaki REVOKE örnekleri sağlanır: oyuncunun `players`, `orders`, `library` üzerinde doğrudan yazma yetkisi yoktur; yayıncının sipariş ve cüzdan tablolarına hiçbir yetkisi yoktur.
 
