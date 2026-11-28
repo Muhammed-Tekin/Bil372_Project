@@ -9,10 +9,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import tr.edu.etu.bil372.store.model.AchievementGame;
 import tr.edu.etu.bil372.store.model.LibraryItem;
+import tr.edu.etu.bil372.store.model.PlayerAchievement;
 
 /**
- * Kütüphane ve oyun oturumları (docs/14, "repository"; FR-06).
+ * Kütüphane, oyun oturumları ve başarımlarım (docs/14, "repository"; FR-06, FR-07).
  */
 public class LibraryRepository {
 
@@ -72,6 +74,86 @@ public class LibraryRepository {
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return rs.getLong(1);
+            }
+        }
+    }
+
+    /**
+     * Başarımlarım ekranının oyun listesi: kütüphanedeki oyunlar, her birinin başarım sayısı,
+     * açılan başarım sayısı ve puanlar. Başarımı olmayan oyunlar da listelenir.
+     */
+    public List<AchievementGame> achievementGames(Connection connection) throws SQLException {
+        List<AchievementGame> list = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement("""
+                SELECT l.product_id, l.title,
+                       COALESCE(t.total, 0)        AS total,
+                       COALESCE(t.total_points, 0) AS total_points,
+                       COALESCE(u.unlocked, 0)     AS unlocked,
+                       COALESCE(u.earned, 0)       AS earned
+                  FROM v_library l
+                  LEFT JOIN LATERAL (
+                      SELECT count(*) AS total, sum(a.points) AS total_points
+                        FROM achievements a WHERE a.game_id = l.product_id
+                  ) t ON true
+                  LEFT JOIN LATERAL (
+                      SELECT count(*) AS unlocked, sum(a.points) AS earned
+                        FROM player_achievements pa
+                        JOIN achievements a ON a.game_id = pa.game_id AND a.ach_no = pa.ach_no
+                       WHERE pa.player_id = l.player_id AND pa.game_id = l.product_id
+                  ) u ON true
+                 WHERE l.player_id = app_user_id() AND l.product_type = 'GAME'
+                 ORDER BY l.title, l.product_id
+                """);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(new AchievementGame(rs.getInt("product_id"), rs.getString("title"), rs.getInt("total"),
+                        rs.getInt("unlocked"), rs.getInt("earned"), rs.getInt("total_points")));
+            }
+        }
+        return list;
+    }
+
+    /**
+     * Bir oyunun başarımları: açılanlar önce (açılma zamanıyla), sonra açılmayanlar. Nadirlik
+     * v_achievement_stats'tan (S-11); filtre view'ın CTE'lerine iner.
+     */
+    public List<PlayerAchievement> achievements(Connection connection, int gameId) throws SQLException {
+        List<PlayerAchievement> list = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement("""
+                WITH stats AS (
+                    SELECT ach_no, unlock_pct FROM v_achievement_stats WHERE game_id = ?
+                )
+                SELECT a.ach_no, a.name, a.description, a.points, pa.unlocked_at, s.unlock_pct
+                  FROM achievements a
+                  LEFT JOIN player_achievements pa
+                         ON pa.player_id = app_user_id() AND pa.game_id = a.game_id AND pa.ach_no = a.ach_no
+                  LEFT JOIN stats s ON s.ach_no = a.ach_no
+                 WHERE a.game_id = ?
+                 ORDER BY pa.unlocked_at IS NULL, pa.unlocked_at, a.ach_no
+                """)) {
+            ps.setInt(1, gameId);
+            ps.setInt(2, gameId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new PlayerAchievement(rs.getInt("ach_no"), rs.getString("name"),
+                            rs.getString("description"), rs.getInt("points"), toLocal(rs.getTimestamp("unlocked_at")),
+                            rs.getBigDecimal("unlock_pct")));
+                }
+            }
+        }
+        return list;
+    }
+
+    /**
+     * Oyuncunun bu oyundaki toplam oynama süresi (dakika); oyun kütüphanesinde değilse null.
+     * Ürün detayındaki değerlendirme kutusu bunu kullanır (1 saat kuralı, BR-04b).
+     */
+    public Long playMinutes(Connection connection, int gameId) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "SELECT play_minutes FROM v_library WHERE player_id = app_user_id() AND product_id = ?")) {
+            ps.setInt(1, gameId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : null;
             }
         }
     }
