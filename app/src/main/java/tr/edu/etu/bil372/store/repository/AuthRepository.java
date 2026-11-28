@@ -7,7 +7,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-/** Kimlik doğrulama: store.authenticate() fonksiyonunu çağırır. */
+/** Kimlik doğrulama ve parola değiştirme: store.authenticate() ve store.change_password(). */
 public class AuthRepository {
 
     /** Doğrulanmış kullanıcının kimliği ve rolü. */
@@ -29,6 +29,18 @@ public class AuthRepository {
                 }
                 return new AuthResult(rs.getInt("user_id"), Role.fromUserType(rs.getString("user_type")));
             }
+        }
+    }
+
+    /**
+     * Oturumdaki kullanıcının parolasını değiştirir (change_password, FR-21). Kullanıcı
+     * app.user_id'den alınır. Mevcut parola yanlışsa GS018, yeni parola geçersizse GS019.
+     */
+    public void changePassword(Connection connection, String oldPassword, String newPassword) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement("SELECT change_password(?, ?)")) {
+            ps.setString(1, oldPassword);
+            ps.setString(2, newPassword);
+            ps.execute();
         }
     }
 }
