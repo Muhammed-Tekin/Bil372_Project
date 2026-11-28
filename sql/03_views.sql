@@ -101,7 +101,11 @@ SELECT
     sum(oi.unit_price)                                 AS gross_revenue,
     count(r.refund_id)                                 AS refund_count,
     COALESCE(sum(r.amount), 0)                         AS refunded_amount,
-    sum(oi.unit_price) - COALESCE(sum(r.amount), 0)    AS net_revenue
+    sum(oi.unit_price) - COALESCE(sum(r.amount), 0)    AS net_revenue,
+    -- İndirim etkisi (FR-16): indirimle satılan adet ve geliri (T, 28 Kasım).
+    -- Sütunlar sona eklendi; CREATE OR REPLACE VIEW yalnızca sona eklemeye izin verir.
+    count(*) FILTER (WHERE oi.discount_pct > 0)        AS discounted_units,
+    COALESCE(sum(oi.unit_price) FILTER (WHERE oi.discount_pct > 0), 0) AS discounted_revenue
 FROM order_items oi
 JOIN orders   o ON o.order_id = oi.order_id
 JOIN products p ON p.product_id = oi.product_id
