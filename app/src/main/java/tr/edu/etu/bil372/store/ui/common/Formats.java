@@ -48,4 +48,19 @@ public final class Formats {
         DecimalFormat format = new DecimalFormat("0.#", DecimalFormatSymbols.getInstance(TR));
         return "%" + format.format(pct);
     }
+
+    /** 0 → "0 dk", 45 → "45 dk", 305 → "5 sa 5 dk" (oynama süresi) */
+    public static String minutes(long minutes) {
+        if (minutes < 60) {
+            return minutes + " dk";
+        }
+        long rest = minutes % 60;
+        return minutes / 60 + " sa" + (rest == 0 ? "" : " " + rest + " dk");
+    }
+
+    /** Geçen süre saat:dakika:saniye, ör. "0:05:12" (çalışan oyunun sayacı) */
+    public static String clock(java.time.Duration d) {
+        long s = Math.max(0, d.toSeconds());
+        return String.format("%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60);
+    }
 }
