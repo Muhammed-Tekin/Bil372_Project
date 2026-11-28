@@ -49,7 +49,7 @@ store.app_user_id() RETURNS integer   -- STABLE
 
 Bütün view'lar tablo sahibine aittir ve `security_invoker` kullanmaz; böylece rollerin alttaki tablolara yetkisi gerekmez.
 
-Kullanıcıya göre filtrelenen view'larda (`v_publisher_sales`, `v_player_profile`, `v_refund_eligibility`) filtre `CASE WHEN pg_has_role(current_user, 'admin_role', 'MEMBER') THEN true ELSE <sahip sütunu> = app_user_id() END` biçimindedir. Önce admin kontrolü yapılır; `OR` ile yazıldığında hangi tarafın önce çalışacağı garanti olmadığından `app.user_id` ayarlanmamış bir admin bağlantısı `GS010` alabiliyordu (K-07).
+Kullanıcıya göre filtrelenen view'larda (`v_publisher_sales`, `v_player_profile`, `v_refund_eligibility`, `v_library`) filtre `CASE WHEN pg_has_role(current_user, 'admin_role', 'MEMBER') THEN true ELSE <sahip sütunu> = app_user_id() END` biçimindedir. Önce admin kontrolü yapılır; `OR` ile yazıldığında hangi tarafın önce çalışacağı garanti olmadığından `app.user_id` ayarlanmamış bir admin bağlantısı `GS010` alabiliyordu (K-07).
 
 ### v_catalog — mağaza ekranı
 
@@ -111,6 +111,20 @@ Başarım başına toplam sayılar; kişisel veri içermediği için filtresi yo
 | unlock_pct | `100 * unlocked / owners`, 2 hane; sahibi yoksa NULL (sorgu 4 ile aynı tanım) |
 
 Ekran tek oyun için sorgular (`WHERE game_id = ?`); tam veride ~20 ms.
+
+### v_library — kütüphane ekranı (S-12)
+
+Her kütüphane satırı için bir satır. Oyuncu `products` tablosunu okuyamadığı ve `v_catalog` yalnızca mağazadaki ürünleri gösterdiği için, mağazadan kaldırılmış ürünlerin adı bu view'dan gelir.
+
+| Sütun | Açıklama |
+| --- | --- |
+| player_id, product_id, title, product_type | |
+| base_game_id, base_game_title | Yalnızca DLC'de dolu |
+| acquired_at, source | `library` (`PURCHASE`, `GIFT`, `FREE`) |
+| is_listed | Ürün hâlâ mağazada mı |
+| play_minutes, last_played | Oyunun bütün oturumlarının süresi ve son bitişi; DLC'de 0 ve NULL |
+
+Filtre K-07'deki gibi: `CASE WHEN pg_has_role(current_user, 'admin_role', 'MEMBER') THEN true ELSE player_id = app_user_id() END`. Ekran sorgusu kullanıcı koşulunu yine açıkça yazar; oynama süresi `ix_play_sessions_player_game` ile hesaplanır (en kalabalık kütüphanede ~2 ms).
 
 ### v_refund_eligibility — iade ekranları
 
@@ -272,7 +286,7 @@ Parolalar betikte yazmaz. Betik `\set` ile psql değişkeni okur ya da rolleri p
 | Rol | SELECT | INSERT / UPDATE / DELETE | EXECUTE |
 | --- | --- | --- | --- |
 | `app_auth` | — | — | authenticate |
-| `player_role` | v_catalog, v_player_profile, v_player_directory, v_refund_eligibility, v_achievement_stats, genres, game_genres, achievements, game_languages, reviews; kendi satırları: library, wishlist, friendships, player_achievements, play_sessions, orders, order_items, wallet_transactions | reviews, wishlist (INSERT, UPDATE, DELETE); friendships (INSERT, DELETE, yalnızca `status` sütununda UPDATE) | create_order, purchase_item, finalize_order, request_refund, deposit, record_session, friend_library, app_user_id |
+| `player_role` | v_catalog, v_player_profile, v_player_directory, v_refund_eligibility, v_achievement_stats, v_library, genres, game_genres, achievements, game_languages, reviews; kendi satırları: library, wishlist, friendships, player_achievements, play_sessions, orders, order_items, wallet_transactions | reviews, wishlist (INSERT, UPDATE, DELETE); friendships (INSERT, DELETE, yalnızca `status` sütununda UPDATE) | create_order, purchase_item, finalize_order, request_refund, deposit, record_session, friend_library, app_user_id |
 | `publisher_role` | v_publisher_sales; kendi satırları: products, games, dlcs, discounts, achievements, game_languages, game_genres; genres | products, games, dlcs, discounts, achievements, game_languages, game_genres (INSERT, UPDATE); discounts, game_languages, game_genres (DELETE; tür ve dil düzenlemek için) | app_user_id |
 | `admin_role` | Bütün tablo ve view'lar | users (UPDATE is_active), publishers ve users (INSERT) | process_refund, app_user_id |
 
