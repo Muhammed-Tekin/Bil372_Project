@@ -105,9 +105,10 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 | `CatalogService` | `search(Filter, page)`, `genres()`, `publisherNames()`, `detail(productId)` (ürün, sahiplik, DLC'ler veya ana oyun, başarımlar, son 20 değerlendirme) | — (yalnızca okuma) |
 | `Cart` | Bellekteki sepet: `addForSelf(item)`, `lines()`, `replace(i, line)` (alıcı değiştirme), `remove(i)`, `clear()`. Oturumdaki kullanıcı değişince kendiliğinden boşalır. Mağaza ve ürün detayı ürünü oyuncunun kendisi için ekler; sepet ekranı ve `PurchaseService` bu listeyi kullanır | — (veritabanına yazmaz) |
 | `PurchaseService` | `Receipt checkout(List<CartLine>)` (sipariş no, kalem sayısı, toplam, yeni bakiye); `balance()`, `friends()`, `currentItems(lines)` (sepetteki ürünlerin güncel fiyatı) | `create_order` → her satır için `purchase_item` → `finalize_order`; tek transaction. Bir satır reddedilirse `Tx` ROLLBACK yapar ve `CheckoutException` reddedilen satırı ve nedenini (GS0xx) taşır; ekran "hiçbir ürün satın alınmadı" mesajıyla hangi satır olduğunu gösterir |
-| `WalletService` | `deposit(BigDecimal)`, `history()` | `deposit` tek çağrı |
-| `PlayService` | `start(gameId)` (zamanı bellekte tutar), `stop()` → `record_session` | — |
-| `RefundService` | `request(itemId, reason)`; `decide(refundId, approve)` (admin) | `process_refund` transaction içinde (FR-18) |
+| `WalletService` | `balance()`, `deposit(BigDecimal)` (yeni bakiye), `history()`; `parseAmount(text)` kullanıcının yazdığı tutarı okur ("49,90", "1.250") ve 0 < tutar ≤ 5.000 kuralını önceden denetler | `deposit` tek çağrı; bakiye ve `DEPOSIT` hareketi fonksiyonun içinde birlikte yazılır |
+| `LibraryService` | `items()` (`v_library`, S-12) | — (yalnızca okuma) |
+| `PlayService` | `running()`, `start(item)`, `stop()` → `record_session`, `stopOnLogout()`. Çalışan oyun bellekte tutulur (ekrandan çıkınca da sürer, aynı anda tek oyun); başlangıç ve bitiş veritabanı sunucusunun saatinden (`clock_timestamp()`) alınır, bilgisayarın saati farklı olsa da `GS015` çıkmaz. Kullanıcı değişince çalışan oyun bırakılır; çıkışta oturum kaydedilir | Tek çağrı |
+| `RefundService` | `myOrders()`, `orderItems(orderId)`, `request(itemId, reason)` (gerekçe en fazla 300 karakter, boşsa NULL); `decide(refundId, approve)` (admin, FR-18) | Talep tek çağrı; `process_refund` transaction içinde (FR-18) |
 | `SocialService` | arkadaş arama/istek/kabul, istek listesi, değerlendirme | Tek tablolu işlemler |
 | `PublisherService` | ürün ekleme (products + games/dlcs + game_genres + game_languages), fiyat, indirim, başarım | Ürün ekleme tek transaction |
 | `ReportService` | `QueryResult run(int queryNo)`; `PlanComparison compare(int queryNo, String indexName)` | `compare` aşağıda |
@@ -120,15 +121,19 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 
 `DROP INDEX` kullanılmaz: `app_admin` tablo sahibi olmadığı için yetkisi yoktur ve tabloyu kilitlerdi (S-10, TK-16). Seçilebilecek sorgular sabit bir listedir; kullanıcı SQL yazamaz.
 
+**Cüzdan, kütüphane, siparişlerim (T, 28 Kasım):** `WalletRepository`'ye `deposit()` ve `history()` eklendi; `LibraryRepository` (`v_library`, `serverNow()`, `record_session`) ve `RefundRepository` (oyuncunun siparişleri, sipariş kalemleri `v_refund_eligibility`'den, `request_refund`) yazıldı. Admin iade ekranı (FR-18) bekleyen talepleri ve `process_refund`'ı `RefundRepository`'ye eklemeli. `MainMenuController.onLogout` çıkıştan önce `PlayService.stopOnLogout()` çağırır.
+
 **Sepet (M, 28 Kasım):** `OrderRepository` (create_order, purchase_item, finalize_order), `WalletRepository.balance()` ve `SocialRepository.acceptedFriends()` yazıldı. Cüzdan ekranı (FR-05) ve arkadaşlar ekranı (FR-09) yeni sınıf açmadan bu iki sınıfa ekleme yapmalı. Ana menüdeki çıkış da `Background` üzerinden yapılır; bekleyen sorgu bitmeden bağlantı kapanmaz (K-10).
 
 ### ui
 
 Her ekran bir FXML dosyası ve bir controller. Uzun işlemler (raporlar, karşılaştırma, satın alma) `javafx.concurrent.Task` ile arka planda çalışır; bu sırada düğmeler devre dışı kalır. Hata `DbErrors` mesajıyla bir `Alert` içinde gösterilir.
 
-Ortak yardımcılar (`ui/common`): `Background.run(ad, iş, başarıda, sonunda)` işi `Task` ile arka planda çalıştırır ve hatayı `Alerts.error` ile gösterir. Bütün işler tek bir arka plan thread'inde sırayla çalışır, çünkü oturumun tek bağlantısı var ve transaction durumu bağlantıya ait (K-10). Bu yüzden oturum bağlantısını kullanan her iş, satın alma gibi `Tx.inTransaction` çağıranlar dahil, `Background.run` ile çalıştırılmalı, kendi thread'ini açmamalı; `Formats` para (`1.234,50 TL`), tarih (`dd.MM.yyyy`) ve oran biçimlerini verir. Oyuncu ekranlarının controller'ları `ui/player` paketindedir.
+Ortak yardımcılar (`ui/common`): `Background.run(ad, iş, başarıda, sonunda)` işi `Task` ile arka planda çalıştırır ve hatayı `Alerts.error` ile gösterir. Bütün işler tek bir arka plan thread'inde sırayla çalışır, çünkü oturumun tek bağlantısı var ve transaction durumu bağlantıya ait (K-10). Bu yüzden oturum bağlantısını kullanan her iş, satın alma gibi `Tx.inTransaction` çağıranlar dahil, `Background.run` ile çalıştırılmalı, kendi thread'ini açmamalı; `Formats` para (`1.234,50 TL`), tarih (`dd.MM.yyyy`), oran, oynama süresi (`5 sa 5 dk`) ve sayaç (`0:05:12`) biçimlerini verir. Oyuncu ekranlarının controller'ları `ui/player` paketindedir.
 
 Mağaza ve ürün detayı: Ürün detayı ayrı bir menü öğesi değildir; mağazada ürüne çift tıklanınca (veya "Ürün detayı" düğmesiyle) ana menünün orta alanında açılır, "Mağazaya dön" aynı mağaza ekranını filtreleri ve sayfasıyla geri koyar. Başlık araması Türkçe harflerde büyük/küçük harf duyarsızdır: iki taraf `translate(lower(...), 'ıİ', 'ii')` ile karşılaştırılır ("KRALLIK" "Krallık"ı bulur); `%` ve `_` düz karakter olarak aranır. DLC detayında başarım ve değerlendirmeler ana oyununkilerdir; oyuncu ana oyuna sahip değilse uyarı gösterilir.
+
+Cüzdan: bakiye, tutar kutusu ve hızlı tutar düğmeleri (50, 100, 250, 500 TL), hareketler yeniden eskiye (gelen para yeşil, harcama kırmızı, satın alma ve iadede sipariş no). Kütüphane: bütün liste bir kez yüklenir, arama (Türkçe harf duyarsız) ve tür filtresi bellekte uygulanır; mağazadan kaldırılmış ürünler "(mağazada yok)" etiketiyle görünür. Oyunlarda "Oyna", çalışırken üstte sayaç ve "Bitir"; DLC başlatılmaz. Oyun bu arada iade edilmişse (23503) "oyun artık kütüphanenizde değil" mesajı gösterilir. Siparişlerim: üstte siparişler (kalem ve hediye sayısı, durum), altta seçilen siparişin kalemleri; "İade durumu" sütunu talebin durumunu ya da neden istenemediğini yazar (kütüphanede değil, 2 saatten fazla oynandı, 14 gün geçti). "İade iste" yalnızca `is_eligible` ve talep açılmamış kalemlerde görünür; onay penceresi tutarı, isteğe bağlı gerekçeyi ve hediyede ürünün kimin kütüphanesinden çıkacağını gösterir.
 
 ## Ekranlar
 
@@ -142,7 +147,7 @@ Mağaza ve ürün detayı: Ürün detayı ayrı bir menü öğesi değildir; ma�
 | Ürün detayı | `player/product.fxml` | `v_catalog`, achievements, reviews; DLC listesi | FR-03 | 1 |
 | Sepet | `player/cart.fxml` | Sepet bellekte tutulur; her satırda alıcı seçimi (kendim / arkadaş) | FR-04 | 1 |
 | Cüzdan | `player/wallet.fxml` | `deposit`, wallet_transactions | FR-05 | 1 |
-| Kütüphane | `player/library.fxml` | library + oynama süresi; Başlat/Bitir | FR-06 | 1 |
+| Kütüphane | `player/library.fxml` | `v_library` (S-12) + oynama süresi; Oyna/Bitir → `record_session` | FR-06 | 1 |
 | Siparişlerim | `player/orders.fxml` | orders, `v_refund_eligibility`; "İade iste" yalnızca `is_eligible` satırlarda aktif | FR-08 | 1 |
 | Başarımlarım | `player/achievements.fxml` | player_achievements (kendi) + `v_achievement_stats` (nadirlik yüzdesi, S-11) | FR-07 | 3 |
 | Arkadaşlar | `player/friends.fxml` | `v_player_directory`, friendships, `friend_library` | FR-09 | 3 |
@@ -163,7 +168,7 @@ Mağaza ve ürün detayı: Ürün detayı ayrı bir menü öğesi değildir; ma�
 
 - SQL metni yalnızca `repository` ve `ReportService`'te bulunur; controller'lar SQL bilmez.
 - Kullanıcı girdisi SQL metnine eklenmez; her zaman `PreparedStatement` parametresi (T-24).
-- Kullanıcıya göre filtrelenen view'lar (`v_refund_eligibility`, `v_player_profile`, `v_publisher_sales`) sorgulanırken kullanıcı koşulu sorguya **açıkça** yazılır, ör. `SELECT … FROM v_refund_eligibility WHERE buyer_id = app_user_id()`. View'ın içindeki rol filtresi indeks kullanımını engeller: Siparişlerim sorgusu koşulsuz 456 ms, koşulla 0,07 ms (28 Kasım, tam veri). Admin ekranları için de mümkünse daraltıcı koşul (ör. `refund_status = 'PENDING'`) eklenir.
+- Kullanıcıya göre filtrelenen view'lar (`v_refund_eligibility`, `v_player_profile`, `v_publisher_sales`, `v_library`) sorgulanırken kullanıcı koşulu sorguya **açıkça** yazılır, ör. `SELECT … FROM v_refund_eligibility WHERE buyer_id = app_user_id()`. View'ın içindeki rol filtresi indeks kullanımını engeller: Siparişlerim sorgusu koşulsuz 456 ms, koşulla 0,07 ms (28 Kasım, tam veri). Admin ekranları için de mümkünse daraltıcı koşul (ör. `refund_status = 'PENDING'`) eklenir.
 - Para değerleri `BigDecimal`; ekranda `"#,##0.00 TL"` biçiminde.
 - Zamanlar `LocalDateTime`; JDBC'de `getObject(i, LocalDateTime.class)`.
 - Uygulama kapanırken `Session` bağlantısını kapatır.
