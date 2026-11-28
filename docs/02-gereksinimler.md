@@ -40,17 +40,17 @@ Her kuralın hangi katmanda zorlandığı önemlidir. Veritabanında zorlanan ku
 | FR-04 | Sepete ekleme; kendine satın alma veya arkadaşa hediye etme (tek transaction) | Oyuncu | Sepet | Tamam (28 Kasım) |
 | FR-05 | Bakiye yükleme ve cüzdan hareketlerini görme | Oyuncu | Cüzdan | Yazıldı (28 Kasım) |
 | FR-06 | Kütüphaneyi görme, oyunu başlatıp bitirme (oturum kaydı) | Oyuncu | Kütüphane | Yazıldı (28 Kasım) |
-| FR-07 | Açılan ve açılmayan başarımları nadirlik yüzdesiyle görme | Oyuncu | Başarımlarım | Planlandı |
+| FR-07 | Açılan ve açılmayan başarımları nadirlik yüzdesiyle görme | Oyuncu | Başarımlarım | Yazıldı (28 Kasım) |
 | FR-08 | Sipariş geçmişi; iade talebi oluşturma ve durumunu izleme | Oyuncu | Siparişlerim | Yazıldı (28 Kasım) |
-| FR-09 | Arkadaş arama, istek gönderme, kabul etme; arkadaşın kütüphanesini görme | Oyuncu | Arkadaşlar | Planlandı |
-| FR-10 | İstek listesi; listedeki ürünlerden indirime girenleri görme | Oyuncu | İstek listesi | Planlandı |
-| FR-11 | Değerlendirme yazma, düzenleme, silme | Oyuncu | Ürün detayı / Profil | Planlandı |
-| FR-12 | Profilde oyun sayısı, toplam süre, başarım puanı, değerlendirmeler | Oyuncu | Profil | Planlandı |
-| FR-13 | Oyun veya DLC ekleme, düzenleme, mağazadan kaldırma | Yayıncı | Ürünlerim | Planlandı |
-| FR-14 | Taban fiyatı değiştirme, süreli indirim tanımlama | Yayıncı | Fiyat ve indirim | Planlandı |
-| FR-15 | Oyuna başarım ekleme ve düzenleme | Yayıncı | Başarımlar | Planlandı |
-| FR-16 | Aylık satış, gelir, en çok satanlar, indirim etkisi, iade oranı raporları | Yayıncı | Satış raporları | Planlandı |
-| FR-17 | Kullanıcı arama, hesabı pasife alma, yayıncı hesabı oluşturma | Admin | Kullanıcı yönetimi | Planlandı |
+| FR-09 | Arkadaş arama, istek gönderme, kabul etme; arkadaşın kütüphanesini görme | Oyuncu | Arkadaşlar | Yazıldı (28 Kasım) |
+| FR-10 | İstek listesi; listedeki ürünlerden indirime girenleri görme | Oyuncu | İstek listesi | Yazıldı (28 Kasım) |
+| FR-11 | Değerlendirme yazma, düzenleme, silme | Oyuncu | Ürün detayı / Profil | Yazıldı (28 Kasım) |
+| FR-12 | Profilde oyun sayısı, toplam süre, başarım puanı, değerlendirmeler | Oyuncu | Profil | Yazıldı (28 Kasım) |
+| FR-13 | Oyun veya DLC ekleme, düzenleme, mağazadan kaldırma | Yayıncı | Ürünlerim | Yazıldı (28 Kasım) |
+| FR-14 | Taban fiyatı değiştirme, süreli indirim tanımlama | Yayıncı | Fiyat ve indirim | Yazıldı (28 Kasım) |
+| FR-15 | Oyuna başarım ekleme ve düzenleme | Yayıncı | Başarımlar | Yazıldı (28 Kasım) |
+| FR-16 | Aylık satış, gelir, en çok satanlar, indirim etkisi, iade oranı raporları | Yayıncı | Satış raporları | Yazıldı (28 Kasım) |
+| FR-17 | Kullanıcı arama, hesabı pasife alma, yayıncı hesabı oluşturma | Admin | Kullanıcı yönetimi | Yazıldı (28 Kasım) |
 | FR-18 | Bekleyen iade taleplerini uygunlukla görme, onaylama veya reddetme | Admin | İade talepleri | Tamam (28 Kasım) |
 | FR-19 | 7 analitik sorgunun sonuçlarını görme | Admin | Analitik raporlar | Tamam (28 Kasım) |
 | FR-20 | Seçilen sorguyu indeksli ve indekssiz çalıştırıp süre ve planı karşılaştırma | Admin | Performans ekranı | Tamam (28 Kasım) |
