@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Kullanıcı yönetimi (FR-17, docs/14). users, publishers; yayıncı hesabı create_publisher() ile. -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tr.edu.etu.bil372.store.ui.admin.UsersController"
+      styleClass="screen" spacing="10">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <Label text="Kullanıcı yönetimi" styleClass="screen-title"/>
+        <Pane HBox.hgrow="ALWAYS"/>
+        <Button text="Yeni yayıncı hesabı" onAction="#onNewPublisher" styleClass="primary"/>
+    </HBox>
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField" promptText="Kullanıcı adı, e-posta veya şirket" prefWidth="260"/>
+        <ComboBox fx:id="typeBox" prefWidth="120"/>
+        <CheckBox fx:id="onlyInactiveBox" text="Yalnızca pasif hesaplar"/>
+        <Button fx:id="searchButton" text="Ara" onAction="#onSearch"/>
+        <Label fx:id="countLabel" styleClass="muted"/>
+    </HBox>
+    <Label text="Pasif hesap uygulamaya giriş yapamaz; verileri (siparişler, kütüphane, ürünler) silinmez. Hesap tekrar aktif edilebilir."
+           styleClass="muted" wrapText="true"/>
+    <Label fx:id="statusLabel" wrapText="true"/>
+
+    <TableView fx:id="table" VBox.vgrow="ALWAYS">
+        <placeholder><Label text="Sonuç yok." styleClass="placeholder"/></placeholder>
+        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+        <columns>
+            <TableColumn fx:id="usernameColumn" text="Kullanıcı adı" prefWidth="150"/>
+            <TableColumn fx:id="emailColumn" text="E-posta" prefWidth="210"/>
+            <TableColumn fx:id="typeColumn" text="Tür" prefWidth="75"/>
+            <TableColumn fx:id="companyColumn" text="Şirket" prefWidth="170"/>
+            <TableColumn fx:id="countryColumn" text="Ülke" prefWidth="50"/>
+            <TableColumn fx:id="createdColumn" text="Kayıt" prefWidth="90"/>
+            <TableColumn fx:id="activeColumn" text="Durum" prefWidth="60"/>
+            <TableColumn fx:id="actionColumn" text="" prefWidth="110"/>
+        </columns>
+    </TableView>
+</VBox>
