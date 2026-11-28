@@ -29,6 +29,7 @@ public final class DbErrors {
             Map.entry("GS012", "Yükleme tutarı 0'dan büyük ve en fazla 5.000 TL olmalı."),
             Map.entry("GS013", "Bu ürün için zaten bekleyen bir iade talebiniz var."),
             Map.entry("GS014", "Sipariş zaman aşımına uğradı; lütfen sepeti tekrar onaylayın."),
+            Map.entry("GS015", "Oturum zamanı geçersiz; gelecek tarihli veya oyunu edinmeden önceki bir oturum kaydedilemez."),
             Map.entry("42501", "Bu işlem için yetkiniz yok."));
 
     private DbErrors() {
