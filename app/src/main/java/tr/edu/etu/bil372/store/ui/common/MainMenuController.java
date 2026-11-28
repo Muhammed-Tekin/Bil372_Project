@@ -45,10 +45,18 @@ public class MainMenuController {
         open((Button) event.getSource());
     }
 
+    /**
+     * Çıkış da veritabanı işlerinin sırasına girer (K-10): bekleyen bir sorgu varsa önce o
+     * biter, bağlantı ondan sonra kapanır. Doğrudan kapatılsaydı çalışan sorgu kapanmış
+     * bağlantıya çarpar ve giriş ekranında gereksiz bir hata görünürdü.
+     */
     @FXML
     private void onLogout() {
-        authService.logout();
-        Navigator.showLogin();
+        menu.setDisable(true);
+        Background.run("logout", () -> {
+            authService.logout();
+            return null;
+        }, done -> Navigator.showLogin(), null);
     }
 
     private void open(Button button) {
