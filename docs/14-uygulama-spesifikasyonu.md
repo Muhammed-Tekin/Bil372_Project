@@ -124,7 +124,7 @@ Her sınıf ilgili view veya tabloya `PreparedStatement` ile erişir ve `model` 
 
 Her ekran bir FXML dosyası ve bir controller. Uzun işlemler (raporlar, karşılaştırma, satın alma) `javafx.concurrent.Task` ile arka planda çalışır; bu sırada düğmeler devre dışı kalır. Hata `DbErrors` mesajıyla bir `Alert` içinde gösterilir.
 
-Ortak yardımcılar (`ui/common`): `Background.run(ad, iş, başarıda, sonunda)` işi `Task` ile arka planda çalıştırır ve hatayı `Alerts.error` ile gösterir; `Formats` para (`1.234,50 TL`), tarih (`dd.MM.yyyy`) ve oran biçimlerini verir. Oyuncu ekranlarının controller'ları `ui/player` paketindedir.
+Ortak yardımcılar (`ui/common`): `Background.run(ad, iş, başarıda, sonunda)` işi `Task` ile arka planda çalıştırır ve hatayı `Alerts.error` ile gösterir. Bütün işler tek bir arka plan thread'inde sırayla çalışır, çünkü oturumun tek bağlantısı var ve transaction durumu bağlantıya ait (K-10). Bu yüzden oturum bağlantısını kullanan her iş, satın alma gibi `Tx.inTransaction` çağıranlar dahil, `Background.run` ile çalıştırılmalı, kendi thread'ini açmamalı; `Formats` para (`1.234,50 TL`), tarih (`dd.MM.yyyy`) ve oran biçimlerini verir. Oyuncu ekranlarının controller'ları `ui/player` paketindedir.
 
 Mağaza ve ürün detayı: Ürün detayı ayrı bir menü öğesi değildir; mağazada ürüne çift tıklanınca (veya "Ürün detayı" düğmesiyle) ana menünün orta alanında açılır, "Mağazaya dön" aynı mağaza ekranını filtreleri ve sayfasıyla geri koyar. Başlık araması Türkçe harflerde büyük/küçük harf duyarsızdır: iki taraf `translate(lower(...), 'ıİ', 'ii')` ile karşılaştırılır ("KRALLIK" "Krallık"ı bulur); `%` ve `_` düz karakter olarak aranır. DLC detayında başarım ve değerlendirmeler ana oyununkilerdir; oyuncu ana oyuna sahip değilse uyarı gösterilir.
 
