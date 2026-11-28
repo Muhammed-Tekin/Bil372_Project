@@ -24,6 +24,9 @@
             <Button text="Analitik raporlar" userData="admin/reports.fxml" onAction="#onMenu" maxWidth="Infinity"/>
             <Button text="Performans" userData="admin/performance.fxml" onAction="#onMenu" maxWidth="Infinity"/>
             <Button text="Kullanıcı yönetimi" userData="admin/users.fxml" onAction="#onMenu" maxWidth="Infinity"/>
+            <!-- Ayarlar her rolde menünün en altında (FR-21) -->
+            <Region VBox.vgrow="ALWAYS"/>
+            <Button text="Ayarlar" userData="common/settings.fxml" onAction="#onMenu" maxWidth="Infinity"/>
         </VBox>
     </left>
 </BorderPane>
