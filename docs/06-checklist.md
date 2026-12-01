@@ -90,11 +90,11 @@ Bölüm planı ve kaynakları: [09 Son rapor planı](09-son-rapor-plani.md)
 
 - [ ] 1. Gerçek dünya probleminin tanımı (T)
 - [ ] 2. Gereksinim analizi (ara rapordan güncellenerek) (T)
-- [ ] 3. Kavramsal tasarım: EER diyagramları (ara rapordan; şema değiştiyse güncelle) (M)
-- [ ] 4. Mantıksal tasarım: şema diyagramı, EER → tablo dönüşüm adımları, fonksiyonel bağımlılıklar ve normalizasyon (M)
-- [ ] 5. Uyarlama: yazılım/donanım/VTYS bilgileri, tablolar, view'lar, veri yükleme, indeksler, sorgular ve maliyet analizleri (M, T)
+- [x] 3. Kavramsal tasarım: EER diyagramları (ara rapordan; şema değiştiyse güncelle) (M) — 1 Aralık; diyagramlar yeniden çizildi (`rapor/eer/`), ara raporla karşılaştırma [09](09-son-rapor-plani.md)'da; rapor belgesine aktarılacak
+- [x] 4. Mantıksal tasarım: şema diyagramı, EER → tablo dönüşüm adımları, fonksiyonel bağımlılıklar ve normalizasyon (M) — 1 Aralık; taslak `rapor/bolum4_mantiksal_tasarim.md`, şema diyagramları `rapor/sema/`; rapor belgesine aktarılacak
+- [x] 5. Uyarlama: yazılım/donanım/VTYS bilgileri, tablolar, view'lar, veri yükleme, indeksler, sorgular ve maliyet analizleri (M, T) — 1 Aralık; taslak `rapor/bolum5_uyarlama.md` (M); (T) işaretli kısımlar (sorgu 5–7, `v_achievement_stats`, `v_library`) Mustafa'nın kontrolünü bekliyor; rapor belgesine aktarılacak
 - [ ] 6. Uygulama tanıtımı ve örnek kullanım: ekran görüntüleri (T)
-- [ ] 7. Sonuç (M)
+- [x] 7. Sonuç (M) — 1 Aralık; taslak `rapor/bolum7_sonuc.md`; Mustafa kendi kısımlarıyla ilgili ekleme yapabilir; rapor belgesine aktarılacak
 - [ ] 8. Referanslar (T)
 - [ ] Ara rapordan bu yana değişenler raporda tutarlı: fonksiyon adları (TK-04), 1 saat değerlendirme kuralı, FR-4'teki "mağazadan kaldırılmışsa" cümlesinin düzeltilmesi (S-02), iade sonrası silinen kayıtlar (TK-13) (M)
 - [ ] Rapor PDF olarak dışa aktarıldı ve baştan sona okundu (M, T)
