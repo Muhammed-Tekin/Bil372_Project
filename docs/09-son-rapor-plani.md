@@ -15,6 +15,31 @@ Son rapor, proje rehberindeki 8 bölümü bu sırayla içermelidir. Teslim: **3 
 | 7 | Sonuç | Neler yapıldı, karşılaşılan sorunlar, öğrenilenler, geliştirme önerileri | Ekip | Yeni |
 | 8 | Referanslar | PostgreSQL belgeleri, JavaFX, JDBC sürücüsü, ders kitabı | Ekip | Yeni |
 
+## Bölüm 3: ara rapor EER'i ile güncel şemanın karşılaştırması (M, 1 Aralık)
+
+Ara raporun 5 EER diyagramı ve ilişki tablosu `game_store`'daki güncel şemayla (`information_schema`, `pg_constraint`) tek tek karşılaştırıldı.
+
+**Aynı kalanlar.** 22 tablo ve bütün sütunları ara rapordakiyle birebir aynı; hiçbir sütun eklenmedi, çıkarılmadı. 15 varlık, 2 specialization (KULLANICI → OYUNCU/YAYINCI/ADMİN, ÜRÜN → OYUN/DLC; ayrık ve toplam), zayıf varlık BAŞARIM, recursive ARKADAŞTIR ve 20 ilişkinin kardinalite ve katılımları şemayla uyumlu. Nitelik türleri (bileşik `system_req` ve `period`, çok değerli `languages`, türetilmiş `age`, `current_price`, `recommend_ratio`, `total_amount`, `duration`) şemada anlatıldığı gibi.
+
+**Değişmesi gerekenler:**
+
+| # | Konu | Ara raporda | Güncel durum | Öneri |
+| --- | --- | --- | --- | --- |
+| 1 | Sahipliğin hangi sipariş kaleminden geldiği | 4.5'te SAHİP OLUR yalnızca OYUNCU–ÜRÜN arasında; `library.item_id`'nin karşılığı diyagramda yok | `library.item_id → order_items` (SET NULL), `source` ile birlikte iade ve hediye akışında kullanılıyor; FREE edinimde boş (CHECK) | SAHİP OLUR'u bir aggregation (kümeleme) kutusuna alıp SİPARİŞ KALEMİ ile **SAĞLAR** ilişkisi (1:1; sahiplik tarafı kısmi, çünkü ücretsiz edinimin kalemi yok). İlişki sayısı 20 → 21. 4.5 diyagramı yeniden çizilmeli |
+| 2 | Başarım nadirliği | Yok | Başarımlarım ve ürün detayı "açan oyuncular %" gösteriyor; `v_achievement_stats` hesaplıyor (S-11) | BAŞARIM'a türetilmiş nitelik **unlock_pct** (kesikli elips); nitelik türleri tablosuna eklenir |
+| 3 | Türetilmiş niteliklerin nerede hesaplandığı | "view'larda hesaplanır", 4 view | 8 view: `age` → `v_player_profile`; `current_price`, `recommend_ratio` → `v_catalog`; `duration` toplamı → `v_library`, `v_player_profile`; `unlock_pct` → `v_achievement_stats` | Nitelik türleri tablosunun altındaki cümleye view adları yazılır |
+
+**Diyagramlar güncellendi (1 Aralık):** son raporun bölüm 3 görselleri `rapor/eer/` klasöründe: gösterim anahtarı (kümeleme simgesi eklendi), 4.1 kullanıcılar, 4.2 katalog, 4.3 oyun ve başarım (`unlock_pct` eklendi), 4.4 satın alma, 4.5 sahiplik (yeniden çizildi: SAHİPLİK kümelemesi ve SAĞLAR ilişkisi). 4.1, 4.2 ve 4.4 ara rapordakiyle aynı. Yeniden üretmek için `rapor/eer/eer_draw.py`. Bölüm 3 metninde "15 varlık ve 20 ilişki" → "15 varlık ve 21 ilişki" olmalı; ilişki tablosuna SAĞLAR satırı eklenir: *SAĞLAR · SİPARİŞ KALEMİ – SAHİPLİK (kümeleme) · 1:1 · ikisi de kısmi (ücretsiz edinimin kalemi yok; iade edilen kalemin sahipliği silinir) · —*.
+
+**Diyagramda gösterilmeyen ama raporda metinle anlatılması gerekenler** (EER'de çizilemeyen kurallar; bölüm 4'te kısıt olarak da yer almalı):
+
+- Aynı yayıncıda aynı başlıklı iki ürün olamaz (`UNIQUE (publisher_id, title)`); aynı oyunda aynı adlı iki başarım olamaz (`UNIQUE (game_id, name)`).
+- Cüzdan hareketinde işaret kuralı: satın alma negatif, yükleme ve iade pozitif; yükleme hiçbir siparişe bağlı değil, satın alma ve iade bir siparişe bağlı (iki CHECK).
+- İade kararı: PENDING ise karar tarihi boş, değilse dolu ve talepten sonra (iki CHECK).
+- Sipariş kalemindeki indirim yüzdesi 0–90; ürün indirimi 1–90 ve aynı üründe çakışmaz (EXCLUDE).
+
+**Değişmeyen ama dikkat:** `admins.permission_level` şemada ve diyagramda var, uygulama kullanmıyor (bütün adminler aynı yetkide). Raporda "ileride yetki seviyeleri için" diye bir cümleyle açıklanabilir ya da olduğu gibi bırakılır.
+
 ## Bölüm 5'in alt başlıkları
 
 Rehber bu başlıkları açıkça sayıyor:
