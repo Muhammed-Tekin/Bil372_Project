@@ -40,6 +40,10 @@ Ara raporun 5 EER diyagramı ve ilişki tablosu `game_store`'daki güncel şemay
 
 **Değişmeyen ama dikkat:** `admins.permission_level` şemada ve diyagramda var, uygulama kullanmıyor (bütün adminler aynı yetkide). Raporda "ileride yetki seviyeleri için" diye bir cümleyle açıklanabilir ya da olduğu gibi bırakılır.
 
+## Bölüm 4: taslak hazır (M, 1 Aralık)
+
+Metin taslağı `rapor/bolum4_mantiksal_tasarim.md`: EER → tablo dönüşümü (Elmasri adımları 1–9, iki M:N istisnası, "yalnızca sahip olunan oyun" bileşik FK'leri), aday anahtarlar ve fonksiyonel bağımlılıklar (22 tablo), 1NF–BCNF gerekçesi, bilinçli tablolar arası tekrarlar ve tutarlılıklarının nasıl sağlandığı. Şema diyagramları `rapor/sema/` (dört parça, Elmasri tarzı; yeniden üretmek için `rapor/sema/sema_draw.py`). Taslaktaki sayılar 1 Aralık'ta `game_store`'da doğrulandı: alt sınıf tutarlılığı (20.114 kullanıcı, 4.005 ürün), `library.item_id` (162.562 satır) ve `refunds.amount` (4.126 iade) tutarlı.
+
 ## Bölüm 5'in alt başlıkları
 
 Rehber bu başlıkları açıkça sayıyor:
