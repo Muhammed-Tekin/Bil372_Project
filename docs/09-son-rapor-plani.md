@@ -44,6 +44,10 @@ Ara raporun 5 EER diyagramı ve ilişki tablosu `game_store`'daki güncel şemay
 
 Metin taslağı `rapor/bolum4_mantiksal_tasarim.md`: EER → tablo dönüşümü (Elmasri adımları 1–9, iki M:N istisnası, "yalnızca sahip olunan oyun" bileşik FK'leri), aday anahtarlar ve fonksiyonel bağımlılıklar (22 tablo), 1NF–BCNF gerekçesi, bilinçli tablolar arası tekrarlar ve tutarlılıklarının nasıl sağlandığı. Şema diyagramları `rapor/sema/` (dört parça, Elmasri tarzı; yeniden üretmek için `rapor/sema/sema_draw.py`). Taslaktaki sayılar 1 Aralık'ta `game_store`'da doğrulandı: alt sınıf tutarlılığı (20.114 kullanıcı, 4.005 ürün), `library.item_id` (162.562 satır) ve `refunds.amount` (4.126 iade) tutarlı.
 
+## Bölüm 5: taslak hazır (M, 1 Aralık)
+
+Metin taslağı `rapor/bolum5_uyarlama.md`, aşağıdaki 5.1–5.9 başlıklarıyla: mimari, ortam bilgileri, kısıtlar ve silme kuralları, sekiz view, rol/yetki tablosu ve RLS, veri yükleme (satır sayıları ve süreler), yedi indeks, yedi sorgunun örnek çıktısı ve maliyet analizi, indeks karşılaştırması, transaction akışları ve testleri. Sorgu süreleri ve maliyetleri 1 Aralık'ta yeniden ölçüldü; indeks tablosu 25 Kasım ölçümüdür. (T) işaretli kısımlar (sorgu 5–7, `v_achievement_stats`, `v_library`) Mustafa'nın kontrolünde.
+
 ## Bölüm 5'in alt başlıkları
 
 Rehber bu başlıkları açıkça sayıyor:
