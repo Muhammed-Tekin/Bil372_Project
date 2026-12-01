@@ -48,6 +48,10 @@ Metin taslağı `rapor/bolum4_mantiksal_tasarim.md`: EER → tablo dönüşümü
 
 Metin taslağı `rapor/bolum5_uyarlama.md`, aşağıdaki 5.1–5.9 başlıklarıyla: mimari, ortam bilgileri, kısıtlar ve silme kuralları, sekiz view, rol/yetki tablosu ve RLS, veri yükleme (satır sayıları ve süreler), yedi indeks, yedi sorgunun örnek çıktısı ve maliyet analizi, indeks karşılaştırması, transaction akışları ve testleri. Sorgu süreleri ve maliyetleri 1 Aralık'ta yeniden ölçüldü; indeks tablosu 25 Kasım ölçümüdür. (T) işaretli kısımlar (sorgu 5–7, `v_achievement_stats`, `v_library`) Mustafa'nın kontrolünde.
 
+## Bölüm 7: taslak hazır (M, 1 Aralık)
+
+Metin taslağı `rapor/bolum7_sonuc.md`: 7.1 yapılanlar (sayılarla), 7.2 karşılaşılan sorunlar ve çözümleri (açık sorular, RLS ile işlev çatışması, K-01/K-02, K-10, veri tutarlılığı, S-10), 7.3 öğrendiklerimiz, 7.4 geliştirme önerileri. Sayılar 1 Aralık'ta depodan ve `game_store`'dan sayıldı (commit sayısı merge'ler hariç). Mustafa kendi kısımlarıyla ilgili ekleme yapmalı.
+
 ## Bölüm 5'in alt başlıkları
 
 Rehber bu başlıkları açıkça sayıyor:
