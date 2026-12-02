@@ -62,6 +62,17 @@ Bölüm 5'te (T) işaretli kısımlar kodla karşılaştırıldı; bölüm 7.2'y
 
 - `rapor/bolum6_uygulama.md`: üç rolün bütün ekranları (Şekil 6.1–6.23) ve iki örnek kullanım: sepetle satın alma (reddedilen ve başarılı transaction) ve iade talebi ile onayı. Görüntüler 2 Aralık'ta demo hesaplarıyla alındı (31 dosya, `rapor/ekran/NN_ad.jpg`); koyu temadaki üç küçük hata düzeltildikten sonra Şekil 6.5, 6.9, 6.11 ve 6.24 yeniden alındı. Bu akışlar demo verisini değiştirdiği için demodan önce `data-gen/demo.sql` tekrar çalıştırılmalı.
 
+## Rapor belgesi (M, 2 Aralık)
+
+Bölüm taslakları `rapor/rapor_olustur.py` ile tek belgede birleşir: `rapor/BIL372_Son_Rapor.docx` (stiller ara rapordan, kapak, içindekiler, sayfa numaraları; 8 bölüm, 73 sayfa). PDF için `rapor/pdf_olustur.ps1` Word'de içindekileri günceller ve `rapor/BIL372_Son_Rapor.pdf`'i yazar. Metin değişikliği `.md` dosyalarında yapılır, sonra iki komut yeniden çalıştırılır:
+
+```
+python rapor/rapor_olustur.py
+powershell -ExecutionPolicy Bypass -File rapor/pdf_olustur.ps1
+```
+
+Bölüm 3'ün metni bu adımda yazıldı (`rapor/bolum3_kavramsal.md`: ara rapor bölüm 4 + 1 Aralık karşılaştırması); bölüm 4'ün şema diyagramları metne resim olarak eklendi. Bölüm 5'teki "(T)" işaretleri belgede çıkarılır.
+
 ## Bölüm 5'in alt başlıkları
 
 Rehber bu başlıkları açıkça sayıyor:
