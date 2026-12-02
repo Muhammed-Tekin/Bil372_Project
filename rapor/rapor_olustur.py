@@ -26,7 +26,7 @@ RAPOR = Path(__file__).resolve().parent
 TEMPLATE = RAPOR / "BIL372_Ara_Rapor.docx"
 OUT = RAPOR / "BIL372_Son_Rapor.docx"
 TEXT_WIDTH_CM = 16.5          # Letter, 2,54 cm kenar boşlukları
-MAX_IMAGE_HEIGHT_CM = 19.0
+MAX_IMAGE_HEIGHT_CM = 17.0
 BULLET_NUM_ID = "1"           # ara rapordaki madde işareti listesi (abstractNum 0)
 DECIMAL_ABSTRACT_ID = "1"     # ara rapordaki numaralı liste (%1.)
 
@@ -240,10 +240,15 @@ def table(doc, rows, widths=None):
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
-def image(doc, src):
+# Resim genişliği klasöre göre: ekran görüntüleri iki tanesi bir sayfaya sığacak kadar,
+# diyagramlar yazıları okunacak kadar büyük
+IMAGE_WIDTH_CM = {"ekran": 11.0, "eer": 13.0, "sema": 14.5}
+
+
+def image(doc, src, caption=None):
     path = (RAPOR / src).resolve()
     w, h = Image.open(path).size
-    width = TEXT_WIDTH_CM
+    width = IMAGE_WIDTH_CM.get(Path(src).parts[0], TEXT_WIDTH_CM)
     if h / w * width > MAX_IMAGE_HEIGHT_CM:
         width = MAX_IMAGE_HEIGHT_CM * w / h
     p = doc.add_paragraph()
@@ -251,6 +256,11 @@ def image(doc, src):
     p.paragraph_format.keep_with_next = True
     p.paragraph_format.space_after = Pt(2)
     p.add_run().add_picture(str(path), width=Cm(width))
+    if caption:                       # açıklama satırı yoksa alt metin şekil adı olur
+        c = doc.add_paragraph()
+        c.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = c.add_run(caption + ".")
+        r.italic = True
 
 
 def code(doc, lines):
@@ -297,9 +307,11 @@ def section(doc, md_path, first):
             code(doc, block)
             i += 1
             continue
-        m = re.match(r"!\[[^\]]*\]\(([^)]+)\)", stripped)
+        m = re.match(r"!\[([^\]]*)\]\(([^)]+)\)", stripped)
         if m:
-            image(doc, m.group(1))
+            following = next((x.strip() for x in lines[i + 1:] if x.strip()), "")
+            caption = m.group(1) if not following.startswith("*Şekil") else None
+            image(doc, m.group(2), caption)
             i += 1
             continue
         if stripped.startswith("|"):
