@@ -64,7 +64,7 @@ Bu kurallar `sql/tests/test_constraints.sql` ile denenmiştir (T-01–T-06): neg
 | `v_refund_eligibility_all` | Her sipariş kalemi için ödenen tutar, geçen gün, alıcının oynama süresi, sahiplik ve iade durumu (iç view, süzmesiz) | `request_refund`, `process_refund` (K-03) |
 | `v_refund_eligibility` | Bir önceki view'ın oyuncuya göre süzülmüş hali, `is_eligible` ile | Siparişlerim, admin iade talepleri |
 | `v_achievement_stats` (T) | Başarım başına sahip sayısı, açan sayısı ve açılma yüzdesi (kişisel veri içermez) | Başarımlarım, ürün detayı (S-11) |
-| `v_library` (T) | Oyuncunun kütüphanesi; mağazadan kaldırılmış ürünlerin adıyla, DLC'nin ana oyunu, oynama süresi ve son oynama | Kütüphane, başarımlarım, profil (S-12) |
+| `v_library` (T) | Oyuncunun kütüphanesi; mağazadan kaldırılmış ürünlerin adıyla, DLC'nin ana oyunu, oynama süresi ve son oynama | Kütüphane, başarımlarım, ürün detayı (oynama süren), profil (değerlendirilen oyunların adı) (S-12) |
 
 Türetilmiş nitelikler (bölüm 3) bu view'larda hesaplanır: `age` ve toplam oynama süresi `v_player_profile`'da, `current_price` ve `recommend_ratio` `v_catalog`'da, `unlock_pct` `v_achievement_stats`'ta.
 
@@ -200,7 +200,7 @@ Her sorgu en az 3 tablolu JOIN, bir alt sorgu veya CTE ve GROUP BY/HAVING ya da 
 
 ### Sorgu 5 (T) · Aylık oynama ve önceki aya göre değişim
 
-*Soru:* Oyuncuların son 6 aydaki aylık toplam oynama süresi ve oynadıkları bir önceki aya göre değişim (`LAG`).
+*Soru:* Oyuncuların son 6 aydaki aylık toplam oynama süresi ve oynadıkları bir önceki aya göre değişim (`LAG`). Filtre `date_trunc('month', now()) - interval '6 months'` olduğu için içinde bulunulan ay da sonuçta yer alır (6 tam ay ve bu ay). Oyuncunun hiç oynamadığı ay satır olarak çıkmaz; `prev_minutes` oynadığı bir önceki aya aittir.
 
 *Örnek çıktı:*
 
@@ -283,7 +283,7 @@ COMMIT   (hata varsa ROLLBACK)
 ```
 
 - `purchase_item` önce oyuncunun `players` satırını `SELECT … FOR UPDATE` ile kilitler; aynı oyuncunun eşzamanlı ikinci alışverişi bu satırda bekler.
-- Her satırda kurallar kontrol edilir: bakiye (`GS001`), alıcının ürüne zaten sahip olması (`GS002`), DLC'nin ana oyunu (`GS003`), ürünün satışta olması (`GS004`), hediyede arkadaşlık (`GS005`). Fiyat o anki indirimle veritabanında hesaplanır; bakiye düşülür, kalem ve kütüphane satırı yazılır.
+- Her satırda kurallar kontrol edilir: bakiye (`GS001`), alıcının ürüne zaten sahip olması (`GS002`), DLC'nin ana oyunu (`GS003`), ürünün satışta olması (`GS004`), hediyede arkadaşlık (`GS005`). Fiyat o anki indirimle veritabanında hesaplanır; bakiye düşülür, kalem ve kütüphane satırı yazılır; ürün alıcının istek listesindeyse oradan silinir (BR-19).
 - `finalize_order` toplamı yazar ve tek bir `PURCHASE` cüzdan hareketi ekler; kalemsiz sipariş `GS006`.
 - Fonksiyonlar siparişin aynı transaction'da açıldığını kontrol eder (`order_date = now()`, aksi halde `GS014`); sepet parça parça, ayrı transaction'larda satın alınamaz.
 - Bir satır reddedilirse bütün sepet geri alınır: sipariş, kalemler, kütüphane ve bakiye hiç değişmemiş olur. Uygulama reddedilen satırı ve nedenini gösterir.
@@ -309,4 +309,4 @@ COMMIT   (hata varsa ROLLBACK)
 | T-26, T-27 | İade onayı (DLC'li oyun dahil), geç onay | Bakiye, kütüphane ve sipariş durumu doğru; DLC'ler otomatik iade edildi |
 | T-22 | Arayüzden T-08 ve T-09 | Türkçe mesaj; bakiye ve kütüphane değişmedi |
 
-Bütün transaction ve rol testleri geçti: `test_purchase_roles.sql` 11/11, `test_refunds_sessions.sql` 12/12, `test_constraints.sql` 6/6.
+Bütün transaction ve rol testleri geçti: `test_purchase_roles.sql` 12/12, `test_refunds_sessions.sql` 12/12, `test_constraints.sql` 6/6.
