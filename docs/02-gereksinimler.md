@@ -29,6 +29,7 @@ Her kuralın hangi katmanda zorlandığı önemlidir. Veritabanında zorlanan ku
 | BR-16 | Hediye yalnızca kabul edilmiş arkadaşa gönderilebilir | `purchase_item` içinde arkadaşlık kontrolü (`GS005`) | Tamam (S-09, T-28) |
 | BR-17 | Ana oyun iade edilince oyuncunun o oyuna ait ücretli DLC'leri de otomatik iade edilir ve parası geri verilir; ücretsiz veya hediye alınmış DLC'ler yalnızca kütüphaneden çıkar | `process_refund` içinde | Tamam (S-07, T-27) |
 | BR-18 | Hediye edilen ürünün iadesini yalnızca ödeyen ister; para ödeyene döner, ürün alıcının kütüphanesinden çıkar, oynama süresi alıcınınkidir | `request_refund`, `v_refund_eligibility` | Tamam (S-08, T-29) |
+| BR-19 | Satın alınan veya hediye edilen ürün alıcının istek listesinden çıkar | `purchase_item` 10. adım | Tamam (2 Aralık, T-35) |
 
 ## 2. Fonksiyonel gereksinimler
 
