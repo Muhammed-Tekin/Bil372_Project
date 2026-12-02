@@ -7,7 +7,7 @@
 Sistem iki katmanlıdır: JavaFX masaüstü uygulaması, PostgreSQL veritabanına JDBC (pgjdbc) ile doğrudan bağlanır; arada uygulama sunucusu yoktur. İş kurallarının veriyle ilgili olanları veritabanındadır (kısıtlar, saklı fonksiyonlar, trigger, Row Level Security); uygulama bu kuralları çağırır ve sonuçlarını Türkçe mesajlara çevirir.
 
 - **Uygulamanın katmanları:** `ui` (ekranlar, FXML) → `service` (iş akışı, transaction sınırları) → `repository` (SQL, `PreparedStatement`) → `db` (`Database` bağlantı açar, `Session` oturumu tutar, `Tx` transaction yardımcısı, `DbErrors` hata kodlarını mesaja çevirir). SQL yalnızca `repository` sınıflarındadır.
-- **İki adımlı giriş:** Uygulama önce yalnızca `authenticate()` fonksiyonunu çağırabilen `app_auth` rolüyle bağlanır, kullanıcı adı ve parolayı doğrular (parola veritabanında bcrypt ile tutulur). Ardından kullanıcının türüne göre `app_player`, `app_publisher` veya `app_admin` rolüyle yeni bir bağlantı açar ve oturumdaki kullanıcıyı `set_config('app.user_id', …)` ile bildirir. Fonksiyonlar, view'lar ve RLS politikaları kullanıcıyı `app_user_id()` ile buradan okur; kullanıcı kimliği hiçbir fonksiyona parametre olarak verilmez.
+- **İki adımlı giriş:** Uygulama önce yalnızca `authenticate()` fonksiyonunu çağırabilen `app_auth` rolüyle bağlanır, kullanıcı adı ve parolayı doğrular (parola veritabanında bcrypt ile tutulur). Ardından kullanıcının türüne göre `app_player`, `app_publisher` veya `app_admin` rolüyle yeni bir bağlantı açar ve oturumdaki kullanıcıyı `set_config('app.user_id', …)` ile bildirir. Fonksiyonlar, view'lar ve RLS politikaları kullanıcıyı `app_user_id()` ile buradan okur; kullanıcı kimliği hiçbir fonksiyona parametre olarak verilmez. Bu yaklaşımın sınırı: giriş rollerinin parolaları uygulamada durduğu için, bu parolayı bilen biri veritabanına doğrudan bağlanıp `app.user_id`'yi değiştirebilirdi. Proje kapsamında parolalar yalnızca uygulamada bulunduğu için bu kabul edildi; gerçek bir sistemde arada bir uygulama sunucusu olmalıdır (bölüm 7.4).
 - **Para ve sahiplik tablolarına doğrudan yazma yoktur:** Oyuncu rolünün `players`, `orders`, `order_items`, `library`, `wallet_transactions` üzerinde INSERT/UPDATE yetkisi yoktur; satın alma, yükleme, iade ve oturum kaydı `SECURITY DEFINER` fonksiyonlarla yapılır.
 - **Eşzamanlılık uygulama tarafında:** Bir oturumun tek bağlantısı vardır; bütün veritabanı işleri tek bir arka plan iş parçacığında sırayla çalışır, böylece bir transaction'ın ortasına başka bir sorgu girmez (K-10). Arayüz bu sırada donmaz.
 
@@ -53,7 +53,7 @@ Bu kurallar `sql/tests/test_constraints.sql` ile denenmiştir (T-01–T-06): neg
 
 ## 5.4 Görüntüler (view)
 
-`sql/03_views.sql` sekiz view tanımlar. Oyuncuya veya yayıncıya özel view'lar satırları `app_user_id()`'ye göre süzer; admin bütün satırları görür. Süzme koşulu `CASE WHEN pg_has_role(current_user, 'admin_role', 'MEMBER') THEN true ELSE … = app_user_id() END` biçimindedir; `CASE` değerlendirme sırasını garanti ettiği için admin `app.user_id` ayarlanmadan da okuyabilir (K-07). Ekranların sorguları kullanıcı koşulunu yine de açıkça yazar (`WHERE buyer_id = app_user_id()`), böylece koşul indekse iner: `v_refund_eligibility`'de koşulsuz 456 ms, koşullu 0,07 ms.
+`sql/03_views.sql` sekiz view tanımlar. Ara raporda dört view vardı (`v_catalog`, `v_publisher_sales`, `v_player_profile`, `v_refund_eligibility`); diğer dördü uygulama yazılırken RLS'in engellediği ekranlar (S-11, S-12), arkadaş arama ve iade fonksiyonlarının süzmesiz uygunluk kontrolü (K-03) için eklendi. Oyuncuya veya yayıncıya özel view'lar satırları `app_user_id()`'ye göre süzer; admin bütün satırları görür. Süzme koşulu `CASE WHEN pg_has_role(current_user, 'admin_role', 'MEMBER') THEN true ELSE … = app_user_id() END` biçimindedir; `CASE` değerlendirme sırasını garanti ettiği için admin `app.user_id` ayarlanmadan da okuyabilir (K-07). Ekranların sorguları kullanıcı koşulunu yine de açıkça yazar (`WHERE buyer_id = app_user_id()`), böylece koşul indekse iner: `v_refund_eligibility`'de koşulsuz 456 ms, koşullu 0,07 ms.
 
 | View | İçerik | Kullanıldığı yer |
 | --- | --- | --- |
@@ -77,9 +77,14 @@ Türetilmiş nitelikler (bölüm 3) bu view'larda hesaplanır: `age` ve toplam o
 | `app_auth` | — | — | `authenticate` |
 | `player_role` | `v_catalog`, `v_player_profile`, `v_player_directory`, `v_refund_eligibility`, `v_achievement_stats`, `v_library`, türler, başarımlar, değerlendirmeler; kendi satırları: kütüphane, istek listesi, arkadaşlık, başarımlar, oturumlar, siparişler, kalemler, cüzdan hareketleri | değerlendirme ve istek listesi; arkadaşlıkta ekleme, silme ve yalnızca `status` güncelleme | `create_order`, `purchase_item`, `finalize_order`, `request_refund`, `deposit`, `record_session`, `friend_library`, `change_password` |
 | `publisher_role` | `v_publisher_sales`, türler; kendi ürünleri ve bunlara bağlı oyun, DLC, indirim, başarım, tür, dil satırları | aynı tablolarda ekleme ve güncelleme; indirim, tür ve dil satırlarında silme | `change_password` |
-| `admin_role` | bütün tablo ve view'lar | `users.is_active` güncelleme | `process_refund`, `create_publisher`, `change_password` |
+| `admin_role` | bütün tablo ve view'lar | `users.is_active` güncelleme; `users` ve `publishers`'a ekleme | `process_refund`, `create_publisher`, `change_password` |
 
-Ara rapordaki kısıtlamalar korunmuştur: oyuncu bakiyesini, siparişini ve kütüphanesini doğrudan değiştiremez; yayıncı sipariş ve cüzdan tablolarına hiç erişemez.
+Ara rapordaki kısıtlamalar korunmuştur: oyuncu bakiyesini, siparişini ve kütüphanesini doğrudan değiştiremez; yayıncı sipariş ve cüzdan tablolarına hiç erişemez. Ara rapordan farklar:
+
+- Ara raporda `admin_role`'e bütün tablolarda ALL veriliyordu. Uygulamada admin bütün tabloları okur; doğrudan yazabildiği tek yerler `users.is_active` ve `users`/`publishers` satırı eklemedir. Uygulama yayıncı hesabını parolayı hash'leyen `create_publisher` fonksiyonuyla açar, iade onayı da `process_refund` ile yapılır. Böylece admin de mali kayıtları kurallar dışında değiştiremez.
+- Ara raporda oyuncuya `play_sessions` üzerinde INSERT veriliyordu; oturum artık `record_session` fonksiyonuyla kaydedilir, fonksiyon geleceğe ve edinmeden önceye düşen oturumu reddeder (K-06).
+- Satın alma ve iade ara rapordaki iki yordam yerine birkaç fonksiyonla yapılır (`purchase_products` → `create_order`, `purchase_item`, `finalize_order`, TK-04; iade talebi için `request_refund`).
+- Ara rapor RLS'i yalnızca yayıncının kendi ürünlerini görmesi için öngörüyordu; uygulamada oyuncunun kişisel tabloları da RLS ile korunur.
 
 **Row Level Security.** 16 tabloda RLS açıktır (41 politika). Oyuncu kütüphane, oturum, başarım, sipariş, kalem ve cüzdan tablolarında yalnızca kendi satırlarını görür; değerlendirme, istek listesi ve arkadaşlıkta yalnızca kendi satırını değiştirebilir. Yayıncı yalnızca kendi ürünlerini ve bunlara bağlı satırları görür ve değiştirir; yeni satırın kendisine ait olması `WITH CHECK` ile doğrulanır. Admin her şeyi görür. RLS testleri: T-14 ve değerlendirme RLS testi (`sql/tests/test_purchase_roles.sql`).
 
@@ -87,7 +92,7 @@ Ara rapordaki kısıtlamalar korunmuştur: oyuncu bakiyesini, siparişini ve kü
 
 ## 5.6 Veri yükleme
 
-Veri `data-gen/generate.py` ile üretilir (yalnızca Python standart kütüphanesi, sabit tohum 372; aynı komut her seferinde aynı veriyi üretir). Tarihler 15 Kasım 2026'ya göre geçmişe yayılır. Betik CSV yazar; `data-gen/load.sql` bunları `\copy` ile yükler, sequence'leri ayarlar, parolaları bcrypt ile hash'ler ve `ANALYZE` çalıştırır. Performans indeksleri yüklemeden sonra oluşturulur (TK-11).
+Veri `data-gen/generate.py` ile üretilir (yalnızca Python standart kütüphanesi, sabit tohum 372; aynı komut her seferinde aynı veriyi üretir). Ara raporda Faker kütüphanesi planlanmıştı; ad ve tarih üretimi için standart kütüphane yettiği ve kurulumu sadeleştirdiği için kullanılmadı. Tarihler 15 Kasım 2026'ya göre geçmişe yayılır. Betik CSV yazar; `data-gen/load.sql` bunları `\copy` ile yükler, sequence'leri ayarlar, parolaları bcrypt ile hash'ler ve `ANALYZE` çalıştırır. Performans indeksleri yüklemeden sonra oluşturulur (TK-11).
 
 **Tutarlılık kuralları:** Her oyuncunun olayları zaman sırasıyla dolaşılır; siparişe bakiye yetmiyorsa öncesine bir yükleme eklenir, böylece bakiye hiçbir anda negatif olmaz ve `wallet_balance` hareketlerin toplamına eşittir. Hediye yalnızca o tarihte kabul edilmiş arkadaşa yapılır. DLC yalnızca ana oyunu olan oyuncuya satılır. Oturumlar yalnızca sahip olunan oyunlarda ve edinmeden sonra, üst üste binmeden üretilir; başarım yalnızca oynanan oyunda, değerlendirme yalnızca en az 60 dakika oynanan oyunda yazılır. İndirimli satışlar indirim süresine düşer ve o indirimin fiyatıyla yazılır.
 
@@ -131,7 +136,7 @@ Birincil anahtar, UNIQUE ve EXCLUDE kısıtları indekslerini kendileri oluştur
 
 ## 5.8 Sorgu tasarımları
 
-Her sorgu en az 3 tablolu JOIN, bir alt sorgu veya CTE ve GROUP BY/HAVING ya da window fonksiyonu içerir. Sorguların tamamı `sql/06_queries.sql`'dedir (raporun ekinde); uygulamadaki Analitik raporlar ekranı da aynı metni çalıştırır. Süreler 1 Aralık'ta tam veride, performans indeksleriyle, bir ısınmadan sonra iki ölçümün ortalamasıdır; maliyet, planlayıcının tahmini toplam maliyetidir (keyfi birim).
+Her sorgu en az 3 tablolu JOIN, bir alt sorgu veya CTE ve GROUP BY/HAVING ya da window fonksiyonu içerir. Sorular ara rapordaki yedi sorguyla aynıdır; ara raporda alt sorgusu olmayan sorgulara (1, 2 ve 5) şartı karşılamak için anlamlı birer CTE eklendi (S-04). Sorguların tamamı `sql/06_queries.sql`'dedir (raporun ekinde); uygulamadaki Analitik raporlar ekranı da aynı metni çalıştırır. Süreler 1 Aralık'ta tam veride, performans indeksleriyle, bir ısınmadan sonra iki ölçümün ortalamasıdır; maliyet, planlayıcının tahmini toplam maliyetidir (keyfi birim).
 
 | # | Soru | JOIN | Alt sorgu / CTE | Gruplama | Window | Satır | Maliyet | Süre |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
