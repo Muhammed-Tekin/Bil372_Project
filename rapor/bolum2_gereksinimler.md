@@ -6,58 +6,58 @@ Sistem beş temel alanı destekler: katalog, satın alma ve cüzdan, kütüphane
 
 ## 2.1 İş kuralları
 
-Mümkün olan her kural veritabanında zorlanır (kısıt, saklı fonksiyon, trigger); böylece uygulamadaki bir hata ya da doğrudan SQL ile kural delinemez. Uygulama yalnızca kuralın hata kodunu Türkçe mesaja çevirir.
+Mümkün olan her kural veritabanında zorlanır (kısıt, saklı fonksiyon, trigger); böylece uygulamadaki bir hata ya da doğrudan SQL ile kural delinemez. Uygulama yalnızca kuralın hata kodunu Türkçe mesaja çevirir. Her kuralın hangi kısıt, fonksiyon veya trigger ile zorlandığı bölüm 5.3, 5.5 ve 5.9'da, testleri test planında (`docs/07-test-plani.md`) verilmiştir.
 
-| No | Kural | Nerede zorlanır | Test |
-| --- | --- | --- | --- |
-| BR-01 | Bir oyuncu aynı ürüne yalnızca bir kez sahip olabilir; sahip olduğu ürünü tekrar satın alamaz veya hediye olarak alamaz | `library` birincil anahtarı (player_id, product_id); `purchase_item` kontrolü (`GS002`) | T-02, T-09 |
-| BR-02 | Satın alma yalnızca bakiye yeterliyse olur; bakiye hiçbir zaman negatif olamaz | `CHECK (wallet_balance >= 0)`; `purchase_item` oyuncu satırını `FOR UPDATE` ile kilitler (`GS001`) | T-01, T-08, T-11 |
-| BR-03 | Bir DLC tek bir ana oyuna aittir; ana oyuna sahip olmayan DLC alamaz | `dlcs.base_game_id NOT NULL`; `purchase_item` kontrolü (`GS003`) | T-10 |
-| BR-04a | Oyuncu yalnızca kütüphanesindeki oyunu oynayabilir ve başarımını açabilir | `play_sessions` ve `player_achievements` üzerinde `library`'ye bileşik yabancı anahtar | T-04, T-17 |
-| BR-04b | Oyuncu yalnızca sahip olduğu ve toplam en az 1 saat oynadığı oyuna değerlendirme yazabilir | `reviews` üzerinde trigger (`trg_reviews_rules`) | T-25 |
-| BR-05 | Alıcının toplam oynama süresi 2 saatten az ve satın almadan bu yana 14 gün geçmemişse iade edilebilir | `v_refund_eligibility`; `request_refund` ve `process_refund` içinde tekrar kontrol (`GS007`) | T-12 |
-| BR-06 | Sipariş kaleminde satın alma anındaki fiyat ve indirim oranı saklanır; sonraki fiyat değişikliği geçmiş siparişi etkilemez | `order_items.unit_price`, `discount_pct` | T-07, T-32 |
-| BR-07 | Bir üründe aynı anda en fazla bir aktif indirim olur; oran %1–%90 | `EXCLUDE USING gist` ve CHECK | T-03 |
-| BR-08 | Satışı yapılmış ürün ve kullanıcı silinmez, pasife alınır; mali kayıtlar korunur | `ON DELETE RESTRICT` (siparişler, kalemler, cüzdan hareketleri); `is_listed`, `is_active` | T-05 |
-| BR-09 | Bir sipariş kalemi en fazla bir kez iade edilir; bekleyen talep varken yenisi açılamaz | `refunds.item_id UNIQUE`; `request_refund` (`GS013`) | T-12 |
-| BR-10 | Bakiye yükleme hiçbir siparişe bağlı değildir; harcama ve iade bir siparişe bağlıdır | `wallet_transactions` üzerinde CHECK | T-15 |
-| BR-11 | Harcama negatif, yükleme ve iade pozitif tutarla yazılır | `wallet_transactions` üzerinde CHECK | T-15 |
-| BR-12 | Arkadaşlık tek satırda tutulur; isteği gönderen taraflardan biridir | `CHECK (user_a < user_b)`, `CHECK (requester_id IN (user_a, user_b))` | — |
-| BR-13 | Mağazadan kaldırılmış bir ürün de koşulları sağlıyorsa iade edilebilir; iade ürünü mağazaya geri eklemez | `process_refund` `is_listed` değerine bakmaz | T-26 |
-| BR-14 | İade onaylanınca ürün kütüphaneden çıkar; o oyunun oturum ve başarım kayıtları da silinir | `play_sessions`, `player_achievements` → `library` `ON DELETE CASCADE` | T-12 |
-| BR-15 | Aynı sepette bir ürün hem kendine hem farklı arkadaşlara alınabilir | `UNIQUE (order_id, product_id, recipient_id)` | — |
-| BR-16 | Hediye yalnızca kabul edilmiş arkadaşa gönderilebilir | `purchase_item` kontrolü (`GS005`) | T-28 |
-| BR-17 | Ana oyun iade edilince oyuncunun o oyuna ait ücretli DLC'leri de iade edilir ve parası geri verilir; ücretsiz veya hediye alınmış DLC'ler yalnızca kütüphaneden çıkar | `process_refund` | T-27 |
-| BR-18 | Hediye edilen ürünün iadesini yalnızca ödeyen ister; para ödeyene döner, ürün alıcının kütüphanesinden çıkar, uygunlukta alıcının oynama süresi esas alınır | `request_refund` (`GS010`), `v_refund_eligibility` | T-29 |
-| BR-19 | Satın alınan veya hediye edilen ürün alıcının istek listesinden çıkar | `purchase_item` | T-35 |
+| No | Kural |
+| --- | --- |
+| BR-01 | Bir oyuncu aynı ürüne yalnızca bir kez sahip olabilir; sahip olduğu ürünü tekrar satın alamaz veya hediye olarak alamaz |
+| BR-02 | Satın alma yalnızca bakiye yeterliyse olur; bakiye hiçbir zaman negatif olamaz |
+| BR-03 | Bir DLC tek bir ana oyuna aittir; ana oyuna sahip olmayan DLC alamaz |
+| BR-04a | Oyuncu yalnızca kütüphanesindeki oyunu oynayabilir ve başarımını açabilir |
+| BR-04b | Oyuncu yalnızca sahip olduğu ve toplam en az 1 saat oynadığı oyuna değerlendirme yazabilir |
+| BR-05 | Alıcının toplam oynama süresi 2 saatten az ve satın almadan bu yana 14 gün geçmemişse iade edilebilir |
+| BR-06 | Sipariş kaleminde satın alma anındaki fiyat ve indirim oranı saklanır; sonraki fiyat değişikliği geçmiş siparişi etkilemez |
+| BR-07 | Bir üründe aynı anda en fazla bir aktif indirim olur; oran %1–%90 |
+| BR-08 | Satışı yapılmış ürün ve kullanıcı silinmez, pasife alınır; mali kayıtlar korunur |
+| BR-09 | Bir sipariş kalemi en fazla bir kez iade edilir; bekleyen talep varken yenisi açılamaz |
+| BR-10 | Bakiye yükleme hiçbir siparişe bağlı değildir; harcama ve iade bir siparişe bağlıdır |
+| BR-11 | Harcama negatif, yükleme ve iade pozitif tutarla yazılır |
+| BR-12 | Arkadaşlık tek satırda tutulur; isteği gönderen taraflardan biridir |
+| BR-13 | Mağazadan kaldırılmış bir ürün de koşulları sağlıyorsa iade edilebilir; iade ürünü mağazaya geri eklemez |
+| BR-14 | İade onaylanınca ürün kütüphaneden çıkar; o oyunun oturum ve başarım kayıtları da silinir |
+| BR-15 | Aynı sepette bir ürün hem kendine hem farklı arkadaşlara alınabilir |
+| BR-16 | Hediye yalnızca kabul edilmiş arkadaşa gönderilebilir |
+| BR-17 | Ana oyun iade edilince oyuncunun o oyuna ait ücretli DLC'leri de iade edilir ve parası geri verilir; ücretsiz veya hediye alınmış DLC'ler yalnızca kütüphaneden çıkar |
+| BR-18 | Hediye edilen ürünün iadesini yalnızca ödeyen ister; para ödeyene döner, ürün alıcının kütüphanesinden çıkar, uygunlukta alıcının oynama süresi esas alınır |
+| BR-19 | Satın alınan veya hediye edilen ürün alıcının istek listesinden çıkar |
 
 ## 2.2 Fonksiyonel gereksinimler
 
-| No | Gereksinim | Rol | Ekran | Veritabanı karşılığı |
-| --- | --- | --- | --- | --- |
-| FR-01 | Giriş yapma; role göre menünün açılması | Hepsi | Giriş | `authenticate`, rol başına giriş rolü |
-| FR-02 | Ürünleri ada, türe, fiyata ve yayıncıya göre arama; indirimdeki ürünleri listeleme | Oyuncu | Mağaza | `v_catalog` |
-| FR-03 | Ürün detayında güncel fiyat, DLC'ler, başarımlar ve değerlendirmeler | Oyuncu | Ürün detayı | `v_catalog`, `v_achievement_stats`, `reviews` |
-| FR-04 | Sepete ekleme; kendine satın alma veya arkadaşa hediye etme (tek transaction) | Oyuncu | Sepet | `create_order`, `purchase_item`, `finalize_order` |
-| FR-05 | Bakiye yükleme ve cüzdan hareketlerini görme | Oyuncu | Cüzdan | `deposit`, `wallet_transactions` |
-| FR-06 | Kütüphaneyi görme; oyunu başlatıp bitirme (oturum kaydı) | Oyuncu | Kütüphane | `v_library`, `record_session` |
-| FR-07 | Açılan ve açılmayan başarımları nadirlik yüzdesiyle görme | Oyuncu | Başarımlarım | `v_library`, `v_achievement_stats` |
-| FR-08 | Sipariş geçmişi; iade talebi açma ve durumunu izleme | Oyuncu | Siparişlerim | `v_refund_eligibility`, `request_refund` |
-| FR-09 | Arkadaş arama, istek gönderme ve kabul etme; arkadaşın kütüphanesini görme | Oyuncu | Arkadaşlar | `v_player_directory`, `friendships`, `friend_library` |
-| FR-10 | İstek listesi; listedeki ürünlerden indirime girenleri görme | Oyuncu | İstek listesi | `wishlist`, `v_catalog` |
-| FR-11 | Değerlendirme yazma, düzenleme ve silme | Oyuncu | Ürün detayı, Profil | `reviews` (trigger, RLS) |
-| FR-12 | Profilde oyun sayısı, toplam oynama süresi, başarım puanı ve değerlendirmeler | Oyuncu | Profil | `v_player_profile` |
-| FR-13 | Oyun veya DLC ekleme, düzenleme, mağazadan kaldırma | Yayıncı | Ürünlerim | `products`, `games`, `dlcs`, `game_genres`, `game_languages` (RLS) |
-| FR-14 | Taban fiyatı değiştirme, süreli indirim tanımlama | Yayıncı | Fiyat ve indirim | `products`, `discounts` (RLS) |
-| FR-15 | Oyuna başarım ekleme ve düzenleme | Yayıncı | Başarımlar | `achievements` (RLS) |
-| FR-16 | Aylık satış, gelir, en çok satanlar, indirim etkisi ve iade raporları | Yayıncı | Satış raporları | `v_publisher_sales` |
-| FR-17 | Kullanıcı arama, hesabı pasife alma, yayıncı hesabı açma | Admin | Kullanıcı yönetimi | `users.is_active`, `create_publisher` |
-| FR-18 | Bekleyen iade taleplerini uygunluk bilgisiyle görme, onaylama veya reddetme | Admin | İade talepleri | `v_refund_eligibility`, `process_refund` |
-| FR-19 | 7 analitik sorgunun sonuçlarını görme | Admin | Analitik raporlar | `sql/06_queries.sql` |
-| FR-20 | Seçilen işi indeksli ve indekssiz çalıştırıp süre ve planı karşılaştırma | Admin | Performans | `EXPLAIN ANALYZE`, `SET LOCAL enable_*` |
-| FR-21 | Açık/koyu tema ve yazı boyutu seçme (bu bilgisayarda hatırlanır); kendi parolasını değiştirme | Hepsi | Ayarlar | `change_password` |
+| No | Gereksinim | Rol | Ekran |
+| --- | --- | --- | --- |
+| FR-01 | Giriş yapma; role göre menünün açılması | Hepsi | Giriş |
+| FR-02 | Ürünleri ada, türe, fiyata ve yayıncıya göre arama; indirimdeki ürünleri listeleme | Oyuncu | Mağaza |
+| FR-03 | Ürün detayında güncel fiyat, DLC'ler, başarımlar ve değerlendirmeler | Oyuncu | Ürün detayı |
+| FR-04 | Sepete ekleme; kendine satın alma veya arkadaşa hediye etme (tek transaction) | Oyuncu | Sepet |
+| FR-05 | Bakiye yükleme ve cüzdan hareketlerini görme | Oyuncu | Cüzdan |
+| FR-06 | Kütüphaneyi görme; oyunu başlatıp bitirme (oturum kaydı) | Oyuncu | Kütüphane |
+| FR-07 | Açılan ve açılmayan başarımları nadirlik yüzdesiyle görme | Oyuncu | Başarımlarım |
+| FR-08 | Sipariş geçmişi; iade talebi açma ve durumunu izleme | Oyuncu | Siparişlerim |
+| FR-09 | Arkadaş arama, istek gönderme ve kabul etme; arkadaşın kütüphanesini görme | Oyuncu | Arkadaşlar |
+| FR-10 | İstek listesi; listedeki ürünlerden indirime girenleri görme | Oyuncu | İstek listesi |
+| FR-11 | Değerlendirme yazma, düzenleme ve silme | Oyuncu | Ürün detayı, Profil |
+| FR-12 | Profilde oyun sayısı, toplam oynama süresi, başarım puanı ve değerlendirmeler | Oyuncu | Profil |
+| FR-13 | Oyun veya DLC ekleme, düzenleme, mağazadan kaldırma | Yayıncı | Ürünlerim |
+| FR-14 | Taban fiyatı değiştirme, süreli indirim tanımlama | Yayıncı | Fiyat ve indirim |
+| FR-15 | Oyuna başarım ekleme ve düzenleme | Yayıncı | Başarımlar |
+| FR-16 | Aylık satış, gelir, en çok satanlar, indirim etkisi ve iade raporları | Yayıncı | Satış raporları |
+| FR-17 | Kullanıcı arama, hesabı pasife alma, yayıncı hesabı açma | Admin | Kullanıcı yönetimi |
+| FR-18 | Bekleyen iade taleplerini uygunluk bilgisiyle görme, onaylama veya reddetme | Admin | İade talepleri |
+| FR-19 | 7 analitik sorgunun sonuçlarını görme | Admin | Analitik raporlar |
+| FR-20 | Seçilen işi indeksli ve indekssiz çalıştırıp süre ve planı karşılaştırma | Admin | Performans |
+| FR-21 | Açık/koyu tema ve yazı boyutu seçme (bu bilgisayarda hatırlanır); kendi parolasını değiştirme | Hepsi | Ayarlar |
 
-21 gereksinimin hepsi uygulamada karşılandı; ekranlar bölüm 6'da gösterilmiştir.
+21 gereksinimin hepsi uygulamada karşılandı; ekranlar ve kullandıkları view ve fonksiyonlar bölüm 6'da gösterilmiştir.
 
 ## 2.3 Fonksiyonel olmayan gereksinimler
 
