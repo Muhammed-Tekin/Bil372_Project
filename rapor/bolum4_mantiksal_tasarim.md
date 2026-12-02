@@ -47,32 +47,19 @@ Kavramsal model (15 varlık, 21 ilişki) EER'den ilişkisel modele Elmasri ve Na
 
 ## 4.3 Aday anahtarlar ve fonksiyonel bağımlılıklar
 
-Her tablonun aday anahtarları ve fonksiyonel bağımlılıkları (FB) aşağıdadır. Birincil anahtar ilk yazılan aday anahtardır. Bütün sütunları anahtar olan tablolarda (`game_genres`, `game_languages`) yalnızca önemsiz bağımlılıklar vardır.
+Birincil anahtar ilk yazılan aday anahtardır. On bir tablonun tek aday anahtarı birincil anahtarıdır ve bütün sütunları yalnızca ona bağlıdır: `players` (user_id → wallet_balance, level), `admins`, `games`, `dlcs`, `orders`, `wallet_transactions`, `play_sessions`, `player_achievements`, `wishlist`, `friendships` ({user_a, user_b} → requester_id, status, since) ve `genres` (ayrıca name → genre_id). Bütün sütunları anahtar olan `game_genres` ve `game_languages`'da yalnızca önemsiz bağımlılıklar vardır. Birden fazla aday anahtarı olan veya bağımlılığı ilk bakışta açık olmayan tablolar:
 
 | Tablo | Aday anahtarlar | Fonksiyonel bağımlılıklar |
 | --- | --- | --- |
-| `users` | {user_id}, {username}, {email} | user_id → username, email, password_hash, country, birth_date, created_at, is_active, user_type; username → user_id; email → user_id |
-| `players` | {user_id} | user_id → wallet_balance, level |
+| `users` | {user_id}, {username}, {email} | user_id → diğer bütün sütunlar; username → user_id; email → user_id |
 | `publishers` | {user_id}, {company_name}, {tax_no} | user_id → company_name, tax_no, website; company_name → user_id; tax_no → user_id |
-| `admins` | {user_id} | user_id → permission_level |
-| `friendships` | {user_a, user_b} | user_a, user_b → requester_id, status, since |
-| `products` | {product_id}, {publisher_id, title} | product_id → publisher_id, title, description, base_price, release_date, age_rating, product_type, is_listed; publisher_id, title → product_id |
-| `games` | {product_id} | product_id → developer, min_ram_gb, storage_gb |
-| `dlcs` | {product_id} | product_id → base_game_id |
-| `genres` | {genre_id}, {name} | genre_id → name; name → genre_id |
-| `game_genres` | {game_id, genre_id} | yalnızca önemsiz |
-| `game_languages` | {game_id, language_code} | yalnızca önemsiz |
-| `discounts` | {discount_id} | discount_id → product_id, percent, start_at, end_at. EXCLUDE kısıtı aynı ürünün iki indiriminin zaman aralıklarının çakışmasını engellediği için {product_id, start_at} de aday anahtardır |
+| `products` | {product_id}, {publisher_id, title} | product_id → diğer bütün sütunlar; publisher_id, title → product_id |
+| `discounts` | {discount_id}, {product_id, start_at} | discount_id → product_id, percent, start_at, end_at; EXCLUDE kısıtı aynı ürünün indirimlerinin çakışmasını engellediği için {product_id, start_at} de aday anahtardır |
 | `achievements` | {game_id, ach_no}, {game_id, name} | game_id, ach_no → name, description, points; game_id, name → ach_no |
-| `orders` | {order_id} | order_id → buyer_id, order_date, total_amount, status |
-| `order_items` | {item_id}, {order_id, product_id, recipient_id} | item_id → order_id, product_id, recipient_id, unit_price, discount_pct; order_id, product_id, recipient_id → item_id |
-| `library` | {player_id, product_id} | player_id, product_id → item_id, acquired_at, source; item_id → player_id, product_id (boş olmayan değerler için; bir sipariş kalemi tek bir ürünü tek bir alıcıya verir) |
-| `wallet_transactions` | {tx_id} | tx_id → player_id, order_id, amount, tx_type, created_at |
-| `refunds` | {refund_id}, {item_id} | refund_id → item_id, requested_at, decided_at, status, reason, amount, decided_by; item_id → refund_id |
-| `play_sessions` | {session_id} | session_id → player_id, game_id, start_time, end_time |
-| `player_achievements` | {player_id, game_id, ach_no} | player_id, game_id, ach_no → unlocked_at |
-| `reviews` | {review_id}, {player_id, game_id} | review_id → player_id, game_id, recommended, body, created_at; player_id, game_id → review_id |
-| `wishlist` | {player_id, product_id} | player_id, product_id → added_at |
+| `order_items` | {item_id}, {order_id, product_id, recipient_id} | item_id → diğer bütün sütunlar; order_id, product_id, recipient_id → item_id |
+| `library` | {player_id, product_id} | player_id, product_id → item_id, acquired_at, source; item_id → player_id, product_id (boş olmayan değerler için: bir kalem tek ürünü tek alıcıya verir) |
+| `refunds` | {refund_id}, {item_id} | refund_id → diğer bütün sütunlar; item_id → refund_id |
+| `reviews` | {review_id}, {player_id, game_id} | review_id → diğer bütün sütunlar; player_id, game_id → review_id |
 
 Bilinçli olarak **var olmayan** bağımlılıklar da önemlidir, çünkü ilk bakışta varmış gibi görünürler:
 
