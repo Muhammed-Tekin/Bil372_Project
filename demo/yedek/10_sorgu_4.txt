@@ -1,0 +1,52 @@
+-- Adım 10: analitik sorgu 4 (ilk 20 satır; süre \timing satırında)
+-- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+
+SET search_path TO store;
+SET
+\timing on
+Timing is on.
+SELECT * FROM (
+-- Sorgu 4
+-- Soru: Sahiplerinin en azının açabildiği 10 başarım (en nadir başarımlar).
+-- Yapılar: CTE'de oyun başına sahip sayısı (library, GROUP BY); achievements–products–
+--          player_achievements JOIN; GROUP BY + HAVING (en az 100 sahibi olan oyunlar).
+-- İndeksler: ix_player_achievements_game_ach.
+-- Not: Oran, oyuna sahip olanların (oynamamış olanlar dahil) yüzde kaçının başarımı
+--      açtığıdır. Yalnızca en az bir kez açılmış başarımlar listelenir; hiç açılmamışlar
+--      (oran 0) listenin tamamını kaplıyor ve bilgi vermiyordu.
+WITH owners AS (
+    SELECT l.product_id AS game_id,
+           count(*)     AS owner_count
+      FROM library l
+     GROUP BY l.product_id
+)
+SELECT p.title                                                    AS game,
+       a.name                                                     AS achievement,
+       a.points,
+       o.owner_count                                              AS owners,
+       count(pa.player_id)                                        AS unlocked,
+       round(100.0 * count(pa.player_id) / o.owner_count, 2)      AS unlock_pct
+  FROM achievements a
+  JOIN products p ON p.product_id = a.game_id
+  JOIN owners o   ON o.game_id = a.game_id
+  JOIN player_achievements pa ON pa.game_id = a.game_id AND pa.ach_no = a.ach_no
+ GROUP BY a.game_id, a.ach_no, p.title, a.name, a.points, o.owner_count
+HAVING o.owner_count >= 100
+ ORDER BY unlock_pct, unlocked, game, achievement
+ LIMIT 10
+) sonuc LIMIT 20;
+         game          |     achievement     | points | owners | unlocked | unlock_pct 
+-----------------------+---------------------+--------+--------+----------+------------
+ Frozen Legend         | Kusursuz Collector  |     75 |   2695 |        4 |       0.15
+ Last Frontier: Uyanış | Meraklı Kâşif       |     25 |   1676 |        3 |       0.18
+ Fallen Journey Racing | Swift Hayatta Kalan |     15 |    447 |        1 |       0.22
+ Eternal City: Uyanış  | Secret Victory      |     20 |    410 |        1 |       0.24
+ Eternal Harbor        | Brave Explorer      |     75 |    832 |        2 |       0.24
+ Sessiz Kale Tactics   | Swift Hayatta Kalan |    100 |    389 |        1 |       0.26
+ Golden Island         | Sabırlı Step        |     30 |    372 |        1 |       0.27
+ Endless Legend 2      | Efsanevi Step       |      5 |    686 |        2 |       0.29
+ Endless Legend 2      | Secret Stratejist   |     10 |    686 |        2 |       0.29
+ Ebedi Island Rising   | Curious Fighter     |      5 |    335 |        1 |       0.30
+(10 rows)
+
+Time: 896,635 ms

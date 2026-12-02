@@ -1,0 +1,128 @@
+-- Adım 7: iki oturumda eşzamanlı satın alma (sql/tests/t11); B, A'nın kilidini bekler ve GS001 alır
+-- Üretildi: 02.12.2026 19:29, demo/yedek_uret.py
+
+== Test verisi (bakiye 60; ürünler 50 ve 30 TL)
+-- T-11 eşzamanlı satın alma: 1/4 test verisi (kalıcı yazılır; sonunda 4_cleanup.sql çalıştırın)
+-- Ali'nin bakiyesi 60; iki oturum aynı anda 50 ve 30 TL'lik ürün almaya çalışır.
+-- Sıra: 1_fixture.sql, sonra iki ayrı terminalde 2_session_a.sql ve (1 sn içinde) 3_session_b.sql, en son 4_cleanup.sql
+SET search_path TO store;
+SET
+INSERT INTO users (user_id, username, email, password_hash, country, birth_date, user_type) VALUES
+ (900001,'t_pub1','t_pub1@test.local','x','TR','1990-01-01','PUBLISHER'),
+ (900011,'t_ali','t_ali@test.local','x','TR','2000-01-01','PLAYER');
+INSERT 0 2
+INSERT INTO publishers VALUES (900001,'Test Yayıncı 1','9000000001',NULL);
+INSERT 0 1
+INSERT INTO players (user_id, wallet_balance) VALUES (900011, 60);
+INSERT 0 1
+INSERT INTO products (product_id, publisher_id, title, base_price, release_date, age_rating, product_type) VALUES
+ (900102,900001,'T Oyun 2',50,'2025-01-01',12,'GAME'), (900105,900001,'T Oyun 5',30,'2025-01-01',12,'GAME');
+INSERT 0 2
+INSERT INTO games VALUES (900102,'Test',4,10),(900105,'Test',4,10);
+INSERT 0 2
+
+== Oturum A (1. pencere)
+-- T-11 oturum A: kilidi alır, 4 saniye bekler, commit eder
+SET search_path TO store;
+SET
+BEGIN;
+BEGIN
+SET LOCAL ROLE app_player;
+SET
+SELECT set_config('app.user_id','900011',true) \gset
+SELECT create_order() AS o \gset
+SELECT purchase_item(:o, 900102);
+ purchase_item 
+---------------
+        165233
+(1 row)
+
+SELECT 'A kilitledi ' || to_char(clock_timestamp(),'HH24:MI:SS.MS');
+         ?column?         
+--------------------------
+ A kilitledi 19:29:15.778
+(1 row)
+
+SELECT pg_sleep(4);
+ pg_sleep 
+----------
+ 
+(1 row)
+
+SELECT finalize_order(:o);
+ finalize_order 
+----------------
+          50.00
+(1 row)
+
+COMMIT;
+COMMIT
+SELECT 'A commit ' || to_char(clock_timestamp(),'HH24:MI:SS.MS');
+       ?column?        
+-----------------------
+ A commit 19:29:19.859
+(1 row)
+
+
+== Oturum B (2. pencere, A'dan 1 sn sonra başladı)
+-- T-11 oturum B: A'nın kilidini bekler; A commit edince bakiye 10 kaldığı için GS001 alır
+-- Beklenen: 'Bakiye yetersiz (bakiye 10.00, fiyat 30.00)' hatası, A'nın commit saatinden sonra
+SET search_path TO store;
+SET
+BEGIN;
+BEGIN
+SET LOCAL ROLE app_player;
+SET
+SELECT set_config('app.user_id','900011',true) \gset
+SELECT 'B başladı ' || to_char(clock_timestamp(),'HH24:MI:SS.MS');
+        ?column?        
+------------------------
+ B başladı 19:29:16.728
+(1 row)
+
+SELECT create_order() AS o \gset
+\set ON_ERROR_STOP off
+SELECT purchase_item(:o, 900105);
+ERROR:  Bakiye yetersiz (bakiye 10.00, fiyat 30.00)
+CONTEXT:  PL/pgSQL function purchase_item(integer,integer,integer) line 80 at RAISE
+SELECT 'B bitti ' || to_char(clock_timestamp(),'HH24:MI:SS.MS');
+ERROR:  current transaction is aborted, commands ignored until end of transaction block
+ROLLBACK;
+ROLLBACK
+
+== Sonuç
+SELECT wallet_balance FROM store.players WHERE user_id = 900011;
+ wallet_balance 
+----------------
+          10.00
+(1 row)
+
+SELECT count(*) AS kutuphane FROM store.library WHERE player_id = 900011;
+ kutuphane 
+-----------
+         1
+(1 row)
+
+
+== Temizlik
+-- T-11 test verisini siler
+SET search_path TO store;
+SET
+DELETE FROM wallet_transactions WHERE player_id = 900011;
+DELETE 1
+DELETE FROM library WHERE player_id = 900011;
+DELETE 1
+DELETE FROM order_items WHERE recipient_id = 900011;
+DELETE 1
+DELETE FROM orders WHERE buyer_id = 900011;
+DELETE 1
+DELETE FROM games WHERE product_id IN (900102, 900105);
+DELETE 2
+DELETE FROM products WHERE product_id IN (900102, 900105);
+DELETE 2
+DELETE FROM players WHERE user_id = 900011;
+DELETE 1
+DELETE FROM publishers WHERE user_id = 900001;
+DELETE 1
+DELETE FROM users WHERE user_id IN (900001, 900011);
+DELETE 2

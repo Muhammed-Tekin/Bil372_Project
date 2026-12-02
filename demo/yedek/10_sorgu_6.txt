@@ -1,0 +1,57 @@
+-- Adım 10: analitik sorgu 6 (ilk 20 satır; süre \timing satırında)
+-- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+
+SET search_path TO store;
+SET
+\timing on
+Timing is on.
+SELECT * FROM (
+-- Sorgu 6
+-- Soru: Satın alıp (veya hediye alıp) hiç oynamadığı oyun sayısı en yüksek oyuncular.
+-- Yapılar: library–users–products–order_items JOIN; NOT EXISTS alt sorgusu
+--          (oturumu olmayan oyunlar); GROUP BY + HAVING (en az 3 oynanmamış oyun).
+-- İndeks: ix_play_sessions_player_game (NOT EXISTS içindeki arama).
+SELECT u.username,
+       count(*)           AS unplayed_count,
+       sum(oi.unit_price) AS unplayed_value
+  FROM library l
+  JOIN users u        ON u.user_id = l.player_id
+  JOIN products p     ON p.product_id = l.product_id
+  JOIN order_items oi ON oi.item_id = l.item_id
+ WHERE p.product_type = 'GAME'
+   AND NOT EXISTS (
+       SELECT 1
+         FROM play_sessions s
+        WHERE s.player_id = l.player_id
+          AND s.game_id = l.product_id
+   )
+ GROUP BY u.user_id, u.username
+HAVING count(*) >= 3
+ ORDER BY unplayed_count DESC, unplayed_value DESC, u.username
+ LIMIT 20
+) sonuc LIMIT 20;
+    username    | unplayed_count | unplayed_value 
+----------------+----------------+----------------
+ nazliacar      |             35 |       11044.65
+ emre2705       |             34 |       11569.66
+ annajones3     |             33 |        8669.67
+ mertaksoy2     |             33 |        8599.67
+ simsekebru79   |             33 |        7632.17
+ serkan5895     |             32 |       11089.68
+ selin788       |             31 |       10829.69
+ iremucar3      |             27 |        8689.73
+ jamesaydin2    |             27 |        7709.73
+ sude2864       |             25 |        7574.75
+ atesasli64     |             25 |        6569.75
+ falconsophie24 |             24 |        8334.76
+ mehmet6277     |             22 |        5289.78
+ sophie96       |             22 |        4809.78
+ alicetin5      |             21 |        8909.79
+ demirfelix28   |             21 |        7769.79
+ simseklena29   |             21 |        6513.30
+ oliviabernard3 |             21 |        5689.79
+ lenahasanov7   |             21 |        5674.79
+ derya9119      |             20 |        6861.80
+(20 rows)
+
+Time: 381,571 ms

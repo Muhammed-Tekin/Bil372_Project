@@ -1,0 +1,59 @@
+-- Adım 10: analitik sorgu 5 (ilk 20 satır; süre \timing satırında)
+-- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+
+SET search_path TO store;
+SET
+\timing on
+Timing is on.
+SELECT * FROM (
+-- Sorgu 5
+-- Soru: Oyuncuların son 6 aydaki aylık oynama süresi ve önceki aya göre değişimi.
+-- Yapılar: CTE'de aylık toplam (players–users–play_sessions JOIN, GROUP BY);
+--          dışarıda LAG() OVER (PARTITION BY player_id ORDER BY month) window fonksiyonu.
+-- İndeks: ix_play_sessions_start_time (tarih aralığı filtresi).
+-- Not: Bir oyuncunun hiç oynamadığı ay satır olarak çıkmaz; prev_minutes, oynadığı
+--      bir önceki aya aittir.
+WITH monthly AS (
+    SELECT pl.user_id                                   AS player_id,
+           u.username,
+           date_trunc('month', s.start_time)::date      AS month,
+           round(sum(EXTRACT(EPOCH FROM (s.end_time - s.start_time))) / 60)::bigint AS minutes
+      FROM players pl
+      JOIN users u          ON u.user_id = pl.user_id
+      JOIN play_sessions s  ON s.player_id = pl.user_id
+     WHERE s.start_time >= date_trunc('month', now()) - interval '6 months'
+     GROUP BY pl.user_id, u.username, date_trunc('month', s.start_time)
+)
+SELECT username,
+       month,
+       minutes,
+       LAG(minutes) OVER (PARTITION BY player_id ORDER BY month)            AS prev_minutes,
+       minutes - LAG(minutes) OVER (PARTITION BY player_id ORDER BY month)  AS change
+  FROM monthly
+ ORDER BY username, month
+) sonuc LIMIT 20;
+ username  |   month    | minutes | prev_minutes | change 
+-----------+------------+---------+--------------+--------
+ ahmet1026 | 2026-07-01 |     110 |              |       
+ ahmet1026 | 2026-08-01 |     150 |          110 |     40
+ ahmet1026 | 2026-09-01 |      89 |          150 |    -61
+ ahmet1026 | 2026-10-01 |     186 |           89 |     97
+ ahmet1026 | 2026-11-01 |      46 |          186 |   -140
+ ahmet1076 | 2026-11-01 |     141 |              |       
+ ahmet1184 | 2026-07-01 |     170 |              |       
+ ahmet1184 | 2026-09-01 |     271 |          170 |    101
+ ahmet1184 | 2026-10-01 |     244 |          271 |    -27
+ ahmet1184 | 2026-11-01 |      46 |          244 |   -198
+ ahmet1431 | 2026-09-01 |      21 |              |       
+ ahmet1431 | 2026-11-01 |     183 |           21 |    162
+ ahmet1465 | 2026-10-01 |     647 |              |       
+ ahmet1465 | 2026-11-01 |      97 |          647 |   -550
+ ahmet2009 | 2026-06-01 |     399 |              |       
+ ahmet2009 | 2026-07-01 |     273 |          399 |   -126
+ ahmet2009 | 2026-08-01 |      86 |          273 |   -187
+ ahmet2009 | 2026-09-01 |      40 |           86 |    -46
+ ahmet2009 | 2026-11-01 |     113 |           40 |     73
+ ahmet2059 | 2026-09-01 |      11 |              |       
+(20 rows)
+
+Time: 1255,222 ms (00:01,255)

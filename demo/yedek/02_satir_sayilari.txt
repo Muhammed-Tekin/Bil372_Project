@@ -1,0 +1,57 @@
+-- Adım 2: tabloların satır sayıları ve veritabanı boyutu
+-- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+
+SELECT * FROM (SELECT 'achievements' AS tablo, count(*) AS satir FROM store.achievements
+UNION ALL SELECT 'admins' AS tablo, count(*) AS satir FROM store.admins
+UNION ALL SELECT 'discounts' AS tablo, count(*) AS satir FROM store.discounts
+UNION ALL SELECT 'dlcs' AS tablo, count(*) AS satir FROM store.dlcs
+UNION ALL SELECT 'friendships' AS tablo, count(*) AS satir FROM store.friendships
+UNION ALL SELECT 'game_genres' AS tablo, count(*) AS satir FROM store.game_genres
+UNION ALL SELECT 'game_languages' AS tablo, count(*) AS satir FROM store.game_languages
+UNION ALL SELECT 'games' AS tablo, count(*) AS satir FROM store.games
+UNION ALL SELECT 'genres' AS tablo, count(*) AS satir FROM store.genres
+UNION ALL SELECT 'library' AS tablo, count(*) AS satir FROM store.library
+UNION ALL SELECT 'order_items' AS tablo, count(*) AS satir FROM store.order_items
+UNION ALL SELECT 'orders' AS tablo, count(*) AS satir FROM store.orders
+UNION ALL SELECT 'play_sessions' AS tablo, count(*) AS satir FROM store.play_sessions
+UNION ALL SELECT 'player_achievements' AS tablo, count(*) AS satir FROM store.player_achievements
+UNION ALL SELECT 'players' AS tablo, count(*) AS satir FROM store.players
+UNION ALL SELECT 'products' AS tablo, count(*) AS satir FROM store.products
+UNION ALL SELECT 'publishers' AS tablo, count(*) AS satir FROM store.publishers
+UNION ALL SELECT 'refunds' AS tablo, count(*) AS satir FROM store.refunds
+UNION ALL SELECT 'reviews' AS tablo, count(*) AS satir FROM store.reviews
+UNION ALL SELECT 'users' AS tablo, count(*) AS satir FROM store.users
+UNION ALL SELECT 'wallet_transactions' AS tablo, count(*) AS satir FROM store.wallet_transactions
+UNION ALL SELECT 'wishlist' AS tablo, count(*) AS satir FROM store.wishlist) t ORDER BY satir DESC;
+        tablo        | satir  
+---------------------+--------
+ play_sessions       | 597641
+ player_achievements | 399376
+ wallet_transactions | 262510
+ library             | 180237
+ order_items         | 165037
+ orders              | 100016
+ wishlist            |  60001
+ friendships         |  40001
+ reviews             |  39955
+ achievements        |  30686
+ users               |  20114
+ players             |  20007
+ discounts           |   5559
+ game_languages      |   4288
+ refunds             |   4126
+ products            |   4005
+ game_genres         |   2729
+ dlcs                |   2502
+ games               |   1503
+ publishers          |    101
+ genres              |     15
+ admins              |      6
+(22 rows)
+
+SELECT pg_size_pretty(pg_database_size('game_store')) AS veritabani_boyutu;
+ veritabani_boyutu 
+-------------------
+ 223 MB
+(1 row)
+

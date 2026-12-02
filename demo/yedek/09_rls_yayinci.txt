@@ -1,0 +1,61 @@
+-- Adım 9: demo_publisher yalnızca kendi ürünlerini ve satışlarını görür
+-- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+
+SET search_path TO store;
+SET
+SELECT count(*) AS butun_urunler FROM products;
+ butun_urunler 
+---------------
+          4005
+(1 row)
+
+BEGIN;
+BEGIN
+SET LOCAL ROLE app_publisher;
+SET
+SELECT set_config('app.user_id', '20153', true);
+ set_config 
+------------
+ 20153
+(1 row)
+
+-- Yayıncı yalnızca kendi ürünlerini görür (RLS)
+SELECT count(*) AS gorunen_urunler, count(DISTINCT publisher_id) AS yayinci_sayisi FROM products;
+ gorunen_urunler | yayinci_sayisi 
+-----------------+----------------
+               5 |              1
+(1 row)
+
+SELECT product_id, title, base_price, is_listed FROM products ORDER BY product_id;
+ product_id |             title              | base_price | is_listed 
+------------+--------------------------------+------------+-----------
+       4031 | Yıldız Avcıları                |     400.00 | t
+       4032 | Sessiz Orman                   |     250.00 | t
+       4033 | Demir Kale Taktikleri          |     150.00 | t
+       4034 | Yıldız Avcıları: Kayıp Gezegen |     100.00 | t
+       4035 | Sessiz Orman: Gece Modu        |      60.00 | t
+(5 rows)
+
+-- Satış raporu da yalnızca kendi ürünleri
+SELECT title, month, units_sold, net_revenue FROM v_publisher_sales ORDER BY month DESC, title LIMIT 10;
+             title              |   month    | units_sold | net_revenue 
+--------------------------------+------------+------------+-------------
+ Demir Kale Taktikleri          | 2026-11-01 |          1 |      150.00
+ Sessiz Orman: Gece Modu        | 2026-11-01 |          1 |       60.00
+ Demir Kale Taktikleri          | 2026-10-01 |          2 |      300.00
+ Sessiz Orman                   | 2026-10-01 |          2 |      500.00
+ Yıldız Avcıları                | 2026-10-01 |          1 |      400.00
+ Yıldız Avcıları: Kayıp Gezegen | 2026-10-01 |          3 |      300.00
+ Sessiz Orman                   | 2026-09-01 |          2 |      500.00
+ Yıldız Avcıları                | 2026-09-01 |          4 |     1500.00
+ Yıldız Avcıları                | 2026-08-01 |          2 |      800.00
+(9 rows)
+
+-- Başka yayıncının ürününü değiştirme denemesi: RLS yüzünden 0 satır
+UPDATE products SET base_price = 1 WHERE publisher_id <> 20153;
+UPDATE 0
+-- Sipariş tablosu tamamen kapalı
+SELECT count(*) FROM orders;
+ERROR:  permission denied for table orders
+ROLLBACK;
+ROLLBACK

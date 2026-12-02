@@ -1,0 +1,87 @@
+-- Adım 10: analitik sorgu 7 (ilk 20 satır; süre \timing satırında)
+-- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+
+SET search_path TO store;
+SET
+\timing on
+Timing is on.
+SELECT * FROM (
+-- Sorgu 7
+-- Soru: Ülkesinin ortalamasından fazla harcayan oyuncular ve en çok oynadıkları tür.
+-- Yapılar: CTE'de net harcama (wallet_transactions: harcamalar eksi iadeler);
+--          korelasyonlu alt sorgu (oyuncunun ülkesinin ortalaması; country_avg CTE'sinden);
+--          play_sessions–game_genres–genres JOIN ve ROW_NUMBER() ile en çok oynanan tür.
+-- İndeksler: ix_wallet_tx_player_created, ix_play_sessions_player_game.
+-- Not: Birden fazla türü olan oyunun süresi her türüne sayılır.
+-- Performans notu: Korelasyonlu alt sorgu ilk sürümde doğrudan spending CTE'sinin
+--      ortalamasını alıyordu; her oyuncu için 20.000 satır tarandığı için sorgu ~19 sn
+--      sürdü. Ülke ortalamaları country_avg CTE'sinde bir kez hesaplanır, alt sorgu yine
+--      oyuncunun ülkesine bağlıdır (korelasyonlu) ama 7 satırlık tabloyu tarar.
+WITH spending AS (
+    SELECT pl.user_id                           AS player_id,
+           u.username,
+           u.country,
+           -sum(w.amount)                       AS spent
+      FROM players pl
+      JOIN users u                ON u.user_id = pl.user_id
+      JOIN wallet_transactions w  ON w.player_id = pl.user_id
+     WHERE w.tx_type IN ('PURCHASE', 'REFUND')
+     GROUP BY pl.user_id, u.username, u.country
+),
+country_avg AS (
+    SELECT country, avg(spent) AS avg_spent
+      FROM spending
+     GROUP BY country
+),
+genre_minutes AS (
+    SELECT s.player_id,
+           g.name                               AS genre,
+           sum(EXTRACT(EPOCH FROM (s.end_time - s.start_time))) / 60 AS minutes,
+           ROW_NUMBER() OVER (PARTITION BY s.player_id
+                              ORDER BY sum(EXTRACT(EPOCH FROM (s.end_time - s.start_time))) DESC,
+                                       g.name) AS rn
+      FROM play_sessions s
+      JOIN game_genres gg ON gg.game_id = s.game_id
+      JOIN genres g       ON g.genre_id = gg.genre_id
+     GROUP BY s.player_id, g.name
+)
+SELECT sp.username,
+       sp.country,
+       sp.spent,
+       round((SELECT ca.avg_spent
+                FROM country_avg ca
+               WHERE ca.country = sp.country), 2) AS country_avg,
+       gm.genre                                   AS top_genre
+  FROM spending sp
+  LEFT JOIN genre_minutes gm ON gm.player_id = sp.player_id AND gm.rn = 1
+ WHERE sp.spent > (SELECT ca.avg_spent
+                     FROM country_avg ca
+                    WHERE ca.country = sp.country)
+ ORDER BY sp.spent DESC, sp.username
+ LIMIT 50
+) sonuc LIMIT 20;
+    username    | country |  spent   | country_avg | top_genre 
+----------------+---------+----------+-------------+-----------
+ selin788       | GB      | 72384.39 |     2674.73 | Aksiyon
+ annajones3     | TR      | 58216.73 |     2482.38 | Aksiyon
+ jamesaydin2    | TR      | 57937.91 |     2482.38 | Aksiyon
+ emre2705       | TR      | 56244.00 |     2482.38 | Aksiyon
+ simsekebru79   | US      | 54086.64 |     2585.48 | Macera
+ gizemaydin3    | DE      | 53735.40 |     2435.99 | Aksiyon
+ iremucar3      | TR      | 51724.37 |     2482.38 | Macera
+ selinjansen3   | US      | 51554.90 |     2585.48 | Aksiyon
+ serkan5895     | US      | 51128.93 |     2585.48 | Aksiyon
+ nazliacar      | TR      | 49014.37 |     2482.38 | Strateji
+ mertaksoy2     | TR      | 48949.08 |     2482.38 | Aksiyon
+ sophie96       | TR      | 48722.97 |     2482.38 | Macera
+ falconsophie24 | US      | 44078.40 |     2585.48 | Aksiyon
+ mehmet6277     | TR      | 41969.35 |     2482.38 | Aksiyon
+ derya9119      | TR      | 41855.02 |     2482.38 | Aksiyon
+ atesasli64     | TR      | 41123.16 |     2482.38 | Macera
+ emrekaya       | US      | 41072.75 |     2585.48 | Aksiyon
+ ecesmith4      | TR      | 40938.33 |     2482.38 | Aksiyon
+ zeynepsahin2   | TR      | 39875.63 |     2482.38 | Aksiyon
+ elvin9257      | TR      | 37678.49 |     2482.38 | Aksiyon
+(20 rows)
+
+Time: 1826,694 ms (00:01,827)

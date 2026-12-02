@@ -1,0 +1,57 @@
+-- Adım 11: son 50 cüzdan hareketi (ix_wallet_tx_player_created), indeksli ve indekssiz plan
+-- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+
+SET search_path TO store;
+SET
+-- 1) İndeksler açık
+BEGIN;
+BEGIN
+EXPLAIN (ANALYZE, BUFFERS) SELECT tx_id, created_at, tx_type, amount FROM wallet_transactions WHERE player_id = 13797 ORDER BY created_at DESC LIMIT 50;
+                                                                              QUERY PLAN                                                                               
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..188.15 rows=50 width=29) (actual time=0.892..1.139 rows=50 loops=1)
+   Buffers: shared hit=37 read=2
+   ->  Index Scan Backward using ix_wallet_tx_player_created on wallet_transactions  (cost=0.42..1314.50 rows=350 width=29) (actual time=0.887..1.126 rows=50 loops=1)
+         Index Cond: (player_id = 13797)
+         Buffers: shared hit=37 read=2
+ Planning:
+   Buffers: shared hit=124
+ Planning Time: 2.277 ms
+ Execution Time: 1.307 ms
+(9 rows)
+
+ROLLBACK;
+ROLLBACK
+-- 2) Performans ekranındaki gibi: indeks kullanımı yalnızca bu transaction'da kapalı
+BEGIN;
+BEGIN
+SET LOCAL enable_indexscan = off;
+SET
+SET LOCAL enable_indexonlyscan = off;
+SET
+SET LOCAL enable_bitmapscan = off;
+SET
+EXPLAIN (ANALYZE, BUFFERS) SELECT tx_id, created_at, tx_type, amount FROM wallet_transactions WHERE player_id = 13797 ORDER BY created_at DESC LIMIT 50;
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5184.80..5190.55 rows=50 width=29) (actual time=53.790..57.542 rows=50 loops=1)
+   Buffers: shared hit=2285
+   ->  Gather Merge  (cost=5184.80..5208.49 rows=206 width=29) (actual time=53.788..57.520 rows=50 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=2285
+         ->  Sort  (cost=4184.79..4185.31 rows=206 width=29) (actual time=23.531..23.534 rows=25 loops=2)
+               Sort Key: created_at DESC
+               Sort Method: top-N heapsort  Memory: 32kB
+               Buffers: shared hit=2285
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               ->  Parallel Seq Scan on wallet_transactions  (cost=0.00..4177.95 rows=206 width=29) (actual time=13.938..23.374 rows=157 loops=2)
+                     Filter: (player_id = 13797)
+                     Rows Removed by Filter: 131098
+                     Buffers: shared hit=2248
+ Planning Time: 0.054 ms
+ Execution Time: 57.586 ms
+(17 rows)
+
+ROLLBACK;
+ROLLBACK

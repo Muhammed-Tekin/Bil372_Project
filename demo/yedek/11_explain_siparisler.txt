@@ -1,0 +1,52 @@
+-- Adım 11: son 20 sipariş (ix_orders_buyer_date), indeksli ve indekssiz plan
+-- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+
+SET search_path TO store;
+SET
+-- 1) İndeksler açık
+BEGIN;
+BEGIN
+EXPLAIN (ANALYZE, BUFFERS) SELECT order_id, order_date, total_amount, status FROM orders WHERE buyer_id = 13797 ORDER BY order_date DESC LIMIT 20;
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..73.05 rows=20 width=28) (actual time=0.186..0.235 rows=20 loops=1)
+   Buffers: shared hit=19 read=1
+   ->  Index Scan Backward using ix_orders_buyer_date on orders  (cost=0.42..715.83 rows=197 width=28) (actual time=0.184..0.231 rows=20 loops=1)
+         Index Cond: (buyer_id = 13797)
+         Buffers: shared hit=19 read=1
+ Planning:
+   Buffers: shared hit=109
+ Planning Time: 1.541 ms
+ Execution Time: 0.303 ms
+(9 rows)
+
+ROLLBACK;
+ROLLBACK
+-- 2) Performans ekranındaki gibi: indeks kullanımı yalnızca bu transaction'da kapalı
+BEGIN;
+BEGIN
+SET LOCAL enable_indexscan = off;
+SET
+SET LOCAL enable_indexonlyscan = off;
+SET
+SET LOCAL enable_bitmapscan = off;
+SET
+EXPLAIN (ANALYZE, BUFFERS) SELECT order_id, order_date, total_amount, status FROM orders WHERE buyer_id = 13797 ORDER BY order_date DESC LIMIT 20;
+                                                     QUERY PLAN                                                      
+---------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2095.22..2095.27 rows=20 width=28) (actual time=12.303..12.309 rows=20 loops=1)
+   Buffers: shared hit=843
+   ->  Sort  (cost=2095.22..2095.71 rows=197 width=28) (actual time=12.302..12.304 rows=20 loops=1)
+         Sort Key: order_date DESC
+         Sort Method: top-N heapsort  Memory: 27kB
+         Buffers: shared hit=843
+         ->  Seq Scan on orders  (cost=0.00..2089.98 rows=197 width=28) (actual time=6.693..12.174 rows=194 loops=1)
+               Filter: (buyer_id = 13797)
+               Rows Removed by Filter: 99822
+               Buffers: shared hit=840
+ Planning Time: 0.044 ms
+ Execution Time: 12.329 ms
+(12 rows)
+
+ROLLBACK;
+ROLLBACK

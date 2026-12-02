@@ -1,0 +1,19 @@
+-- Adım 12: siparişi olan oyuncuyu silme denemesi (RESTRICT)
+-- Üretildi: 02.12.2026 19:29, demo/yedek_uret.py
+
+SET search_path TO store;
+SET
+SELECT count(*) AS siparis_sayisi FROM orders WHERE buyer_id = 20151;
+ siparis_sayisi 
+----------------
+              3
+(1 row)
+
+BEGIN;
+BEGIN
+-- Siparişi olan oyuncu silinemez: orders.buyer_id ON DELETE RESTRICT
+DELETE FROM users WHERE user_id = 20151;
+ERROR:  update or delete on table "players" violates foreign key constraint "orders_buyer_id_fkey" on table "orders"
+DETAIL:  Key (user_id)=(20151) is still referenced from table "orders".
+ROLLBACK;
+ROLLBACK

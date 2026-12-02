@@ -1,0 +1,61 @@
+-- Adım 10: analitik sorgu 1 (ilk 20 satır; süre \timing satırında)
+-- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+
+SET search_path TO store;
+SET
+\timing on
+Timing is on.
+SELECT * FROM (
+-- Sorgu 1
+-- Soru: Hangi türler en çok gelir getiriyor ve o türde oyuncu başına ne kadar oynanıyor?
+--       Yalnızca 500'den fazla satışı olan türler.
+-- Yapılar: genres–game_genres–products–order_items–refunds JOIN; CTE'de tür başına
+--          oynama süresi (play_sessions–game_genres) ve korelasyonlu alt sorgu;
+--          GROUP BY + HAVING.
+-- İndeksler: ix_order_items_product (ürün → satış), ix_play_sessions_player_game.
+-- Not: Gelir nettir (onaylanan iadeler düşülür). Yalnızca oyun satışları sayılır; DLC'lerin
+--      türü yoktur. Birden fazla türü olan oyunun satışı her türüne sayılır.
+WITH genre_play AS (
+    SELECT gg.genre_id,
+           count(DISTINCT s.player_id)                                AS players,
+           sum(EXTRACT(EPOCH FROM (s.end_time - s.start_time))) / 60  AS minutes
+      FROM play_sessions s
+      JOIN game_genres gg ON gg.game_id = s.game_id
+     GROUP BY gg.genre_id
+)
+SELECT g.name                                   AS genre,
+       count(oi.item_id)                        AS units_sold,
+       sum(oi.unit_price)                       AS revenue,
+       round((SELECT gp.minutes / NULLIF(gp.players, 0)
+                FROM genre_play gp
+               WHERE gp.genre_id = g.genre_id), 1) AS avg_minutes_per_player
+  FROM genres g
+  JOIN game_genres gg  ON gg.genre_id = g.genre_id
+  JOIN products p      ON p.product_id = gg.game_id
+  JOIN order_items oi  ON oi.product_id = p.product_id
+  LEFT JOIN refunds r  ON r.item_id = oi.item_id AND r.status = 'APPROVED'
+ WHERE r.refund_id IS NULL
+ GROUP BY g.genre_id, g.name
+HAVING count(oi.item_id) > 500
+ ORDER BY revenue DESC
+) sonuc LIMIT 20;
+     genre     | units_sold |   revenue   | avg_minutes_per_player 
+---------------+------------+-------------+------------------------
+ Aksiyon       |      35642 | 11346746.04 |                  834.0
+ Macera        |      35195 | 11067234.12 |                  802.3
+ RPG           |      20947 |  5291490.05 |                  616.0
+ Strateji      |      17908 |  5081343.16 |                  571.2
+ Yarış         |      11839 |  4408260.47 |                  509.2
+ Nişancı       |       8871 |  3950717.38 |                  476.6
+ Simülasyon    |      13032 |  3724631.36 |                  529.9
+ Korku         |      15845 |  3432198.47 |                  547.6
+ Spor          |      10563 |  3236794.83 |                  490.2
+ Bulmaca       |       9203 |  2804801.56 |                  480.6
+ Dövüş         |       9271 |  2751316.57 |                  484.4
+ Platform      |       7917 |  2395673.95 |                  461.0
+ Kart          |       6270 |  2047984.62 |                  443.3
+ Hayatta Kalma |       6712 |  1862669.27 |                  426.1
+ Bağımsız      |       6045 |  1056279.42 |                  432.3
+(15 rows)
+
+Time: 5071,910 ms (00:05,072)

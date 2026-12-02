@@ -1,0 +1,36 @@
+-- Adım 3: app_player bakiyeyi ve kütüphaneyi doğrudan değiştiremez
+-- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+
+SET search_path TO store;
+SET
+BEGIN;
+BEGIN
+SET LOCAL ROLE app_player;
+SET
+SELECT set_config('app.user_id', '20151', true);
+ set_config 
+------------
+ 20151
+(1 row)
+
+-- Oyuncu kendi bakiyesini görebilir...
+SELECT wallet_balance FROM v_player_profile WHERE player_id = 20151;
+ wallet_balance 
+----------------
+         800.00
+(1 row)
+
+-- ...ama doğrudan değiştiremez
+UPDATE players SET wallet_balance = 999999 WHERE user_id = 20151;
+ERROR:  permission denied for table players
+ROLLBACK;
+ROLLBACK
+BEGIN;
+BEGIN
+SET LOCAL ROLE app_player;
+SET
+-- Kütüphaneye doğrudan ekleme de yasak
+INSERT INTO library (player_id, product_id, source) VALUES (20151, 1, 'PURCHASE');
+ERROR:  permission denied for table library
+ROLLBACK;
+ROLLBACK
