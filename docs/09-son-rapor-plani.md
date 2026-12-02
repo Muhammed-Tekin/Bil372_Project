@@ -60,11 +60,11 @@ Metin taslağı `rapor/bolum7_sonuc.md`: 7.1 yapılanlar (sayılarla), 7.2 karş
 
 Bölüm 5'te (T) işaretli kısımlar kodla karşılaştırıldı; bölüm 7.2'ye T'nin eklemeleri yazıldı.
 
-- `rapor/bolum6_uygulama.md`: üç rolün bütün ekranları (Şekil 6.1–6.23) ve iki örnek kullanım: sepetle satın alma (reddedilen ve başarılı transaction) ve iade talebi ile onayı. Görüntüler 2 Aralık'ta demo hesaplarıyla alındı (31 dosya, `rapor/ekran/NN_ad.jpg`); koyu temadaki üç küçük hata düzeltildikten sonra Şekil 6.5, 6.9, 6.11 ve 6.24 yeniden alındı. Bu akışlar demo verisini değiştirdiği için demodan önce `data-gen/demo.sql` tekrar çalıştırılmalı.
+- `rapor/bolum6_uygulama.md`: üç rolün bütün ekranları (kısaltmadan sonra Şekil 6.1–6.18) ve iki örnek kullanım: sepetle satın alma (reddedilen ve başarılı transaction) ve iade talebi ile onayı. Görüntüler 2 Aralık'ta demo hesaplarıyla alındı (31 dosya, `rapor/ekran/NN_ad.jpg`); koyu temadaki üç küçük hata düzeltildikten sonra Şekil 6.5, 6.9, 6.11 ve 6.24 yeniden alındı. Bu akışlar demo verisini değiştirdiği için demodan önce `data-gen/demo.sql` tekrar çalıştırılmalı.
 
 ## Rapor belgesi (M, 2 Aralık)
 
-Bölüm taslakları `rapor/rapor_olustur.py` ile tek belgede birleşir: `rapor/BIL372_Son_Rapor.docx` (stiller ara rapordan, kapak, içindekiler, sayfa numaraları; 8 bölüm, 73 sayfa). PDF için `rapor/pdf_olustur.ps1` Word'de içindekileri günceller ve `rapor/BIL372_Son_Rapor.pdf`'i yazar. Metin değişikliği `.md` dosyalarında yapılır, sonra iki komut yeniden çalıştırılır:
+Bölüm taslakları `rapor/rapor_olustur.py` ile tek belgede birleşir: `rapor/BIL372_Son_Rapor.docx` (stiller ara rapordan, kapak, içindekiler, sayfa numaraları; 8 bölüm, 58 sayfa). PDF için `rapor/pdf_olustur.ps1` Word'de içindekileri günceller ve `rapor/BIL372_Son_Rapor.pdf`'i yazar. Metin değişikliği `.md` dosyalarında yapılır, sonra iki komut yeniden çalıştırılır:
 
 ```
 python rapor/rapor_olustur.py
@@ -72,6 +72,8 @@ powershell -ExecutionPolicy Bypass -File rapor/pdf_olustur.ps1
 ```
 
 Bölüm 3'ün metni bu adımda yazıldı (`rapor/bolum3_kavramsal.md`: ara rapor bölüm 4 + 1 Aralık karşılaştırması); bölüm 4'ün şema diyagramları metne resim olarak eklendi. Bölüm 5'teki "(T)" işaretleri belgede çıkarılır.
+
+**Kısaltma (2 Aralık, 73 → 58 sayfa):** ekran görüntüleri 11 cm, EER 13 cm, şema 14,5 cm genişlikte; bölüm 6'dan 7 görüntü çıkarıldı (değerlendirme, indirimli ürün, hediye sepeti, talep bekliyor, koyu tema ayarları, yayıncı başarımları, yeni yayıncı penceresi; açıklamaları kalan şekillere taşındı, şekiller 6.1–6.24); 5.7'deki "Ölçülen etki" sütunu (5.8'deki tabloyla aynı) ve 5.9'daki iki test satırı çıkarıldı; 3.10 tek paragrafa indi. Bölüm 3 ve 4'ün diyagramları okunaklı kalsın diye daha fazla küçültülmedi.
 
 ## Bölüm 5'in alt başlıkları
 
