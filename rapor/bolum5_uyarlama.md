@@ -124,15 +124,17 @@ Satır sayıları 1 Aralık'ta ölçüldü; `demo.sql`'in eklediği demo hesapla
 
 Birincil anahtar, UNIQUE ve EXCLUDE kısıtları indekslerini kendileri oluşturur. `sql/05_indexes.sql` bunlara ek olarak yedi B-tree indeks tanımlar. Her biri için ekranların ve sorguların yaptığı aramalar esas alındı; etkileri 5.8'de ölçüldü.
 
-| İndeks | Hızlandırdığı iş | Ölçülen etki |
-| --- | --- | --- |
-| `ix_play_sessions_player_game` (player_id, game_id) | Oyuncunun bir oyundaki toplam süresi: iade uygunluğu, değerlendirme trigger'ı, kütüphane; sorgu 6'nın NOT EXISTS araması. Bileşik yabancı anahtarın indeksi PostgreSQL'de kendiliğinden oluşmaz; iade sonrası CASCADE silmeyi de hızlandırır | Tekil arama ~1.170×; sorgu 6'da 1,6× |
-| `ix_play_sessions_start_time` (start_time) | Tarih aralığına göre oynama: sorgu 5, son haftanın oyunları | Dar aralıkta 1,5×; sorgu 5'te (son 6 ay, oturumların %56'sı) kullanılmıyor |
-| `ix_orders_buyer_date` (buyer_id, order_date) | Siparişlerim ekranı, sorgu 7 | ~210× |
-| `ix_order_items_product` (product_id) | Yayıncı satış raporu (`v_publisher_sales`), sorgu 1–3 | Tipik yayıncıda 8,3×; en büyük yayıncıda (satışların %19'u) kullanılmıyor |
-| `ix_player_achievements_game_ach` (game_id, ach_no) | Başarım açılma sayıları ve nadirlik yüzdesi, sorgu 4 | Tek oyunda 3,1×; sorgu 4'te 1,1× |
-| `ix_wallet_tx_player_created` (player_id, created_at) | Cüzdan ekranı (hareketler tarih sırasıyla) | ~430× |
-| `ix_discounts_product_period` (product_id, start_at, end_at) | Bir ürünün o anki indirimi (`v_catalog`, sorgu 3) | Gereksiz: indeks olmadan aynı aramayı EXCLUDE kısıtının GiST indeksi 0,06 ms'de yapıyor |
+| İndeks | Hızlandırdığı iş |
+| --- | --- |
+| `ix_play_sessions_player_game` (player_id, game_id) | Oyuncunun bir oyundaki toplam süresi: iade uygunluğu, değerlendirme trigger'ı, kütüphane; sorgu 6'nın NOT EXISTS araması. Bileşik yabancı anahtarın indeksi PostgreSQL'de kendiliğinden oluşmaz; iade sonrası CASCADE silmeyi de hızlandırır |
+| `ix_play_sessions_start_time` (start_time) | Tarih aralığına göre oynama: sorgu 5, son haftanın oyunları |
+| `ix_orders_buyer_date` (buyer_id, order_date) | Siparişlerim ekranı, sorgu 7 |
+| `ix_order_items_product` (product_id) | Yayıncı satış raporu (`v_publisher_sales`), sorgu 1–3 |
+| `ix_player_achievements_game_ach` (game_id, ach_no) | Başarım açılma sayıları ve nadirlik yüzdesi, sorgu 4 |
+| `ix_wallet_tx_player_created` (player_id, created_at) | Cüzdan ekranı (hareketler tarih sırasıyla) |
+| `ix_discounts_product_period` (product_id, start_at, end_at) | Bir ürünün o anki indirimi (`v_catalog`, sorgu 3) |
+
+İndekslerin ölçülen etkisi 5.8'deki indeks karşılaştırması tablosundadır. Tekil aramalarda 200–1.200 kat hızlandırırken büyük analitik sorgularda etkileri küçüktür; `ix_discounts_product_period` ise gereksiz çıkmıştır, çünkü EXCLUDE kısıtının GiST indeksi aynı aramayı yapar.
 
 ## 5.8 Sorgu tasarımları
 
@@ -306,12 +308,10 @@ COMMIT   (hata varsa ROLLBACK)
 
 | Test | Senaryo | Sonuç |
 | --- | --- | --- |
-| T-07 | Başarılı satın alma | Sipariş, kalemler, kütüphane, hareket ve bakiye tutarlı |
 | T-08 | Bakiyesi yetmeyen sepet | `GS001`, hiçbir kayıt kalmadı |
 | T-09 | Üçüncü ürünü zaten sahip olunan sepet | `GS002`, ilk iki ürün ve bakiye geri alındı |
 | T-11 | İki `psql` oturumunda aynı oyuncu için eşzamanlı satın alma; birincisi COMMIT etmeden ikincisi başlar, bakiye yalnızca birine yeter (`sql/tests/t11/`) | İkinci oturum `FOR UPDATE` kilidinde bekledi; birincisi commit edince bakiye yetersiz hatasıyla geri alındı |
 | K-05 | Aynı kalem için iki oturumda eşzamanlı iade talebi | İkinci oturum `GS013` aldı, tabloda tek talep kaldı |
 | T-26, T-27 | İade onayı (DLC'li oyun dahil), geç onay | Bakiye, kütüphane ve sipariş durumu doğru; DLC'ler otomatik iade edildi |
-| T-22 | Arayüzden T-08 ve T-09 | Türkçe mesaj; bakiye ve kütüphane değişmedi |
 
-Bütün transaction ve rol testleri geçti: `test_purchase_roles.sql` 12/12, `test_refunds_sessions.sql` 12/12, `test_constraints.sql` 6/6.
+Başarılı satın alma (T-07) ve arayüzden yapılan aynı denemeler (T-22) de dahil bütün transaction ve rol testleri geçti: `test_purchase_roles.sql` 12/12, `test_refunds_sessions.sql` 12/12, `test_constraints.sql` 6/6.
