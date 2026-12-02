@@ -104,7 +104,7 @@ Bölüm planı ve kaynakları: [09 Son rapor planı](09-son-rapor-plani.md)
 - [ ] Demo bilgisayarında sıfırdan kurulum README ile denendi (T)
 - [ ] [08 Demo senaryosu](08-demo-senaryosu.md) baştan sona bir kez prova edildi (M, T)
 - [ ] Veri ve indeksler demo öncesinde yüklü; yedek (`pg_dump`) alındı (T)
-- [ ] Bir şey çalışmazsa gösterilecek ekran görüntüleri ve EXPLAIN çıktıları hazır (M)
+- [x] Bir şey çalışmazsa gösterilecek ekran görüntüleri ve EXPLAIN çıktıları hazır (M) — 2 Aralık; [demo/README.md](../demo/README.md): 12 adımın her biri için psql çıktısı (`demo/yedek/`, `demo/yedek_uret.py` ile üretilir) veya ekran görüntüsü (`rapor/ekran/`). Demo günü `demo.sql`'den sonra yeniden üretilmeli
 
 ## 7. Teslim — 3 Aralık
 
