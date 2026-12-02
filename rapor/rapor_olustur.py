@@ -112,7 +112,7 @@ def cover(doc):
     r = p.add_run("İçindekiler")
     r.bold = True
     r.font.size = Pt(16)
-    add_field(doc.add_paragraph(), 'TOC \\o "1-2" \\h \\z \\u')
+    add_field(doc.add_paragraph(), 'TOC \\o "1-1" \\h \\z \\u')   # yalnızca bölüm başlıkları
 
 
 # ---------------------------------------------------------------- satır içi biçim
@@ -263,6 +263,52 @@ def image(doc, src, caption=None):
         r.italic = True
 
 
+GRID_IMAGE_CM = 7.9      # yan yana iki ekran görüntüsü
+
+
+def figure_at(lines, i):
+    """i. satır bir resimse (yol, alt metin, açıklama paragrafı, sonraki satır) döndürür."""
+    m = re.match(r"!\[([^\]]*)\]\(([^)]+)\)", lines[i].strip())
+    if not m:
+        return None
+    j = next_nonblank(lines, i + 1)
+    caption = None
+    if j < len(lines) and lines[j].strip().startswith("*Şekil"):
+        caption = lines[j].strip()
+        j += 1
+    return m.group(2), m.group(1), caption, j
+
+
+def next_nonblank(lines, j):
+    while j < len(lines) and not lines[j].strip():
+        j += 1
+    return j
+
+
+def figure_grid(doc, figures):
+    """Ekran görüntülerini iki sütunlu, çerçevesiz bir tabloda yan yana dizer."""
+    t = doc.add_table(rows=1, cols=2)
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for k, (src, alt, caption) in enumerate(figures):
+        cell = t.cell(0, k)
+        cell.width = Cm(TEXT_WIDTH_CM / 2)
+        p = cell.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_after = Pt(2)
+        p.add_run().add_picture(str((RAPOR / src).resolve()), width=Cm(GRID_IMAGE_CM))
+        c = cell.add_paragraph()
+        c.paragraph_format.space_after = Pt(0)
+        if caption:
+            inline(c, caption)
+        else:
+            c.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            inline(c, f"*{alt}.*")
+        for r in c.runs:
+            r.font.size = Pt(9)
+    t.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+    doc.add_paragraph().paragraph_format.space_after = Pt(0)
+
+
 def code(doc, lines):
     for i, line in enumerate(lines):
         p = doc.add_paragraph(style="Code")
@@ -307,12 +353,22 @@ def section(doc, md_path, first):
             code(doc, block)
             i += 1
             continue
-        m = re.match(r"!\[([^\]]*)\]\(([^)]+)\)", stripped)
-        if m:
-            following = next((x.strip() for x in lines[i + 1:] if x.strip()), "")
-            caption = m.group(1) if not following.startswith("*Şekil") else None
-            image(doc, m.group(2), caption)
-            i += 1
+        fig = figure_at(lines, i)
+        if fig:
+            src, alt, caption, j = fig
+            # Arka arkaya iki ekran görüntüsü (arada başlık yoksa) yan yana dizilir
+            k = next_nonblank(lines, j)
+            other = figure_at(lines, k) if k < len(lines) else None
+            if src.startswith("ekran/") and other and other[0].startswith("ekran/"):
+                figure_grid(doc, [(src, alt, caption), other[:3]])
+                i = other[3]
+                continue
+            image(doc, src, None if caption else alt)
+            if caption:
+                p = doc.add_paragraph()
+                p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+                inline(p, caption)
+            i = j
             continue
         if stripped.startswith("|"):
             rows = []
