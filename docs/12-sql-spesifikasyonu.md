@@ -196,6 +196,7 @@ purchase_item(p_order_id integer, p_product_id integer, p_recipient_id integer D
 7. Ödenen fiyatı hesapla; bakiye yetmiyorsa `GS001` (BR-02).
 8. Bakiyeden fiyatı düş.
 9. `order_items` satırını, ardından alıcı için `library` satırını ekle (`source` = alıcı ödeyense `PURCHASE`, değilse `GIFT`).
+10. Alıcının istek listesinde bu ürün varsa sil (BR-19; 2 Aralık). Hediyede alıcının satırı silinir; oyuncu başkasının istek listesine yazamadığı için bu adım fonksiyondadır.
 
 ### finalize_order
 
