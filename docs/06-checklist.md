@@ -88,14 +88,14 @@ Ayrıntılar: [13 Veri üretimi](13-veri-uretimi.md)
 
 Bölüm planı ve kaynakları: [09 Son rapor planı](09-son-rapor-plani.md)
 
-- [ ] 1. Gerçek dünya probleminin tanımı (T)
-- [ ] 2. Gereksinim analizi (ara rapordan güncellenerek) (T)
+- [x] 1. Gerçek dünya probleminin tanımı (T) — 2 Aralık; taslak `rapor/bolum1_problem.md`; rapor belgesine aktarılacak
+- [x] 2. Gereksinim analizi (ara rapordan güncellenerek) (T) — 2 Aralık; taslak `rapor/bolum2_gereksinimler.md` (BR-01–BR-18, FR-01–FR-21, NFR, ders şartları, ara rapordan değişenler); rapor belgesine aktarılacak
 - [x] 3. Kavramsal tasarım: EER diyagramları (ara rapordan; şema değiştiyse güncelle) (M) — 1 Aralık; diyagramlar yeniden çizildi (`rapor/eer/`), ara raporla karşılaştırma [09](09-son-rapor-plani.md)'da; rapor belgesine aktarılacak
 - [x] 4. Mantıksal tasarım: şema diyagramı, EER → tablo dönüşüm adımları, fonksiyonel bağımlılıklar ve normalizasyon (M) — 1 Aralık; taslak `rapor/bolum4_mantiksal_tasarim.md`, şema diyagramları `rapor/sema/`; rapor belgesine aktarılacak
-- [x] 5. Uyarlama: yazılım/donanım/VTYS bilgileri, tablolar, view'lar, veri yükleme, indeksler, sorgular ve maliyet analizleri (M, T) — 1 Aralık; taslak `rapor/bolum5_uyarlama.md` (M); (T) işaretli kısımlar (sorgu 5–7, `v_achievement_stats`, `v_library`) Mustafa'nın kontrolünü bekliyor; rapor belgesine aktarılacak
-- [ ] 6. Uygulama tanıtımı ve örnek kullanım: ekran görüntüleri (T)
-- [x] 7. Sonuç (M) — 1 Aralık; taslak `rapor/bolum7_sonuc.md`; Mustafa kendi kısımlarıyla ilgili ekleme yapabilir; rapor belgesine aktarılacak
-- [ ] 8. Referanslar (T)
+- [x] 5. Uyarlama: yazılım/donanım/VTYS bilgileri, tablolar, view'lar, veri yükleme, indeksler, sorgular ve maliyet analizleri (M, T) — 1 Aralık; taslak `rapor/bolum5_uyarlama.md` (M); (T) işaretli kısımlar (sorgu 5–7, `v_achievement_stats`, `v_library`) 2 Aralık'ta kodla karşılaştırıldı (T): `v_library`'nin kullanıldığı ekranlar tamamlandı, sorgu 5'in tarih aralığı açıklandı; rapor belgesine aktarılacak
+- [x] 6. Uygulama tanıtımı ve örnek kullanım: ekran görüntüleri (T) — 2 Aralık; taslak `rapor/bolum6_uygulama.md` (21 ekran, satın alma ve iade akışı adım adım); 31 ekran görüntüsü `rapor/ekran/` klasöründe; rapor belgesine aktarılacak
+- [x] 7. Sonuç (M) — 1 Aralık; taslak `rapor/bolum7_sonuc.md`; 2 Aralık'ta 7.2'ye T'nin eklemeleri (iade kurallarının zamanı ve yetkisi, kısıt hatalarının mesajları, sorgu 5–6); rapor belgesine aktarılacak
+- [x] 8. Referanslar (T) — 2 Aralık; taslak `rapor/bolum8_referanslar.md`; rapor belgesine aktarılacak
 - [ ] Ara rapordan bu yana değişenler raporda tutarlı: fonksiyon adları (TK-04), 1 saat değerlendirme kuralı, FR-4'teki "mağazadan kaldırılmışsa" cümlesinin düzeltilmesi (S-02), iade sonrası silinen kayıtlar (TK-13) (M)
 - [ ] Rapor PDF olarak dışa aktarıldı ve baştan sona okundu (M, T)
 
