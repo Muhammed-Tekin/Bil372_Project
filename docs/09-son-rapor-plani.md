@@ -52,6 +52,16 @@ Metin taslağı `rapor/bolum5_uyarlama.md`, aşağıdaki 5.1–5.9 başlıkları
 
 Metin taslağı `rapor/bolum7_sonuc.md`: 7.1 yapılanlar (sayılarla), 7.2 karşılaşılan sorunlar ve çözümleri (açık sorular, RLS ile işlev çatışması, K-01/K-02, K-10, veri tutarlılığı, S-10), 7.3 öğrendiklerimiz, 7.4 geliştirme önerileri. Sayılar 1 Aralık'ta depodan ve `game_store`'dan sayıldı (commit sayısı merge'ler hariç). Mustafa kendi kısımlarıyla ilgili ekleme yapmalı.
 
+## Bölüm 1, 2 ve 8: taslak hazır (T, 2 Aralık)
+
+- `rapor/bolum1_problem.md`: domain, problem (tutarlılık, kurala bağlı işlemler, büyük tablolarda analiz), miniworld, kullanıcılar, kavramlar, kapsam. Ara rapor bölüm 2'den genişletildi; sayılar bölüm 5.6 ile aynı.
+- `rapor/bolum2_gereksinimler.md`: BR-01–BR-18 (nerede zorlandığı ve testi), FR-01–FR-21 (ekran ve veritabanı karşılığı), NFR-01–NFR-08, ders şartlarıyla eşleştirme, ara rapordan bu yana değişenler (BR-04b, S-02, TK-13, hediye kuralları, BR-17, FR-21, TK-04).
+- `rapor/bolum8_referanslar.md`: Elmasri–Navathe, bcrypt makalesi, PostgreSQL 16, pgJDBC, Java SE 21, JavaFX 21, Maven, Python belgeleri, domain kaynakları.
+
+Bölüm 5'te (T) işaretli kısımlar kodla karşılaştırıldı; bölüm 7.2'ye T'nin eklemeleri yazıldı.
+
+- `rapor/bolum6_uygulama.md`: üç rolün bütün ekranları (Şekil 6.1–6.23) ve iki örnek kullanım: sepetle satın alma (reddedilen ve başarılı transaction) ve iade talebi ile onayı. Görüntüler 2 Aralık'ta demo hesaplarıyla alındı (31 dosya, `rapor/ekran/NN_ad.jpg`); koyu temadaki üç küçük hata düzeltildikten sonra Şekil 6.5, 6.9, 6.11 ve 6.24 yeniden alındı. Bu akışlar demo verisini değiştirdiği için demodan önce `data-gen/demo.sql` tekrar çalıştırılmalı.
+
 ## Bölüm 5'in alt başlıkları
 
 Rehber bu başlıkları açıkça sayıyor:
