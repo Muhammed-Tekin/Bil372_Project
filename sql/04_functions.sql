@@ -227,6 +227,11 @@ BEGIN
             USING ERRCODE = 'GS002';
     END;
 
+    -- 10. Alıcının istek listesindeki aynı ürün artık gereksiz (BR-19); hediyede de
+    --     alıcının satırı silinir. Oyuncu başkasının satırını silemediği için burada.
+    DELETE FROM wishlist
+     WHERE player_id = v_recipient AND product_id = p_product_id;
+
     RETURN v_item_id;
 END;
 $$;
