@@ -11,8 +11,11 @@
     -fx-accent: #3b7ae8;
     -fx-focus-color: #5b8def;
     -fx-faint-focus-color: #5b8def22;
+    /* Odakta olmayan tablodaki seçili satır: Modena'nın açık grisi koyu zeminde açık yazıyla okunmuyordu (T, 2 Aralık) */
+    -fx-selection-bar-non-focused: #3a4a63;
 
     -app-bg: #1e2227;
+    -app-text: #e6e9ed;
     -app-surface: #2a2f36;
     -app-dark: #111418;
     -app-border: #3a4048;
