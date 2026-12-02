@@ -29,10 +29,21 @@ Kavramsal model (15 varlık, 21 ilişki) EER'den ilişkisel modele Elmasri ve Na
 
 Şema dört parçada gösterilmiştir (Şekil 4.1–4.4). Her tablo bir satır hücredir; birincil anahtar sütunları altı çizilidir; oklar yabancı anahtardan başvurulan anahtara gider, bileşik anahtarlar köşeli parantezle gruplanır. Başka parçada tanımlanan tablolar kesikli çerçeveyle ve yalnızca başvurulan sütunlarıyla çizilmiştir.
 
-- Şekil 4.1 · `rapor/sema/sema_1_kullanicilar.png`: `users`, `players`, `publishers`, `admins`, `friendships`
-- Şekil 4.2 · `rapor/sema/sema_2_katalog.png`: `products`, `discounts`, `games`, `dlcs`, `achievements`, `game_languages`, `game_genres`, `genres`
-- Şekil 4.3 · `rapor/sema/sema_3_satin_alma.png`: `orders`, `wallet_transactions`, `order_items`, `refunds`
-- Şekil 4.4 · `rapor/sema/sema_4_sahiplik.png`: `library`, `play_sessions`, `player_achievements`, `reviews`, `wishlist`
+![Şekil 4.1](sema/sema_1_kullanicilar.png)
+
+*Şekil 4.1 Şema diyagramı:* `users`, `players`, `publishers`, `admins`, `friendships`
+
+![Şekil 4.2](sema/sema_2_katalog.png)
+
+*Şekil 4.2 Şema diyagramı:* `products`, `discounts`, `games`, `dlcs`, `achievements`, `game_languages`, `game_genres`, `genres`
+
+![Şekil 4.3](sema/sema_3_satin_alma.png)
+
+*Şekil 4.3 Şema diyagramı:* `orders`, `wallet_transactions`, `order_items`, `refunds`
+
+![Şekil 4.4](sema/sema_4_sahiplik.png)
+
+*Şekil 4.4 Şema diyagramı:* `library`, `play_sessions`, `player_achievements`, `reviews`, `wishlist`
 
 ## 4.3 Aday anahtarlar ve fonksiyonel bağımlılıklar
 
