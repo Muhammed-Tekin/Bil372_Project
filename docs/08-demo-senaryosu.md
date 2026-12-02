@@ -9,7 +9,7 @@ Dönem sonu sunumu için önerilen akış. Hedef süre 15 dakika; her adım bir 
 - Demo hesapları: `demo_player`, `demo_friend`, `demo_publisher`, `demo_admin`; ayrıntılı durum [13 Veri üretimi](13-veri-uretimi.md) "demo.sql".
 - Adım 5 için sepete: "Sessiz Orman", "Yıldız Avcıları: Kayıp Gezegen", "Yıldız Avcıları" (zaten sahip → hata). Adım 6: "Yıldız Avcıları" çıkarılır, 275 TL ödenir. Demo ürünleri "Demo Oyun Stüdyosu" yayıncısına aittir; aynı adlı başka ürünler de olabilir.
 - İki `psql` penceresi eşzamanlılık gösterimi için açık; komutlar bir metin dosyasında hazır.
-- Her şeyin ekran görüntüsü ve EXPLAIN çıktısı yedek olarak bir klasörde.
+- Her şeyin ekran görüntüsü ve EXPLAIN çıktısı yedek olarak bir klasörde: [demo/README.md](../demo/README.md) adım adım listeler (psql çıktıları `demo/yedek/`, ekran görüntüleri `rapor/ekran/`). `demo.sql`'den sonra `python demo/yedek_uret.py` ile yeniden üretin.
 
 ## Akış
 
@@ -36,5 +36,5 @@ Dönem sonu sunumu için önerilen akış. Hedef süre 15 dakika; her adım bir 
 | İki kişi aynı anda alırsa? | `FOR UPDATE` satır kilidi; ikinci işlem bekler (TK-05, adım 7). |
 | Neden ORM kullanmadınız? | JDBC şartı ve transaction'ların açıkça görünmesi için (TK-02). |
 | BCNF'de misiniz? | Evet; `wallet_balance` ve `total_amount` anahtara bağlı türetilmiş değerler, bilinçli olarak saklanıyor (TK-07). |
-| İndeks hangi durumda işe yaramadı? | Ölçüm sonuçlarına göre doldurulacak ([09](09-son-rapor-plani.md) bölüm 5). |
+| İndeks hangi durumda işe yaramadı? | Tablonun büyük kısmını seçen sorgularda: sorgu 5'in "son 6 ay" filtresi oturumların %56'sını seçtiği için tarih indeksi kullanılmadı, en büyük yayıncının raporunda da (satışların %19'u) Seq Scan seçildi. `ix_discounts_product_period` ise gereksiz çıktı: EXCLUDE kısıtının GiST indeksi aynı aramayı yapıyor. Tekil aramalarda fark 200–1.000 kat (rapor bölüm 5.8). |
 | Yayıncı başkasının ürününü nasıl göremiyor? | Row Level Security, `app.user_id` oturum değişkeniyle (TK-06). |
