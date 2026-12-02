@@ -36,18 +36,7 @@ Sistem iki katmanlıdır: JavaFX masaüstü uygulaması, PostgreSQL veritabanın
 
 **Silme kuralları.** Mali kayıtlar RESTRICT ile korunur; kişisel ve bağımlı veriler CASCADE ile silinir; kullanıcılar ve ürünler normalde silinmez, `is_active` / `is_listed` ile pasife alınır. Bütün yabancı anahtarlarda `ON UPDATE CASCADE` vardır.
 
-| Yabancı anahtar | ON DELETE | Gerekçe |
-| --- | --- | --- |
-| players, publishers, admins → users | CASCADE | Alt sınıf satırı üst sınıfla birlikte silinir |
-| orders.buyer_id, order_items.recipient_id, wallet_transactions.player_id → players | RESTRICT | Sipariş, kalem ve cüzdan hareketi mali kayıttır |
-| order_items.order_id → orders | CASCADE | Kalem siparişin parçasıdır |
-| order_items.product_id, library.product_id → products; dlcs.base_game_id → games; products.publisher_id → publishers | RESTRICT | Satılmış ya da sahip olunan ürün, DLC'si olan oyun ve ürünü olan yayıncı silinemez |
-| wallet_transactions.order_id → orders; refunds.item_id → order_items | RESTRICT | Mali kayıtların bağlantısı korunur |
-| library.item_id → order_items | SET NULL | Kalem silinse de sahiplik kalır |
-| library, wishlist, friendships, play_sessions, player_achievements → players / library | CASCADE | Kişisel veri hesapla birlikte silinir |
-| reviews.player_id → players | SET NULL | Değerlendirme "silinmiş kullanıcı" olarak kalır |
-| refunds.decided_by → admins | SET NULL | Admin silinse de iade kaydı kalır |
-| games, dlcs, discounts, game_genres, game_languages, achievements → products / games / genres | CASCADE | Ürüne bağımlı kayıtlar |
+RESTRICT: siparişin alıcısı, sipariş kaleminin alıcısı ve cüzdan hareketinin sahibi (oyuncu); satılmış veya sahip olunan ürün, DLC'si olan oyun ve ürünü olan yayıncı; cüzdan hareketi ve iade ile sipariş arasındaki bağlantılar. CASCADE: alt sınıf satırları (`players`, `publishers`, `admins` → `users`), siparişin kalemleri, oyuncunun kişisel verileri (kütüphane, istek listesi, arkadaşlık, oturum, başarım) ve ürüne bağımlı kayıtlar (oyun/DLC satırı, indirim, tür, dil, başarım). SET NULL: `library.item_id` (kalem silinse de sahiplik kalır), `reviews.player_id` (değerlendirme "silinmiş kullanıcı" olarak kalır) ve `refunds.decided_by` (admin silinse de iade kaydı kalır).
 
 Bu kurallar `sql/tests/test_constraints.sql` ile denenmiştir (T-01–T-06): negatif bakiye, tekrarlanan kütüphane satırı, çakışan indirim ve sahip olunmayan oyuna oturum reddedilir; siparişli oyuncu silinemez, siparişsiz oyuncunun kişisel verileri silinir ve değerlendirmesi kalır; admin silinince iade kaydı kalır.
 
@@ -104,14 +93,7 @@ Veri `data-gen/generate.py` ile üretilir (yalnızca Python standart kütüphane
 | library | 180.237 | 2,3 sn |
 | order_items | 165.037 | 2,1 sn |
 | orders | 100.016 | 0,5 sn |
-| wishlist | 60.001 | 2,2 sn |
-| friendships | 40.001 | 0,3 sn |
-| reviews | 39.955 | 1,6 sn |
-| achievements | 30.686 | 0,2 sn |
-| users | 20.114 | 0,1 sn |
-| players | 20.007 | |
-| discounts | 5.559 | |
-| game_languages, refunds, products, game_genres, dlcs, games, publishers, genres, admins | 4.288; 4.126; 4.005; 2.729; 2.502; 1.503; 101; 15; 6 | toplam < 0,3 sn |
+| Diğer 16 tablo (en büyüğü `wishlist`, 60.001) | 235.598 | ~7 sn |
 | **Toplam** | **~1,94 milyon** | **`generate.py` ~40 sn; `load.sql` ~56 sn** |
 
 Satır sayıları 1 Aralık'ta ölçüldü; `demo.sql`'in eklediği demo hesapları ve test sırasında yapılan birkaç işlem dahildir (üretilen veri: ör. `play_sessions` 597.631). Ana işlem tabloları ara rapordaki 250.000 satır hedefini aşar (NFR-01). Yükleme süresini en çok `play_sessions` ve `player_achievements` belirler: her satırda `library`'ye bileşik yabancı anahtar kontrolü yapılır. Değerlendirme trigger'ı yükleme sırasında kapatılır (aksi halde her değerlendirme için indekssiz 600 bin satır taranırdı); kurala uyum veri testiyle ayrıca kontrol edilir.
@@ -160,7 +142,6 @@ Her sorgu en az 3 tablolu JOIN, bir alt sorgu veya CTE ve GROUP BY/HAVING ya da 
 | --- | --- | --- | --- |
 | Aksiyon | 35.642 | 11.346.746,04 | 834,0 |
 | Macera | 35.195 | 11.067.234,12 | 802,3 |
-| RPG | 20.947 | 5.291.490,05 | 616,0 |
 
 *Maliyet analizi:* En pahalı sorgu (6,3 sn). Gelir kısmı ucuzdur: `order_items` (165 bin) ve `refunds` sırayla okunup hash join yapılır, ürün ve tür eşlemesi indeksle bulunur. Süreyi `genre_play` CTE'si belirler: planlayıcı CTE'yi korelasyonlu alt sorgunun içine yerleştirir ve tür başına bir kez, 15 kez çalıştırır (`loops=15`); her seferinde 597 bin oturum taranıp `count(DISTINCT player_id)` için ~72 bin satır sıralanır (toplam ~1,07 milyon satır sıralama, disk üstü geçici dosya kullanılır). CTE'yi `MATERIALIZED` yapmak süreyi değiştirmedi (4,1 → 4,0 sn, EXPLAIN yükü olmadan); maliyet sıralamanın kendisindedir. İndeks karşılaştırması: `ix_order_items_product` kullanılmıyor, indeksli ve indekssiz süre aynı (tablonun tamamı okunuyor).
 
@@ -174,7 +155,6 @@ Her sorgu en az 3 tablolu JOIN, bir alt sorgu veya CTE ve GROUP BY/HAVING ya da 
 | --- | --- | --- | --- | --- |
 | Anadolu Digital | Son City: Son Savaş | 101 | 25.248,99 | 1 |
 | Anadolu Digital | Karanlık Fortress Origins | 38 | 22.799,62 | 2 |
-| Anadolu Digital | Hollow Legend: Uyanış | 23 | 20.699,77 | 3 |
 
 *Maliyet analizi:* Kalemler ve iadeler hash join ile birleşir; tarih filtresi için her kalemin siparişi birincil anahtar indeksiyle bulunur (162 bin döngü, sorgunun çoğu bu). Oyun başına toplam (1.430 satır) sıralanıp `RANK()` uygulanır, sonra 101 yayıncıyla birleşir. Window fonksiyonu küçük bir ara sonuç üzerinde çalıştığı için ucuzdur.
 
@@ -188,7 +168,6 @@ Her sorgu en az 3 tablolu JOIN, bir alt sorgu veya CTE ve GROUP BY/HAVING ya da 
 | --- | --- | --- | --- | --- |
 | %10–24 | 1.506 | 0,034 | 0,109 | 220,8 |
 | %25–49 | 2.007 | 0,028 | 0,088 | 219,9 |
-| %50–75 | 2.045 | 0,031 | 0,088 | 184,7 |
 
 *Maliyet analizi:* Değerlendirilecek 5.558 indirim için satışlar `ix_order_items_product` ile ürün başına aranır (indirim başına ~48 kalem); NOT EXISTS araması EXCLUDE kısıtının GiST indeksine iner. Tablonun küçük bir kısmı seçildiği için indeks yolu ucuzdur (0,46 sn).
 
@@ -215,7 +194,6 @@ Her sorgu en az 3 tablolu JOIN, bir alt sorgu veya CTE ve GROUP BY/HAVING ya da 
 | --- | --- | --- | --- | --- |
 | ahmet1026 | 2026-07-01 | 110 | | |
 | ahmet1026 | 2026-08-01 | 150 | 110 | 40 |
-| ahmet1026 | 2026-09-01 | 89 | 150 | −61 |
 
 *Maliyet analizi:* Son 6 ay oturumların ~%55'ini (305 bin satır) seçer. Planlayıcı tarih indeksini kullanmaz; seçicilik düşük olduğu için tabloyu başka bir indeks sırasıyla okur, oyuncu ve kullanıcı tablolarıyla hash join yapar, ay başına gruplar ve `LAG()` için sıralar. En yüksek tahmini maliyet sıralamalardadır (57 bin sonuç satırı). İndeks karşılaştırması: `ix_play_sessions_start_time` olsa da olmasa da aynı plan, 1,0×. Aynı indeks dar bir aralıkta (son hafta) 1,5× hızlandırıyor.
 
@@ -229,7 +207,6 @@ Her sorgu en az 3 tablolu JOIN, bir alt sorgu veya CTE ve GROUP BY/HAVING ya da 
 | --- | --- | --- |
 | nazliacar | 35 | 11.044,65 |
 | emre2705 | 34 | 11.569,66 |
-| annajones3 | 33 | 8.669,67 |
 
 *Maliyet analizi:* PostgreSQL sorguyu iki paralel işçiyle çalıştırır. Kütüphanedeki her oyun için NOT EXISTS, `ix_play_sessions_player_game` üzerinde Index Only Scan yapar (137 bin arama, tablonun kendisine gitmeden). İndeks karşılaştırması: indeksli 332 ms, indekssiz 536 ms (1,6×). İlginç bir sonuç: indeksli plan 414.730 blok, indekssiz plan 8.485 blok okuyor; buna rağmen indeksli plan daha hızlı, çünkü blokların hepsi bellekten geliyor ve her arama yalnızca küçük bir indeks aralığını tarıyor.
 
@@ -243,7 +220,6 @@ Her sorgu en az 3 tablolu JOIN, bir alt sorgu veya CTE ve GROUP BY/HAVING ya da 
 | --- | --- | --- | --- | --- |
 | selin788 | GB | 72.384,39 | 2.674,73 | Aksiyon |
 | annajones3 | TR | 58.216,73 | 2.482,38 | Aksiyon |
-| jamesaydin2 | TR | 57.937,91 | 2.482,38 | Aksiyon |
 
 *Maliyet analizi (yazım farkı):* İlk sürümde korelasyonlu alt sorgu ülke ortalamasını her oyuncu için 20.000 satırlık harcama CTE'si üzerinden yeniden hesaplıyordu; sorgu ~19 sn sürdü ve hiçbir indeks bunu düzeltemez. Ülke ortalamaları ayrı bir CTE'de bir kez hesaplanıp alt sorgu 7 satırlık bu tabloya bağlanınca süre ~2 sn'ye indi (alt sorgu hâlâ korelasyonlu: 16.549 kez çalışıyor ama her seferinde tek satır okuyor). Kalan süreyi en çok oynanan türün bulunması belirler: 600 bin oturum türlerle birleşip oyuncu ve tür başına gruplanır ve `ROW_NUMBER()` için sıralanır. Tahmini maliyetin yüksek görünmesi (634.854) CTE'lerin defalarca tarandığı varsayımından kaynaklanır; gerçek süre 2,2 sn.
 
