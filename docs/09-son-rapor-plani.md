@@ -64,7 +64,7 @@ Bölüm 5'te (T) işaretli kısımlar kodla karşılaştırıldı; bölüm 7.2'y
 
 ## Rapor belgesi (M, 2 Aralık)
 
-Bölüm taslakları `rapor/rapor_olustur.py` ile tek belgede birleşir: `rapor/BIL372_Son_Rapor.docx` (stiller ara rapordan, kapak, içindekiler, sayfa numaraları; 8 bölüm, 58 sayfa). PDF için `rapor/pdf_olustur.ps1` Word'de içindekileri günceller ve `rapor/BIL372_Son_Rapor.pdf`'i yazar. Metin değişikliği `.md` dosyalarında yapılır, sonra iki komut yeniden çalıştırılır:
+Bölüm taslakları `rapor/rapor_olustur.py` ile tek belgede birleşir: `rapor/BIL372_Son_Rapor.docx` (stiller ara rapordan, kapak, içindekiler, sayfa numaraları; 8 bölüm, 49 sayfa). PDF için `rapor/pdf_olustur.ps1` Word'de içindekileri günceller ve `rapor/BIL372_Son_Rapor.pdf`'i yazar. Metin değişikliği `.md` dosyalarında yapılır, sonra iki komut yeniden çalıştırılır:
 
 ```
 python rapor/rapor_olustur.py
@@ -74,6 +74,8 @@ powershell -ExecutionPolicy Bypass -File rapor/pdf_olustur.ps1
 Bölüm 3'ün metni bu adımda yazıldı (`rapor/bolum3_kavramsal.md`: ara rapor bölüm 4 + 1 Aralık karşılaştırması); bölüm 4'ün şema diyagramları metne resim olarak eklendi. Bölüm 5'teki "(T)" işaretleri belgede çıkarılır.
 
 **Kısaltma (2 Aralık, 73 → 58 sayfa):** ekran görüntüleri 11 cm, EER 13 cm, şema 14,5 cm genişlikte; bölüm 6'dan 7 görüntü çıkarıldı (değerlendirme, indirimli ürün, hediye sepeti, talep bekliyor, koyu tema ayarları, yayıncı başarımları, yeni yayıncı penceresi; açıklamaları kalan şekillere taşındı, şekiller 6.1–6.24); 5.7'deki "Ölçülen etki" sütunu (5.8'deki tabloyla aynı) ve 5.9'daki iki test satırı çıkarıldı; 3.10 tek paragrafa indi. Bölüm 3 ve 4'ün diyagramları okunaklı kalsın diye daha fazla küçültülmedi.
+
+**İkinci kısaltma (2 Aralık, 58 → 49 sayfa):** bölüm 6'nın ekran görüntüleri ikişer yan yana (7,9 cm); içindekiler yalnızca bölüm başlıklarını gösterir; 4.3'te yalnızca birden fazla aday anahtarı olan veya bağımlılığı açık olmayan 9 tablo, kalan 13'ü tek paragrafta; bölüm 2'deki BR tablosundan "Nerede zorlanır" ve "Test", FR tablosundan "Veritabanı karşılığı" sütunları çıkarıldı (bilgi 5.3–5.9'da ve test planında); 1.5 terimler tablosu çıkarıldı (1.6 → 1.5); 5.3'teki silme kuralları tablosu paragrafa, 5.6'daki satır tablosu 8 satıra indi, sorguların örnek çıktıları 2 satır; 7.2 dokuz paragraftan altı maddeye indi.
 
 ## Bölüm 5'in alt başlıkları
 
