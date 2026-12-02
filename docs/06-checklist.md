@@ -96,7 +96,7 @@ Bölüm planı ve kaynakları: [09 Son rapor planı](09-son-rapor-plani.md)
 - [x] 6. Uygulama tanıtımı ve örnek kullanım: ekran görüntüleri (T) — 2 Aralık; taslak `rapor/bolum6_uygulama.md` (21 ekran, satın alma ve iade akışı adım adım); 31 ekran görüntüsü `rapor/ekran/` klasöründe; rapor belgesine aktarılacak
 - [x] 7. Sonuç (M) — 1 Aralık; taslak `rapor/bolum7_sonuc.md`; 2 Aralık'ta 7.2'ye T'nin eklemeleri (iade kurallarının zamanı ve yetkisi, kısıt hatalarının mesajları, sorgu 5–6); rapor belgesine aktarılacak
 - [x] 8. Referanslar (T) — 2 Aralık; taslak `rapor/bolum8_referanslar.md`; rapor belgesine aktarılacak
-- [ ] Ara rapordan bu yana değişenler raporda tutarlı: fonksiyon adları (TK-04), 1 saat değerlendirme kuralı, FR-4'teki "mağazadan kaldırılmışsa" cümlesinin düzeltilmesi (S-02), iade sonrası silinen kayıtlar (TK-13) (M)
+- [x] Ara rapordan bu yana değişenler raporda tutarlı: fonksiyon adları (TK-04), 1 saat değerlendirme kuralı, FR-4'teki "mağazadan kaldırılmışsa" cümlesinin düzeltilmesi (S-02), iade sonrası silinen kayıtlar (TK-13) (M) — 2 Aralık; taslaklar ara rapor PDF'iyle karşılaştırıldı. Bölüm 2.5'e alıntılar düzeltildi, TK-13 gerekçesi ve 14 gün kuralının zamanı eklendi. Bölüm 5'e view (4 → 8), rol yetkileri (admin ALL, oyuncu oturum INSERT, RLS kapsamı), Faker, sorgulara eklenen CTE'ler (S-04) ve TK-06 sınırı eklendi
 - [ ] Rapor PDF olarak dışa aktarıldı ve baştan sona okundu (M, T)
 
 ## 6. Demo hazırlığı — 2 Aralık
