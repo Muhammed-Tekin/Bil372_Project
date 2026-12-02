@@ -1,6 +1,6 @@
 -- BİL372 Dijital Oyun Mağazası
 -- tests/test_purchase_roles.sql: satın alma fonksiyonları, kimlik doğrulama,
--- yetkiler ve RLS testleri (docs/07-test-plani.md: T-07–T-10, T-13, T-14, T-21, T-28, T-33)
+-- yetkiler ve RLS testleri (docs/07-test-plani.md: T-07–T-10, T-13, T-14, T-21, T-28, T-33, T-35)
 --
 -- Önkoşul: 01_schema.sql, 03_views.sql, 04_functions.sql ve 02_roles.sql çalışmış olmalı.
 -- Çalıştırma (proje kök klasöründe):
@@ -133,6 +133,42 @@ EXCEPTION
     WHEN SQLSTATE 'ZZ999' THEN NULL;
     WHEN assert_failure THEN RAISE NOTICE 'KALDI  T-07  % %', SQLSTATE, SQLERRM;
     WHEN OTHERS THEN RAISE NOTICE 'KALDI  T-07  % %', SQLSTATE, SQLERRM;
+END;
+$$;
+
+------------------------------------------------------------
+-- T-35: satın alınan ürün alıcının istek listesinden düşer (BR-19)
+------------------------------------------------------------
+
+DO $$
+DECLARE
+    v_order integer;
+BEGIN
+    -- Ali'nin listesinde Oyun 2 ve Oyun 5, Bora'nın listesinde Oyun 1 var
+    INSERT INTO store.wishlist (player_id, product_id) VALUES
+        (900011, 900102), (900011, 900105), (900012, 900101);
+
+    SET LOCAL ROLE app_player;
+    PERFORM set_config('app.user_id', '900011', true);
+    v_order := store.create_order();
+    PERFORM store.purchase_item(v_order, 900102);           -- kendine
+    PERFORM store.purchase_item(v_order, 900101, 900012);   -- Bora'ya hediye
+    PERFORM store.finalize_order(v_order);
+    RESET ROLE;
+
+    ASSERT NOT EXISTS (SELECT 1 FROM store.wishlist WHERE player_id = 900011 AND product_id = 900102),
+           'Ali''nin aldığı ürün listesinde kaldı';
+    ASSERT NOT EXISTS (SELECT 1 FROM store.wishlist WHERE player_id = 900012 AND product_id = 900101),
+           'Bora''ya hediye edilen ürün onun listesinde kaldı';
+    ASSERT EXISTS (SELECT 1 FROM store.wishlist WHERE player_id = 900011 AND product_id = 900105),
+           'alınmayan ürün listeden silinmemeli';
+
+    RAISE NOTICE 'GEÇTİ  T-35  alınan ürün alıcının istek listesinden düştü, diğerleri kaldı';
+    RAISE EXCEPTION USING ERRCODE = 'ZZ999';
+EXCEPTION
+    WHEN SQLSTATE 'ZZ999' THEN NULL;
+    WHEN assert_failure THEN RAISE NOTICE 'KALDI  T-35  % %', SQLSTATE, SQLERRM;
+    WHEN OTHERS THEN RAISE NOTICE 'KALDI  T-35  % %', SQLSTATE, SQLERRM;
 END;
 $$;
 
