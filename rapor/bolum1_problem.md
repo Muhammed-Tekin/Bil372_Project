@@ -39,21 +39,7 @@ Yöneticiler (admin) kullanıcıları arar ve gerekirse hesabı pasife alır, ya
 
 Her kullanıcının tek bir rolü vardır. Uygulama veritabanına kullanıcının rolüne karşılık gelen bir giriş rolüyle bağlanır; böylece yetkiler uygulamada değil veritabanında sınırlanır (bölüm 5.5).
 
-## 1.5 Temel kavramlar
-
-| Terim | Anlamı |
-| --- | --- |
-| Ürün | Mağazada satılan her şey; ya oyun ya DLC |
-| DLC | Bir oyuna bağlı, ayrıca satılan ek içerik; yalnızca ana oyuna sahip olan alabilir |
-| Kütüphane | Oyuncunun sahip olduğu ürünler; satın alma, hediye veya ücretsiz edinimle dolar |
-| Hediye | Alıcısı ödemeyi yapandan farklı olan sipariş kalemi |
-| Cüzdan hareketi | Bakiye yükleme, harcama veya iade kaydı; bakiye bu hareketlerin toplamıdır |
-| Oturum | Bir oyunun bir kez başlatılıp bitirilmesi |
-| Başarım | Oyunun içinde açılabilen, puanı olan hedef; nadirliği, oyuna sahip olanların yüzde kaçının açtığıdır |
-| Aktif indirim | Başlangıç ve bitiş zamanı şu anı kapsayan indirim; bir üründe en fazla bir tane olur |
-| İade uygunluğu | Alıcının toplam oynama süresinin 2 saatten, satın almadan geçen sürenin 14 günden az olması |
-
-## 1.6 Kapsam
+## 1.5 Kapsam
 
 Proje, mağazanın veri katmanını eksiksiz; uygulama katmanını ise bu veriyi kullanmaya ve dersin şartlarını göstermeye yetecek ölçüde kapsar. Gerçek bir mağazada olan ama veritabanı tasarımına katkısı olmayan konular bilinçli olarak dışarıda bırakıldı:
 
