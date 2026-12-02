@@ -4,7 +4,7 @@
 
 ## 7.1 Yapılanlar
 
-Ara raporda tasarlanan dijital oyun mağazası PostgreSQL 16 üzerinde uygulandı ve JavaFX ile bir masaüstü istemci yazıldı. Ara rapordaki 22 tablonun hepsi aynı sütunlarla gerçekleştirildi; tasarımdan sapma yalnızca ilişki adlarında ve birkaç kısıtın ayrıntısında oldu (bölüm 3).
+Ara raporda tasarlanan dijital oyun mağazası PostgreSQL 16 üzerinde uygulandı ve JavaFX ile bir masaüstü istemci yazıldı. Ara rapordaki 22 tablonun hepsi aynı sütunlarla gerçekleştirildi; şemadaki sapma yalnızca ilişki adlarında ve birkaç kısıtın ayrıntısında oldu (bölüm 3). Kurallardaki netleştirmeler bölüm 2.5'te; fonksiyon, view ve yetkilerdeki değişiklikler bölüm 5'te açıklanmıştır.
 
 | | |
 | --- | --- |
