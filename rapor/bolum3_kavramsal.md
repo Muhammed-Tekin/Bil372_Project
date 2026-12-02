@@ -98,10 +98,4 @@ EER gösteriminde çizilemeyen bazı kurallar şemada kısıt olarak yer alır (
 
 ## 3.10 Ara rapordan farklar
 
-Ara rapordaki model büyük ölçüde korunmuştur: 15 varlık, iki specialization, zayıf varlık, recursive ilişki ve 20 ilişkinin kardinalite ve katılımları uygulanan şemayla uyumludur; tabloların hiçbirine sütun eklenmemiş veya çıkarılmamıştır. Değişen üç nokta:
-
-| Konu | Ara raporda | Son durum |
-| --- | --- | --- |
-| Sahipliğin kaynağı | SAHİP OLUR yalnızca Oyuncu–Ürün arasında; `library.item_id`'nin karşılığı diyagramda yoktu | SAHİP OLUR kümelemeye alındı, SİPARİŞ KALEMİ ile SAĞLAR ilişkisi eklendi (ilişki sayısı 20 → 21; Şekil 3.6) |
-| Başarım nadirliği | Yoktu | BAŞARIM'a türetilmiş `unlock_pct` niteliği eklendi (Şekil 3.4) |
-| Türetilmiş niteliklerin yeri | "View'larda hesaplanır" (4 view) | Hangi view'da hesaplandığı yazıldı (8 view; bölüm 5.4) |
+Ara rapordaki model büyük ölçüde korunmuştur; tabloların hiçbirine sütun eklenmemiş veya çıkarılmamıştır. Üç nokta değişti: sahipliğin hangi sipariş kaleminden geldiğini göstermek için SAHİP OLUR kümelemeye alınıp SİPARİŞ KALEMİ ile SAĞLAR ilişkisi eklendi (ilişki sayısı 20 → 21; Şekil 3.6); BAŞARIM'a türetilmiş `unlock_pct` niteliği eklendi (Şekil 3.4); türetilmiş niteliklerin hangi view'da hesaplandığı yazıldı (3.6). Kurallardaki netleştirmeler bölüm 2.5'te anlatılmıştır.
