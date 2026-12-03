@@ -95,7 +95,3 @@ EER gösteriminde çizilemeyen bazı kurallar şemada kısıt olarak yer alır (
 - Cüzdan hareketinde satın alma negatif, yükleme ve iade pozitiftir; yükleme hiçbir siparişe bağlı değildir, satın alma ve iade bir siparişe bağlıdır.
 - İade beklemedeyse karar tarihi boştur; karar verildiyse doludur ve talepten sonradır.
 - Ürün indirimi %1–90 arasındadır ve aynı ürünün indirimlerinin dönemleri çakışmaz.
-
-## 3.10 Ara rapordan farklar
-
-Ara rapordaki model büyük ölçüde korunmuştur; tabloların hiçbirine sütun eklenmemiş veya çıkarılmamıştır. Üç nokta değişti: sahipliğin hangi sipariş kaleminden geldiğini göstermek için SAHİP OLUR kümelemeye alınıp SİPARİŞ KALEMİ ile SAĞLAR ilişkisi eklendi (ilişki sayısı 20 → 21; Şekil 3.6); BAŞARIM'a türetilmiş `unlock_pct` niteliği eklendi (Şekil 3.4); türetilmiş niteliklerin hangi view'da hesaplandığı yazıldı (3.6). Kurallardaki netleştirmeler bölüm 2.5'te anlatılmıştır.
