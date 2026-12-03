@@ -17,6 +17,7 @@ from pathlib import Path
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
@@ -83,6 +84,31 @@ def page_numbers(doc):
         sect.append(OxmlElement("w:titlePg"))
 
 
+REPO_URL = "https://github.com/Muhammed-Tekin/Bil372_Project"
+
+
+def add_hyperlink(paragraph, url, text):
+    """Tıklanabilir bağlantı: Word'de ve dışa aktarılan PDF'te çalışır."""
+    r_id = paragraph.part.relate_to(url, RT.HYPERLINK, is_external=True)
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("r:id"), r_id)
+    run = OxmlElement("w:r")
+    rpr = OxmlElement("w:rPr")
+    color = OxmlElement("w:color")
+    color.set(qn("w:val"), "1F5FBF")
+    rpr.append(color)
+    underline = OxmlElement("w:u")
+    underline.set(qn("w:val"), "single")
+    rpr.append(underline)
+    run.append(rpr)
+    t = OxmlElement("w:t")
+    t.text = text
+    t.set(qn("xml:space"), "preserve")
+    run.append(t)
+    link.append(run)
+    paragraph._p.append(link)
+
+
 def cover(doc):
     for _ in range(6):
         doc.add_paragraph()
@@ -106,6 +132,10 @@ def cover(doc):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.add_run("3 Aralık 2026").font.size = Pt(12)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.add_run("Kaynak kod ve belgeler: ").font.size = Pt(12)
+    add_hyperlink(p, REPO_URL, REPO_URL)
     p.add_run().add_break(WD_BREAK.PAGE)
 
     p = doc.add_paragraph()           # başlık stili değil: içindekiler kendini listelemesin
