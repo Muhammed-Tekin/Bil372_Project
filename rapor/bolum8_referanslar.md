@@ -48,3 +48,7 @@ The PostgreSQL Global Development Group, *PostgreSQL 16 Documentation*, https://
 ## Ders
 
 27. TOBB ETÜ, BİL372 dersi dönem projesi rehberi.
+
+## Proje deposu
+
+28. M. M. Tekin, M. Türker, *Bil372_Project*: kaynak kod, SQL betikleri, veri üretimi, test betikleri ve belgeler: https://github.com/Muhammed-Tekin/Bil372_Project
