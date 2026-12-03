@@ -79,6 +79,8 @@ Bölüm 3'ün metni bu adımda yazıldı (`rapor/bolum3_kavramsal.md`: ara rapor
 
 **Üçüncü kısaltma (3 Aralık, 49 → 47 sayfa):** proje rehberinin son rapor listesinde olmayan kısımlar çıkarıldı: 2.4 ders şartlarıyla eşleştirme, 2.5 ara rapordan değişenler (bölüm 2'nin girişinde bir cümle; kuralların kendisi 2.1'de), 3.10 ara rapordan farklar, 5.5'teki ara rapor farkları listesi (bir paragraf), 5.9'daki test tablosu (bir paragraf) ve metindeki iç kodlar (T-, K-, TK-, S- numaraları). Ardından bölümler arasındaki sayfa sonları kaldırıldı (47 → 44 sayfa); yalnızca bölüm 1 içindekilerden sonra yeni sayfada başlar.
 
+**Depo bağlantısı (T, 3 Aralık):** repo public yapıldı; bağlantı kapağa (tıklanabilir, `rapor_olustur.py`), 7.1'deki "Kod" satırına ve referanslara ("Proje deposu") eklendi. Belge Word'de içindekiler güncellenip PDF'e aktarıldı; sayfa sayısı değişmedi (44).
+
 ## Bölüm 5'in alt başlıkları
 
 Rehber bu başlıkları açıkça sayıyor:
