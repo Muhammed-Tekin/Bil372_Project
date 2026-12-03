@@ -12,7 +12,7 @@ Ara raporda tasarlanan dijital oyun mağazası PostgreSQL 16 üzerinde uyguland�
 | Veri | ~1,94 milyon satır sentetik veri (en büyük tablo `play_sessions`, 597 bin satır); üretim ~40 sn, yükleme ~56 sn |
 | Sorgular | 7 analitik sorgu (JOIN, alt sorgu/CTE, GROUP BY/HAVING, window fonksiyonu) ve indeks karşılaştırması |
 | Uygulama | 85 Java sınıfı (~9.000 satır), 23 FXML ekranı; oyuncu, yayıncı ve admin için 21 işlevsel gereksinim (FR-01–FR-21) |
-| Kod | SQL ~4.000 satır, Python ~1.100 satır; ortak Git deposunda 343 commit (17 Ekim – 3 Aralık, merge commit'leri hariç) |
+| Kod | SQL ~4.000 satır, Python ~1.100 satır; ortak Git deposunda (https://github.com/Muhammed-Tekin/Bil372_Project) 343 commit (17 Ekim – 3 Aralık, merge commit'leri hariç) |
 | Test | Test planındaki 35 testin hepsi geçti: SQL test betikleri (kısıtlar 6/6, satın alma ve roller 12/12, iade ve oturumlar 12/12, veri yükleme 19/19 ve 13/13) ve arayüz testleri |
 
 Ara raporda verilen sözler tutuldu: çok tablolu her yazma işlemi tek transaction'dır ve hata olursa geri alınır; oyuncu bakiyesini, siparişlerini ve kütüphanesini doğrudan değiştiremez; parolalar bcrypt ile saklanır; veriler tekli INSERT değil `COPY` ile yüklenir; her performans indeksinin etkisi ölçüldü.
