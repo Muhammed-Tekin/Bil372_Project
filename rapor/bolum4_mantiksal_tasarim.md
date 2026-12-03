@@ -23,7 +23,7 @@ Kavramsal model (15 varlık, 21 ilişki) EER'den ilişkisel modele Elmasri ve Na
 - **DEĞERLENDİRİR → `reviews`:** Anahtar (`player_id`, `game_id`) olarak değil, yapay `review_id` ile tanımlandı; (`player_id`, `game_id`) `UNIQUE` olarak kaldı. Nedeni: oyuncu hesabı silindiğinde değerlendirme "silinmiş kullanıcı" olarak kalır (`player_id` `ON DELETE SET NULL`); birincil anahtarın parçası boş olamayacağı için yapay anahtar gerekti.
 - **ARKADAŞTIR → `friendships`:** Recursive M:N ilişkide aynı ikili iki kez (A–B ve B–A) yazılmasın diye roller sıralandı: `CHECK (user_a < user_b)`. İsteği kimin gönderdiği `requester_id` ile tutulur (`CHECK (requester_id IN (user_a, user_b))`).
 
-**"Yalnızca sahip olunan oyun" kuralı:** EER'de çizilemeyen bu kural (OYNAR, AÇAR yalnızca SAHİP OLUR'daki oyun için geçerli) bileşik yabancı anahtarlarla tabloya taşındı: `play_sessions (player_id, game_id) → library (player_id, product_id)` ve `player_achievements (player_id, game_id) → library`. Oyuncu sahip olmadığı oyunu oynayamaz ve başarımını açamaz; test T-04 bunu doğrular.
+**"Yalnızca sahip olunan oyun" kuralı:** EER'de çizilemeyen bu kural (OYNAR, AÇAR yalnızca SAHİP OLUR'daki oyun için geçerli) bileşik yabancı anahtarlarla tabloya taşındı: `play_sessions (player_id, game_id) → library (player_id, product_id)` ve `player_achievements (player_id, game_id) → library`. Oyuncu sahip olmadığı oyunu oynayamaz ve başarımını açamaz.
 
 ## 4.2 Şema diyagramları
 
@@ -79,7 +79,7 @@ Bilinçli olarak **var olmayan** bağımlılıklar da önemlidir, çünkü ilk b
 
 | Değer | Neyden türetilebilir | Neden tutuluyor | Tutarlılık nasıl sağlanıyor |
 | --- | --- | --- | --- |
-| `players.wallet_balance` | Oyuncunun cüzdan hareketlerinin toplamı | Her satın almada bakiye kontrolü hızlı olsun; satır `FOR UPDATE` ile kilitlenip eşzamanlı alışverişler sıraya girsin | Yalnızca fonksiyonlar değiştirir (`purchase_item`, `deposit`, `process_refund`), hareketle aynı transaction'da; oyuncu rolü `UPDATE` yapamaz. Test T-15: 20.000 oyuncuda bakiye = hareket toplamı |
+| `players.wallet_balance` | Oyuncunun cüzdan hareketlerinin toplamı | Her satın almada bakiye kontrolü hızlı olsun; satır `FOR UPDATE` ile kilitlenip eşzamanlı alışverişler sıraya girsin | Yalnızca fonksiyonlar değiştirir (`purchase_item`, `deposit`, `process_refund`), hareketle aynı transaction'da; oyuncu rolü `UPDATE` yapamaz. Veride 20.000 oyuncunun hepsinde bakiye = hareket toplamı |
 | `orders.total_amount` | Kalemlerin `unit_price` toplamı | Sipariş listelerinde hız | `finalize_order` aynı transaction'da yazar; veri testi kalem toplamıyla karşılaştırır |
 | `orders.status` | Siparişin kalemlerine ait onaylı iadeler | Siparişlerim ekranında hız | `process_refund` her onaydan sonra `refresh_order_status` çağırır |
 | `refunds.amount` | İade edilen kalemin `unit_price`'ı | İade kaydının kendi başına okunabilmesi | `request_refund` ve `process_refund` değeri kalemden kopyalar; veride 4.126 iadenin hepsinde eşit |
