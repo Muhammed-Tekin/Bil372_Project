@@ -4,7 +4,7 @@
 
 ## 7.1 Yapılanlar
 
-Ara raporda tasarlanan dijital oyun mağazası PostgreSQL 16 üzerinde uygulandı ve JavaFX ile bir masaüstü istemci yazıldı. Ara rapordaki 22 tablonun hepsi aynı sütunlarla gerçekleştirildi; şemadaki sapma yalnızca ilişki adlarında ve birkaç kısıtın ayrıntısında oldu (bölüm 3). Kurallardaki netleştirmeler bölüm 2.5'te; fonksiyon, view ve yetkilerdeki değişiklikler bölüm 5'te açıklanmıştır.
+Ara raporda tasarlanan dijital oyun mağazası PostgreSQL 16 üzerinde uygulandı ve JavaFX ile bir masaüstü istemci yazıldı. Ara rapordaki 22 tablonun hepsi aynı sütunlarla gerçekleştirildi; şemadaki sapma yalnızca ilişki adlarında ve birkaç kısıtın ayrıntısında oldu (bölüm 3). Kurallardaki netleştirmeler bölüm 2.1'de; fonksiyon, view ve yetkilerdeki değişiklikler bölüm 5'te açıklanmıştır.
 
 | | |
 | --- | --- |
@@ -19,7 +19,7 @@ Ara raporda verilen sözler tutuldu: çok tablolu her yazma işlemi tek transact
 
 ## 7.2 Karşılaşılan sorunlar ve çözümleri
 
-- **Tasarımda belirsiz kalan kurallar.** Değerlendirme için gereken oynama süresi, hediyenin iadesini kimin isteyeceği, ana oyun iade edilince DLC'lerin ne olacağı gibi noktalar ara raporda yoruma açıktı. Bunları bir açık sorular listesinde topladık, her birine gerekçeli bir karar verip koda ve teste yansıttık (bölüm 2.5).
+- **Tasarımda belirsiz kalan kurallar.** Değerlendirme için gereken oynama süresi, hediyenin iadesini kimin isteyeceği, ana oyun iade edilince DLC'lerin ne olacağı gibi noktalar ara raporda yoruma açıktı. Bunları bir açık sorular listesinde topladık, her birine gerekçeli bir karar verip koda ve teste yansıttık (bölüm 2.1).
 - **Güvenlik ile işlevin çatışması.** RLS bazı ekranları imkânsız hale getirdi: başarımın nadirlik yüzdesi, mağazadan kaldırılmış oyunun adı ve yayıncının indirim etkisi raporu, oyuncunun veya yayıncının okuyamadığı satırlara dayanıyordu. Tablolara erişim açmak yerine bu bilgiler kişisel veri içermeyen, toplanmış view'larla verildi (`v_achievement_stats`, `v_library`, `v_publisher_sales`).
 - **Kod incelemesinde bulunanlar.** PostgreSQL fonksiyonları varsayılan olarak herkese açtığı için iç kullanımdaki "cüzdana iade" fonksiyonunu her giriş rolü çağırabiliyordu; oyuncu başkasının değerlendirmesini değiştirebiliyordu; iade onayı 14 günü talep anına değil onay anına göre sayıyor ve süzülmüş view yüzünden admin hiçbir talebi onaylayamıyordu. Hepsi karşılıklı incelemede bulundu ve düzeltildi: `PUBLIC` yetkileri kaldırıldı, değerlendirmelere RLS eklendi, kural talep anına bağlandı, fonksiyonlara süzmesiz bir iç view ayrıldı; her biri için test yazıldı. Kısıtların PostgreSQL'e özgü hata kodları (`23P01`, `23505`) da uygulamada Türkçe mesaja çevrildi.
 - **Uygulamada eşzamanlılık.** Arayüz her veritabanı işi için yeni bir iş parçacığı açtığından, satın alma transaction'ı açıkken başka bir ekranın sorgusu aynı bağlantıya girebiliyordu. Bütün veritabanı işleri tek bir arka plan iş parçacığında sıraya alındı.
