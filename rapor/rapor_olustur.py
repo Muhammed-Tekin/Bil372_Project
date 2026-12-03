@@ -339,7 +339,7 @@ def section(doc, md_path, first):
         if m:
             level = len(m.group(1))
             p = doc.add_paragraph(style=f"Heading {level}")
-            if level == 1 and not first:
+            if level == 1 and first:      # yalnızca bölüm 1 içindekilerden sonra yeni sayfada başlar
                 p.paragraph_format.page_break_before = True
             inline(p, m.group(2))
             i += 1
@@ -407,7 +407,7 @@ def main():
     page_numbers(doc)
     cover(doc)
     for k, f in enumerate(files):
-        section(doc, f, first=False)
+        section(doc, f, first=(k == 0))
     doc.core_properties.title = "BİL372 Son Rapor – Dijital Oyun Mağazası"
     doc.core_properties.author = "Melih Türker, Muhammed Mustafa Tekin"
     doc.save(OUT)
