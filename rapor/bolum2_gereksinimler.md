@@ -2,11 +2,11 @@
 
 *Son rapor taslağı (T, 2 Aralık). Kaynak: ara rapor bölüm 3, `docs/02-gereksinimler.md`, açık sorular ve kararlar (`docs/10`, `docs/05`), test planı (`docs/07`). Ara rapordaki gereksinimler numaralandırıldı, uygulamaya geçerken netleşen kurallar eklendi (2.5).*
 
-Sistem beş temel alanı destekler: katalog, satın alma ve cüzdan, kütüphane ve oynama, sosyal özellikler, raporlama ve yönetim. Gereksinimler üç grupta toplanır: iş kuralları (BR), fonksiyonel gereksinimler (FR) ve fonksiyonel olmayan gereksinimler (NFR). Her iş kuralı için nerede zorlandığı, her fonksiyonel gereksinim için hangi ekranda ve hangi veritabanı nesnesiyle karşılandığı belirtilmiştir.
+Sistem beş temel alanı destekler: katalog, satın alma ve cüzdan, kütüphane ve oynama, sosyal özellikler, raporlama ve yönetim. Gereksinimler üç grupta toplanır: iş kuralları (BR), fonksiyonel gereksinimler (FR) ve fonksiyonel olmayan gereksinimler (NFR). Ara raporda yoruma açık kalan kurallar (değerlendirme için gereken oynama süresi, 14 günün talep anına göre sayılması, hediyenin ve DLC'lerin iadesi, istek listesinin temizlenmesi) uygulamaya geçerken netleştirilip numaralandırıldı; ayarlar ekranı (FR-21) sonradan eklenen gereksinimdir.
 
 ## 2.1 İş kuralları
 
-Mümkün olan her kural veritabanında zorlanır (kısıt, saklı fonksiyon, trigger); böylece uygulamadaki bir hata ya da doğrudan SQL ile kural delinemez. Uygulama yalnızca kuralın hata kodunu Türkçe mesaja çevirir. Her kuralın hangi kısıt, fonksiyon veya trigger ile zorlandığı bölüm 5.3, 5.5 ve 5.9'da, testleri test planında (`docs/07-test-plani.md`) verilmiştir.
+Mümkün olan her kural veritabanında zorlanır (kısıt, saklı fonksiyon, trigger); böylece uygulamadaki bir hata ya da doğrudan SQL ile kural delinemez. Uygulama yalnızca kuralın hata kodunu Türkçe mesaja çevirir. Her kuralın hangi kısıt, fonksiyon veya trigger ile zorlandığı bölüm 5.3, 5.5 ve 5.9'da verilmiştir.
 
 | No | Kural |
 | --- | --- |
@@ -63,43 +63,11 @@ Mümkün olan her kural veritabanında zorlanır (kısıt, saklı fonksiyon, tri
 
 | No | Gereksinim | Ölçüt | Nasıl sağlandı |
 | --- | --- | --- | --- |
-| NFR-01 | Veri hacmi | Ana işlem tablolarında en az 250.000 satır | `play_sessions` 597 bin, `player_achievements` 399 bin, `wallet_transactions` 262 bin (T-16) |
+| NFR-01 | Veri hacmi | Ana işlem tablolarında en az 250.000 satır | `play_sessions` 597 bin, `player_achievements` 399 bin, `wallet_transactions` 262 bin |
 | NFR-02 | Toplu yükleme | Tekli INSERT yok | Python ile CSV üretimi, `\copy` ile yükleme; toplam ~56 sn (bölüm 5.6) |
-| NFR-03 | Tutarlılık | Çok tablolu her yazma işlemi tek transaction; hata olursa ROLLBACK | Satın alma, hediye, iade ve ürün düzenleme tek transaction (bölüm 5.9; T-07–T-09) |
-| NFR-04 | Eşzamanlılık | Eşzamanlı iki satın almada bakiye negatife düşmez | Oyuncu satırına `FOR UPDATE` kilidi (T-11) |
-| NFR-05 | Güvenlik | Uygulama rolün yetkileriyle bağlanır; oyuncu bakiyesini doğrudan değiştiremez; parolalar hash'li | GRANT/REVOKE, RLS, `SECURITY DEFINER` fonksiyonlar, bcrypt; bütün sorgular `PreparedStatement` ile parametreli, SQL enjeksiyonu denemesi etkisiz (T-13, T-14, T-24, T-30) |
-| NFR-06 | Performans | Her performans indeksinin etkisi ölçülür | `EXPLAIN ANALYZE` ile indeksli/indekssiz ölçüm (bölüm 5.8; T-18) |
+| NFR-03 | Tutarlılık | Çok tablolu her yazma işlemi tek transaction; hata olursa ROLLBACK | Satın alma, hediye, iade ve ürün düzenleme tek transaction (bölüm 5.9) |
+| NFR-04 | Eşzamanlılık | Eşzamanlı iki satın almada bakiye negatife düşmez | Oyuncu satırına `FOR UPDATE` kilidi |
+| NFR-05 | Güvenlik | Uygulama rolün yetkileriyle bağlanır; oyuncu bakiyesini doğrudan değiştiremez; parolalar hash'li | GRANT/REVOKE, RLS, `SECURITY DEFINER` fonksiyonlar, bcrypt; bütün sorgular `PreparedStatement` ile parametreli |
+| NFR-06 | Performans | Her performans indeksinin etkisi ölçülür | `EXPLAIN ANALYZE` ile indeksli/indekssiz ölçüm (bölüm 5.8) |
 | NFR-07 | Taşınabilirlik | Kurulum yalnızca README'deki adımlarla, sıfırdan yapılabilir | README kurulum adımları |
-| NFR-08 | Kullanılabilirlik | Hata mesajları Türkçe; veritabanı hata kodları kullanıcıya ham gösterilmez | `GS001`–`GS019` kodları uygulamada Türkçe mesaja çevrilir (T-22) |
-
-## 2.4 Ders şartlarıyla eşleştirme
-
-| Ders şartı | Projede karşılığı | Bölüm |
-| --- | --- | --- |
-| B2C ve yüksek veri hacimli miniworld | Dijital oyun mağazası | 1 |
-| Varlıklar, nitelikler, ilişkiler, yapısal kısıtlar, EER | 15 varlık, 21 ilişki, 5 diyagram | 3 |
-| EER → mantıksal model, normalizasyon (1NF–BCNF) | 22 tablo, fonksiyonel bağımlılıklar | 4 |
-| Anahtarlar, UNIQUE, CHECK, ON DELETE/UPDATE kuralları | `sql/01_schema.sql` | 5.3 |
-| View'lar | 8 view | 5.4 |
-| Rol bazlı erişim (GRANT/REVOKE) | 3 grup rolü, 4 giriş rolü, RLS | 5.5 |
-| Toplu veri yükleme, ana tablolarda ≥ 250.000 satır | `data-gen/`, `\copy` | 5.6 |
-| İndeksler | 7 performans indeksi | 5.7 |
-| En az 5 karmaşık sorgu, maliyet analizi, indeks karşılaştırması | 7 sorgu, `EXPLAIN ANALYZE` | 5.8 |
-| Transaction yönetimi | Satın alma, hediye, iade | 5.9 |
-| Kullanıcı etkileşimli uygulama, JDBC | JavaFX masaüstü uygulaması | 6 |
-
-## 2.5 Ara rapordan bu yana değişenler
-
-Gereksinimler uygulamaya geçerken yoruma açık kalan noktalar bir açık sorular listesinde toplandı; her biri gerekçeli bir kararla kapatıldı ve kod ile teste yansıtıldı.
-
-- **Numaralandırma.** Ara rapordaki iş kuralları ve gereksinimler BR, FR ve NFR olarak numaralandırıldı; her biri bir ekrana, veritabanı nesnesine ve teste bağlandı.
-- **Değerlendirme için süre eşiği (BR-04b).** Ara rapordaki 4. iş kuralı "belirli bir saat oynamışsa değerlendirme yazabilir" diyordu, sayı vermiyordu; eşik 1 saat olarak belirlendi. İade sınırı olan 2 saatten küçük seçildi, böylece oyuncu iade süresi içinde de görüş bildirebilir.
-- **İade ve mağazadan kaldırılmış ürün (BR-13).** Ara rapordaki iade gereksinimi "ürün kütüphaneden kaldırılmalıdır (Mağazadan kaldırılmışsa geri eklenmelidir)" diyordu; neyin neye geri ekleneceği belirsizdi. Karar: kaldırılmış ürün de iade edilebilir, iade ürünü mağazaya geri eklemez.
-- **İadede silinen kayıtlar (BR-14).** İade edilen oyunun oturum ve başarım kayıtları da silinir; oyuncu iade ettiği oyunun başarımlarını korumaz. Bu bilinçli bir veri kaybıdır: iade yalnızca 2 saatten az oynanmış oyunlarda mümkün olduğundan kaybolan kayıt azdır, buna karşılık şema değişmez ve "yalnızca sahip olunan oyun oynanır" kuralı tutarlı kalır.
-- **14 gün kuralının zamanı (BR-05).** Ara rapor iade onayında "2 saat ve 14 gün kuralına göre kontrol" diyordu. Admin talebi geç onaylarsa zamanında açılmış bir talep reddedilecekti; 14 gün, talebin açıldığı ana göre değerlendirilir, oynama süresi ise onay anında yeniden kontrol edilir.
-- **Hediye kuralları (BR-15, BR-16, BR-18).** Hediye yalnızca kabul edilmiş arkadaşa gönderilir; aynı sepette bir ürün hem kendine hem arkadaşlara alınabilir; hediyenin iadesini ödeyen ister ve para ona döner.
-- **DLC'lerin iadesi (BR-17).** Ana oyun iade edilince oyuncunun ücretli DLC'leri de parası geri verilerek iade edilir.
-- **İstek listesinin temizlenmesi (BR-19).** Uygulama denenirken satın alınan oyunun istek listesinde kaldığı görüldü; `purchase_item` artık ürünü alıcının listesinden siler.
-- **Yeni gereksinim (FR-21).** Ayarlar ekranı: tema, yazı boyutu ve parola değiştirme.
-- **Fonksiyon adları.** Ara rapordaki `purchase_products` fonksiyonu üçe bölündü: `create_order`, `purchase_item` (sepetteki her ürün için) ve `finalize_order`. Uygulama bunları kendi açtığı tek bir transaction içinde çağırır; sepetin bir satırı reddedilirse bütün sepet geri alınır ve reddedilen satır kullanıcıya gösterilir.
-- **Uygulama düzeyindeki farklar.** Rol yetkileri (admin'e bütün tablolarda ALL yerine okuma ve fonksiyonlar; oyuncu oturumu fonksiyonla kaydeder), view sayısı (4'ten 8'e), RLS'in kapsamı, veri üretim aracı (Faker yerine Python standart kütüphanesi) ve analitik sorgulara eklenen CTE'ler bölüm 5'te ilgili başlıklarda açıklanmıştır. Eşzamanlılık gösterimi uygulamanın iki penceresi yerine iki `psql` oturumuyla yapılır (bölüm 5.9).
+| NFR-08 | Kullanılabilirlik | Hata mesajları Türkçe; veritabanı hata kodları kullanıcıya ham gösterilmez | `GS001`–`GS019` kodları uygulamada Türkçe mesaja çevrilir |
