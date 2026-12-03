@@ -64,7 +64,7 @@ Bölüm 5'te (T) işaretli kısımlar kodla karşılaştırıldı; bölüm 7.2'y
 
 ## Rapor belgesi (M, 2 Aralık)
 
-Bölüm taslakları `rapor/rapor_olustur.py` ile tek belgede birleşir: `rapor/BIL372_Son_Rapor.docx` (stiller ara rapordan, kapak, içindekiler, sayfa numaraları; 8 bölüm, 47 sayfa). PDF için `rapor/pdf_olustur.ps1` Word'de içindekileri günceller ve `rapor/BIL372_Son_Rapor.pdf`'i yazar. Metin değişikliği `.md` dosyalarında yapılır, sonra iki komut yeniden çalıştırılır:
+Bölüm taslakları `rapor/rapor_olustur.py` ile tek belgede birleşir: `rapor/BIL372_Son_Rapor.docx` (stiller ara rapordan, kapak, içindekiler, sayfa numaraları; 8 bölüm, 44 sayfa). PDF için `rapor/pdf_olustur.ps1` Word'de içindekileri günceller ve `rapor/BIL372_Son_Rapor.pdf`'i yazar. Metin değişikliği `.md` dosyalarında yapılır, sonra iki komut yeniden çalıştırılır:
 
 ```
 python rapor/rapor_olustur.py
@@ -77,7 +77,7 @@ Bölüm 3'ün metni bu adımda yazıldı (`rapor/bolum3_kavramsal.md`: ara rapor
 
 **İkinci kısaltma (2 Aralık, 58 → 49 sayfa):** bölüm 6'nın ekran görüntüleri ikişer yan yana (7,9 cm); içindekiler yalnızca bölüm başlıklarını gösterir; 4.3'te yalnızca birden fazla aday anahtarı olan veya bağımlılığı açık olmayan 9 tablo, kalan 13'ü tek paragrafta; bölüm 2'deki BR tablosundan "Nerede zorlanır" ve "Test", FR tablosundan "Veritabanı karşılığı" sütunları çıkarıldı (bilgi 5.3–5.9'da ve test planında); 1.5 terimler tablosu çıkarıldı (1.6 → 1.5); 5.3'teki silme kuralları tablosu paragrafa, 5.6'daki satır tablosu 8 satıra indi, sorguların örnek çıktıları 2 satır; 7.2 dokuz paragraftan altı maddeye indi.
 
-**Üçüncü kısaltma (3 Aralık, 49 → 47 sayfa):** proje rehberinin son rapor listesinde olmayan kısımlar çıkarıldı: 2.4 ders şartlarıyla eşleştirme, 2.5 ara rapordan değişenler (bölüm 2'nin girişinde bir cümle; kuralların kendisi 2.1'de), 3.10 ara rapordan farklar, 5.5'teki ara rapor farkları listesi (bir paragraf), 5.9'daki test tablosu (bir paragraf) ve metindeki iç kodlar (T-, K-, TK-, S- numaraları).
+**Üçüncü kısaltma (3 Aralık, 49 → 47 sayfa):** proje rehberinin son rapor listesinde olmayan kısımlar çıkarıldı: 2.4 ders şartlarıyla eşleştirme, 2.5 ara rapordan değişenler (bölüm 2'nin girişinde bir cümle; kuralların kendisi 2.1'de), 3.10 ara rapordan farklar, 5.5'teki ara rapor farkları listesi (bir paragraf), 5.9'daki test tablosu (bir paragraf) ve metindeki iç kodlar (T-, K-, TK-, S- numaraları). Ardından bölümler arasındaki sayfa sonları kaldırıldı (47 → 44 sayfa); yalnızca bölüm 1 içindekilerden sonra yeni sayfada başlar.
 
 ## Bölüm 5'in alt başlıkları
 
