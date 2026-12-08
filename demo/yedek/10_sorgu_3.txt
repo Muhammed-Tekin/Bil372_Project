@@ -1,5 +1,5 @@
 -- Adım 10: analitik sorgu 3 (ilk 20 satır; süre \timing satırında)
--- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+-- Üretildi: 08.12.2026 17:50, demo/yedek_uret.py
 
 SET search_path TO store;
 SET
@@ -68,4 +68,4 @@ SELECT CASE
  %50–75        |      2045 |        0.031 |        0.088 |      184.7
 (3 rows)
 
-Time: 381,145 ms
+Time: 303,532 ms

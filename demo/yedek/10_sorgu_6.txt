@@ -1,5 +1,5 @@
 -- Adım 10: analitik sorgu 6 (ilk 20 satır; süre \timing satırında)
--- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+-- Üretildi: 08.12.2026 17:50, demo/yedek_uret.py
 
 SET search_path TO store;
 SET
@@ -54,4 +54,4 @@ HAVING count(*) >= 3
  derya9119      |             20 |        6861.80
 (20 rows)
 
-Time: 381,571 ms
+Time: 414,840 ms

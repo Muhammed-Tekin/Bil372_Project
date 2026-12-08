@@ -1,5 +1,5 @@
 -- Adım 10: analitik sorgu 5 (ilk 20 satır; süre \timing satırında)
--- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+-- Üretildi: 08.12.2026 17:50, demo/yedek_uret.py
 
 SET search_path TO store;
 SET
@@ -56,4 +56,4 @@ SELECT username,
  ahmet2059 | 2026-09-01 |      11 |              |       
 (20 rows)
 
-Time: 1255,222 ms (00:01,255)
+Time: 1564,535 ms (00:01,565)

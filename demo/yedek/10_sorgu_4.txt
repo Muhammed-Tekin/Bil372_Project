@@ -1,5 +1,5 @@
 -- Adım 10: analitik sorgu 4 (ilk 20 satır; süre \timing satırında)
--- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+-- Üretildi: 08.12.2026 17:50, demo/yedek_uret.py
 
 SET search_path TO store;
 SET
@@ -49,4 +49,4 @@ HAVING o.owner_count >= 100
  Ebedi Island Rising   | Curious Fighter     |      5 |    335 |        1 |       0.30
 (10 rows)
 
-Time: 896,635 ms
+Time: 691,838 ms

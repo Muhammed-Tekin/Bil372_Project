@@ -1,5 +1,5 @@
 -- Adım 11: bir oyundaki oynama süresi (ix_play_sessions_player_game), indeksli ve indekssiz plan
--- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+-- Üretildi: 08.12.2026 17:50, demo/yedek_uret.py
 
 SET search_path TO store;
 SET
@@ -9,15 +9,15 @@ BEGIN
 EXPLAIN (ANALYZE, BUFFERS) SELECT sum(EXTRACT(EPOCH FROM (end_time - start_time))) / 60 AS minutes FROM play_sessions WHERE player_id = 108 AND game_id = 305;
                                                                     QUERY PLAN                                                                     
 ---------------------------------------------------------------------------------------------------------------------------------------------------
- Aggregate  (cost=8.46..8.47 rows=1 width=32) (actual time=0.236..0.237 rows=1 loops=1)
+ Aggregate  (cost=8.46..8.47 rows=1 width=32) (actual time=0.221..0.223 rows=1 loops=1)
    Buffers: shared hit=7
-   ->  Index Scan using ix_play_sessions_player_game on play_sessions  (cost=0.42..8.45 rows=1 width=16) (actual time=0.082..0.155 rows=4 loops=1)
+   ->  Index Scan using ix_play_sessions_player_game on play_sessions  (cost=0.42..8.45 rows=1 width=16) (actual time=0.095..0.131 rows=4 loops=1)
          Index Cond: ((player_id = 108) AND (game_id = 305))
          Buffers: shared hit=7
  Planning:
-   Buffers: shared hit=130
- Planning Time: 4.671 ms
- Execution Time: 0.461 ms
+   Buffers: shared hit=129 read=1
+ Planning Time: 7.696 ms
+ Execution Time: 0.485 ms
 (9 rows)
 
 ROLLBACK;
@@ -32,20 +32,20 @@ SET
 SET LOCAL enable_bitmapscan = off;
 SET
 EXPLAIN (ANALYZE, BUFFERS) SELECT sum(EXTRACT(EPOCH FROM (end_time - start_time))) / 60 AS minutes FROM play_sessions WHERE player_id = 108 AND game_id = 305;
-                                                            QUERY PLAN                                                            
-----------------------------------------------------------------------------------------------------------------------------------
- Aggregate  (cost=9151.30..9151.32 rows=1 width=32) (actual time=71.922..78.502 rows=1 loops=1)
-   Buffers: shared hit=4403 read=13
-   ->  Gather  (cost=1000.00..9151.29 rows=1 width=16) (actual time=21.208..78.465 rows=4 loops=1)
+                                                           QUERY PLAN                                                            
+---------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=9151.30..9151.32 rows=1 width=32) (actual time=74.794..82.830 rows=1 loops=1)
+   Buffers: shared hit=4395 read=21
+   ->  Gather  (cost=1000.00..9151.29 rows=1 width=16) (actual time=16.308..82.775 rows=4 loops=1)
          Workers Planned: 2
          Workers Launched: 2
-         Buffers: shared hit=4403 read=13
-         ->  Parallel Seq Scan on play_sessions  (cost=0.00..8151.19 rows=1 width=16) (actual time=14.093..30.442 rows=1 loops=3)
+         Buffers: shared hit=4395 read=21
+         ->  Parallel Seq Scan on play_sessions  (cost=0.00..8151.19 rows=1 width=16) (actual time=8.507..27.774 rows=1 loops=3)
                Filter: ((player_id = 108) AND (game_id = 305))
                Rows Removed by Filter: 199212
-               Buffers: shared hit=4403 read=13
- Planning Time: 0.093 ms
- Execution Time: 78.529 ms
+               Buffers: shared hit=4395 read=21
+ Planning Time: 0.095 ms
+ Execution Time: 82.860 ms
 (12 rows)
 
 ROLLBACK;

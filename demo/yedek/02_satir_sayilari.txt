@@ -1,5 +1,5 @@
 -- Adım 2: tabloların satır sayıları ve veritabanı boyutu
--- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+-- Üretildi: 08.12.2026 17:50, demo/yedek_uret.py
 
 SELECT * FROM (SELECT 'achievements' AS tablo, count(*) AS satir FROM store.achievements
 UNION ALL SELECT 'admins' AS tablo, count(*) AS satir FROM store.admins
@@ -25,9 +25,9 @@ UNION ALL SELECT 'wallet_transactions' AS tablo, count(*) AS satir FROM store.wa
 UNION ALL SELECT 'wishlist' AS tablo, count(*) AS satir FROM store.wishlist) t ORDER BY satir DESC;
         tablo        | satir  
 ---------------------+--------
- play_sessions       | 597641
+ play_sessions       | 597640
  player_achievements | 399376
- wallet_transactions | 262510
+ wallet_transactions | 262509
  library             | 180237
  order_items         | 165037
  orders              | 100016

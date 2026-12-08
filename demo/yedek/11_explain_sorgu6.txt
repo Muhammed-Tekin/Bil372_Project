@@ -1,5 +1,5 @@
 -- Adım 11: sorgu 6 (ix_play_sessions_player_game, Index Only Scan), indeksli ve indekssiz plan
--- Üretildi: 02.12.2026 19:29, demo/yedek_uret.py
+-- Üretildi: 08.12.2026 17:50, demo/yedek_uret.py
 
 SET search_path TO store;
 SET
@@ -31,65 +31,65 @@ HAVING count(*) >= 3
  LIMIT 20;
                                                                                                   QUERY PLAN                                                                                                  
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=29803.75..29803.80 rows=20 width=55) (actual time=373.761..375.068 rows=20 loops=1)
+ Limit  (cost=29803.75..29803.80 rows=20 width=55) (actual time=444.932..447.242 rows=20 loops=1)
    Buffers: shared hit=414790
-   ->  Sort  (cost=29803.75..29820.50 rows=6702 width=55) (actual time=373.755..375.057 rows=20 loops=1)
+   ->  Sort  (cost=29803.75..29820.50 rows=6702 width=55) (actual time=444.925..447.231 rows=20 loops=1)
          Sort Key: (count(*)) DESC, (sum(oi.unit_price)) DESC, u.username
          Sort Method: top-N heapsort  Memory: 27kB
          Buffers: shared hit=414790
-         ->  Finalize HashAggregate  (cost=29323.84..29625.41 rows=6702 width=55) (actual time=367.292..374.018 rows=2897 loops=1)
+         ->  Finalize HashAggregate  (cost=29323.84..29625.41 rows=6702 width=55) (actual time=437.665..446.093 rows=2897 loops=1)
                Group Key: u.user_id
                Filter: (count(*) >= 3)
                Batches: 1  Memory Usage: 5137kB
                Rows Removed by Filter: 7802
                Buffers: shared hit=414781
-               ->  Gather  (cost=26954.81..29130.45 rows=19339 width=55) (actual time=341.529..353.132 rows=14202 loops=1)
+               ->  Gather  (cost=26954.81..29130.45 rows=19339 width=55) (actual time=407.248..420.174 rows=14138 loops=1)
                      Workers Planned: 1
                      Workers Launched: 1
                      Buffers: shared hit=414781
-                     ->  Partial HashAggregate  (cost=25954.81..26196.55 rows=19339 width=55) (actual time=308.219..313.222 rows=7101 loops=2)
+                     ->  Partial HashAggregate  (cost=25954.81..26196.55 rows=19339 width=55) (actual time=373.919..381.251 rows=7069 loops=2)
                            Group Key: u.user_id
                            Batches: 1  Memory Usage: 3601kB
                            Buffers: shared hit=414781
-                           Worker 0:  Batches: 1  Memory Usage: 3601kB
-                           ->  Parallel Hash Join  (cost=23156.52..25809.77 rows=19339 width=21) (actual time=255.817..297.919 rows=11924 loops=2)
+                           Worker 0:  Batches: 1  Memory Usage: 3857kB
+                           ->  Parallel Hash Join  (cost=23156.52..25809.77 rows=19339 width=21) (actual time=303.716..358.942 rows=11924 loops=2)
                                  Hash Cond: (oi.item_id = l.item_id)
                                  Buffers: shared hit=414781
-                                 ->  Parallel Seq Scan on order_items oi  (cost=0.00..2186.70 rows=97070 width=10) (actual time=0.014..12.649 rows=82518 loops=2)
+                                 ->  Parallel Seq Scan on order_items oi  (cost=0.00..2186.70 rows=97070 width=10) (actual time=0.028..14.133 rows=82518 loops=2)
                                        Buffers: shared hit=1216
-                                 ->  Parallel Hash  (cost=22914.79..22914.79 rows=19339 width=19) (actual time=255.620..255.626 rows=13709 loops=2)
-                                       Buckets: 65536  Batches: 1  Memory Usage: 1824kB
+                                 ->  Parallel Hash  (cost=22914.79..22914.79 rows=19339 width=19) (actual time=303.456..303.481 rows=13709 loops=2)
+                                       Buckets: 65536  Batches: 1  Memory Usage: 1856kB
                                        Buffers: shared hit=413562
-                                       ->  Hash Join  (cost=1208.59..22914.79 rows=19339 width=19) (actual time=14.931..247.210 rows=13709 loops=2)
+                                       ->  Hash Join  (cost=1208.59..22914.79 rows=19339 width=19) (actual time=17.954..294.214 rows=13709 loops=2)
                                              Hash Cond: (l.player_id = u.user_id)
                                              Buffers: shared hit=413562
-                                             ->  Nested Loop Anti Join  (cost=137.23..21792.65 rows=19339 width=8) (actual time=2.491..227.817 rows=13709 loops=2)
+                                             ->  Nested Loop Anti Join  (cost=137.23..21792.65 rows=19339 width=8) (actual time=2.201..270.800 rows=13709 loops=2)
                                                    Buffers: shared hit=412324
-                                                   ->  Hash Join  (cost=136.80..2955.48 rows=39758 width=12) (actual time=2.248..54.300 rows=68450 loops=2)
+                                                   ->  Hash Join  (cost=136.80..2955.48 rows=39758 width=12) (actual time=2.017..62.451 rows=68450 loops=2)
                                                          Hash Cond: (l.product_id = p.product_id)
                                                          Buffers: shared hit=1614
-                                                         ->  Parallel Seq Scan on library l  (cost=0.00..2540.11 rows=106011 width=12) (actual time=0.016..13.988 rows=90118 loops=2)
+                                                         ->  Parallel Seq Scan on library l  (cost=0.00..2540.11 rows=106011 width=12) (actual time=0.013..16.349 rows=90118 loops=2)
                                                                Buffers: shared hit=1480
-                                                         ->  Hash  (cost=117.76..117.76 rows=1523 width=4) (actual time=2.206..2.207 rows=1503 loops=2)
+                                                         ->  Hash  (cost=117.76..117.76 rows=1523 width=4) (actual time=1.986..1.989 rows=1503 loops=2)
                                                                Buckets: 2048  Batches: 1  Memory Usage: 69kB
                                                                Buffers: shared hit=134
-                                                               ->  Seq Scan on products p  (cost=0.00..117.76 rows=1523 width=4) (actual time=0.635..1.900 rows=1503 loops=2)
+                                                               ->  Seq Scan on products p  (cost=0.00..117.76 rows=1523 width=4) (actual time=0.463..1.681 rows=1503 loops=2)
                                                                      Filter: ((product_type)::text = 'GAME'::text)
                                                                      Rows Removed by Filter: 2502
                                                                      Buffers: shared hit=134
-                                                   ->  Index Only Scan using ix_play_sessions_player_game on play_sessions s  (cost=0.42..0.47 rows=1 width=8) (actual time=0.002..0.002 rows=1 loops=136900)
+                                                   ->  Index Only Scan using ix_play_sessions_player_game on play_sessions s  (cost=0.42..0.47 rows=1 width=8) (actual time=0.003..0.003 rows=1 loops=136900)
                                                          Index Cond: ((player_id = l.player_id) AND (game_id = l.product_id))
                                                          Heap Fetches: 7
                                                          Buffers: shared hit=410710
-                                             ->  Hash  (cost=820.05..820.05 rows=20105 width=15) (actual time=12.315..12.316 rows=20114 loops=2)
+                                             ->  Hash  (cost=820.05..820.05 rows=20105 width=15) (actual time=15.572..15.575 rows=20114 loops=2)
                                                    Buckets: 32768  Batches: 1  Memory Usage: 1219kB
                                                    Buffers: shared hit=1238
-                                                   ->  Seq Scan on users u  (cost=0.00..820.05 rows=20105 width=15) (actual time=0.699..6.767 rows=20114 loops=2)
+                                                   ->  Seq Scan on users u  (cost=0.00..820.05 rows=20105 width=15) (actual time=0.353..8.134 rows=20114 loops=2)
                                                          Buffers: shared hit=1238
  Planning:
    Buffers: shared hit=428
- Planning Time: 20.186 ms
- Execution Time: 378.455 ms
+ Planning Time: 26.513 ms
+ Execution Time: 451.104 ms
 (59 rows)
 
 ROLLBACK;
@@ -128,67 +128,67 @@ HAVING count(*) >= 3
  LIMIT 20;
                                                                                          QUERY PLAN                                                                                         
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=42564.00..42564.05 rows=20 width=55) (actual time=579.775..601.294 rows=20 loops=1)
-   Buffers: shared hit=8487, temp read=2060 written=2084
-   ->  Sort  (cost=42564.00..42580.75 rows=6702 width=55) (actual time=579.773..601.289 rows=20 loops=1)
+ Limit  (cost=42564.00..42564.05 rows=20 width=55) (actual time=673.788..697.371 rows=20 loops=1)
+   Buffers: shared hit=8487, temp read=2061 written=2080
+   ->  Sort  (cost=42564.00..42580.75 rows=6702 width=55) (actual time=673.784..697.363 rows=20 loops=1)
          Sort Key: (count(*)) DESC, (sum(oi.unit_price)) DESC, u.username
          Sort Method: top-N heapsort  Memory: 27kB
-         Buffers: shared hit=8487, temp read=2060 written=2084
-         ->  Finalize HashAggregate  (cost=42084.08..42385.66 rows=6702 width=55) (actual time=573.392..600.337 rows=2897 loops=1)
+         Buffers: shared hit=8487, temp read=2061 written=2080
+         ->  Finalize HashAggregate  (cost=42084.08..42385.66 rows=6702 width=55) (actual time=665.209..696.134 rows=2897 loops=1)
                Group Key: u.user_id
                Filter: (count(*) >= 3)
                Batches: 1  Memory Usage: 5137kB
                Rows Removed by Filter: 7802
-               Buffers: shared hit=8487, temp read=2060 written=2084
-               ->  Gather  (cost=39715.06..41890.69 rows=19339 width=55) (actual time=547.160..579.322 rows=14205 loops=1)
+               Buffers: shared hit=8487, temp read=2061 written=2080
+               ->  Gather  (cost=39715.06..41890.69 rows=19339 width=55) (actual time=629.078..666.539 rows=14138 loops=1)
                      Workers Planned: 1
                      Workers Launched: 1
-                     Buffers: shared hit=8487, temp read=2060 written=2084
-                     ->  Partial HashAggregate  (cost=38715.06..38956.79 rows=19339 width=55) (actual time=516.960..521.733 rows=7102 loops=2)
+                     Buffers: shared hit=8487, temp read=2061 written=2080
+                     ->  Partial HashAggregate  (cost=38715.06..38956.79 rows=19339 width=55) (actual time=596.554..603.569 rows=7069 loops=2)
                            Group Key: u.user_id
-                           Batches: 1  Memory Usage: 3857kB
-                           Buffers: shared hit=8487, temp read=2060 written=2084
+                           Batches: 1  Memory Usage: 3601kB
+                           Buffers: shared hit=8487, temp read=2061 written=2080
                            Worker 0:  Batches: 1  Memory Usage: 3601kB
-                           ->  Parallel Hash Join  (cost=35916.77..38570.01 rows=19339 width=21) (actual time=467.243..507.062 rows=11924 loops=2)
+                           ->  Parallel Hash Join  (cost=35916.77..38570.01 rows=19339 width=21) (actual time=530.857..582.216 rows=11924 loops=2)
                                  Hash Cond: (oi.item_id = l.item_id)
-                                 Buffers: shared hit=8487, temp read=2060 written=2084
-                                 ->  Parallel Seq Scan on order_items oi  (cost=0.00..2186.70 rows=97070 width=10) (actual time=0.030..12.024 rows=82518 loops=2)
+                                 Buffers: shared hit=8487, temp read=2061 written=2080
+                                 ->  Parallel Seq Scan on order_items oi  (cost=0.00..2186.70 rows=97070 width=10) (actual time=0.030..13.740 rows=82518 loops=2)
                                        Buffers: shared hit=1216
-                                 ->  Parallel Hash  (cost=35675.03..35675.03 rows=19339 width=19) (actual time=466.950..466.957 rows=13709 loops=2)
-                                       Buckets: 65536  Batches: 1  Memory Usage: 1856kB
-                                       Buffers: shared hit=7268, temp read=2060 written=2084
-                                       ->  Hash Join  (cost=12822.49..35675.03 rows=19339 width=19) (actual time=313.084..459.730 rows=13709 loops=2)
+                                 ->  Parallel Hash  (cost=35675.03..35675.03 rows=19339 width=19) (actual time=530.611..530.623 rows=13709 loops=2)
+                                       Buckets: 65536  Batches: 1  Memory Usage: 1824kB
+                                       Buffers: shared hit=7268, temp read=2061 written=2080
+                                       ->  Hash Join  (cost=12822.49..35675.03 rows=19339 width=19) (actual time=351.114..522.912 rows=13709 loops=2)
                                              Hash Cond: (l.player_id = u.user_id)
-                                             Buffers: shared hit=7268, temp read=2060 written=2084
-                                             ->  Parallel Hash Anti Join  (cost=11751.12..34552.89 rows=19339 width=8) (actual time=302.596..442.228 rows=13709 loops=2)
+                                             Buffers: shared hit=7268, temp read=2061 written=2080
+                                             ->  Parallel Hash Anti Join  (cost=11751.12..34552.89 rows=19339 width=8) (actual time=337.595..501.542 rows=13709 loops=2)
                                                    Hash Cond: ((l.player_id = s.player_id) AND (l.product_id = s.game_id))
-                                                   Buffers: shared hit=6030, temp read=2060 written=2084
-                                                   ->  Hash Join  (cost=136.80..2955.48 rows=39758 width=12) (actual time=1.590..52.678 rows=68450 loops=2)
+                                                   Buffers: shared hit=6030, temp read=2061 written=2080
+                                                   ->  Hash Join  (cost=136.80..2955.48 rows=39758 width=12) (actual time=1.950..50.142 rows=68450 loops=2)
                                                          Hash Cond: (l.product_id = p.product_id)
                                                          Buffers: shared hit=1614
-                                                         ->  Parallel Seq Scan on library l  (cost=0.00..2540.11 rows=106011 width=12) (actual time=0.017..13.853 rows=90118 loops=2)
+                                                         ->  Parallel Seq Scan on library l  (cost=0.00..2540.11 rows=106011 width=12) (actual time=0.016..13.749 rows=90118 loops=2)
                                                                Buffers: shared hit=1480
-                                                         ->  Hash  (cost=117.76..117.76 rows=1523 width=4) (actual time=1.541..1.542 rows=1503 loops=2)
+                                                         ->  Hash  (cost=117.76..117.76 rows=1523 width=4) (actual time=1.899..1.900 rows=1503 loops=2)
                                                                Buckets: 2048  Batches: 1  Memory Usage: 69kB
                                                                Buffers: shared hit=134
-                                                               ->  Seq Scan on products p  (cost=0.00..117.76 rows=1523 width=4) (actual time=0.377..1.337 rows=1503 loops=2)
+                                                               ->  Seq Scan on products p  (cost=0.00..117.76 rows=1523 width=4) (actual time=0.435..1.585 rows=1503 loops=2)
                                                                      Filter: ((product_type)::text = 'GAME'::text)
                                                                      Rows Removed by Filter: 2502
                                                                      Buffers: shared hit=134
-                                                   ->  Parallel Hash  (cost=6906.13..6906.13 rows=249013 width=8) (actual time=177.678..177.678 rows=298820 loops=2)
+                                                   ->  Parallel Hash  (cost=6906.13..6906.13 rows=249013 width=8) (actual time=213.724..213.725 rows=298820 loops=2)
                                                          Buckets: 262144  Batches: 4  Memory Usage: 8000kB
-                                                         Buffers: shared hit=4416, temp written=1540
-                                                         ->  Parallel Seq Scan on play_sessions s  (cost=0.00..6906.13 rows=249013 width=8) (actual time=0.031..71.816 rows=298820 loops=2)
+                                                         Buffers: shared hit=4416, temp written=1536
+                                                         ->  Parallel Seq Scan on play_sessions s  (cost=0.00..6906.13 rows=249013 width=8) (actual time=0.036..85.535 rows=298820 loops=2)
                                                                Buffers: shared hit=4416
-                                             ->  Hash  (cost=820.05..820.05 rows=20105 width=15) (actual time=10.356..10.357 rows=20114 loops=2)
+                                             ->  Hash  (cost=820.05..820.05 rows=20105 width=15) (actual time=13.412..13.412 rows=20114 loops=2)
                                                    Buckets: 32768  Batches: 1  Memory Usage: 1219kB
                                                    Buffers: shared hit=1238
-                                                   ->  Seq Scan on users u  (cost=0.00..820.05 rows=20105 width=15) (actual time=0.542..5.568 rows=20114 loops=2)
+                                                   ->  Seq Scan on users u  (cost=0.00..820.05 rows=20105 width=15) (actual time=0.467..6.459 rows=20114 loops=2)
                                                          Buffers: shared hit=1238
  Planning:
    Buffers: shared hit=53
- Planning Time: 1.020 ms
- Execution Time: 604.484 ms
+ Planning Time: 1.021 ms
+ Execution Time: 700.656 ms
 (61 rows)
 
 ROLLBACK;

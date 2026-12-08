@@ -1,5 +1,5 @@
 -- Adım 10: analitik sorgu 1 (ilk 20 satır; süre \timing satırında)
--- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+-- Üretildi: 08.12.2026 17:50, demo/yedek_uret.py
 
 SET search_path TO store;
 SET
@@ -58,4 +58,4 @@ HAVING count(oi.item_id) > 500
  Bağımsız      |       6045 |  1056279.42 |                  432.3
 (15 rows)
 
-Time: 5071,910 ms (00:05,072)
+Time: 5324,249 ms (00:05,324)

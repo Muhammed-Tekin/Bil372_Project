@@ -1,5 +1,5 @@
 -- Adım 10: analitik sorgu 2 (ilk 20 satır; süre \timing satırında)
--- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+-- Üretildi: 08.12.2026 17:50, demo/yedek_uret.py
 
 SET search_path TO store;
 SET
@@ -45,26 +45,26 @@ SELECT pub.company_name,
 ) sonuc LIMIT 20;
        company_name       |           title            | units_sold |  revenue  | rank 
 --------------------------+----------------------------+------------+-----------+------
- Anadolu Digital          | Son City: Son Savaş        |        100 |  24999.00 |    1
+ Anadolu Digital          | Son City: Son Savaş        |         99 |  24749.01 |    1
  Anadolu Digital          | Karanlık Fortress Origins  |         38 |  22799.62 |    2
  Anadolu Digital          | Hollow Legend: Uyanış      |         23 |  20699.77 |    3
- Anadolu Entertainment    | Wild Kale Remastered       |        147 | 110248.53 |    1
- Anadolu Entertainment    | Crimson Krallık: Uyanış    |        133 |  39898.67 |    2
- Anadolu Entertainment    | Burning Frontier Rising    |        108 |  14038.92 |    3
- Anadolu Entertainment 34 | Kayıp Journey Chronicles   |        195 |  48748.05 |    1
- Anadolu Entertainment 34 | Golden Harbor Tactics      |         31 |   7749.69 |    2
+ Anadolu Entertainment    | Wild Kale Remastered       |        144 | 107998.56 |    1
+ Anadolu Entertainment    | Crimson Krallık: Uyanış    |        131 |  39298.69 |    2
+ Anadolu Entertainment    | Burning Frontier Rising    |        105 |  13648.95 |    3
+ Anadolu Entertainment 34 | Kayıp Journey Chronicles   |        194 |  48498.06 |    1
+ Anadolu Entertainment 34 | Golden Harbor Tactics      |         29 |   7249.71 |    2
  Anadolu Games            | Endless Kale Chronicles    |         53 |  63599.47 |    1
- Anadolu Games            | Son Diyar: Dönüş           |        203 |  60897.97 |    2
+ Anadolu Games            | Son Diyar: Dönüş           |        199 |  59698.01 |    2
  Anadolu Games            | Dark Şehir: Son Savaş      |         20 |  29999.80 |    3
  Anadolu Games 86         | Ancient Krallık Online 2   |         29 |   1449.71 |    1
  Anadolu Games 86         | Sessiz Fortress Racing     |         15 |    749.85 |    2
- Anadolu Oyun             | Ancient Krallık Racing     |        333 |  49946.67 |    1
- Anadolu Oyun             | Sessiz Star Survival       |         79 |  27649.21 |    2
- Anadolu Oyun             | Neon Valley Survival       |         32 |  12799.68 |    3
+ Anadolu Oyun             | Ancient Krallık Racing     |        329 |  49346.71 |    1
+ Anadolu Oyun             | Sessiz Star Survival       |         78 |  27299.22 |    2
+ Anadolu Oyun             | Neon Valley Survival       |         31 |  12399.69 |    3
  Anadolu Studios          | Crimson Kingdom: Son Savaş |         27 |  13169.74 |    1
  Anadolu Studios          | Demir Efsane: Dönüş        |         30 |   7499.70 |    2
  Anadolu Studios          | Fallen Kingdom Chronicles  |         34 |   6799.66 |    3
- Anadolu Studios 52       | Hidden Kingdom             |         26 |   7799.74 |    1
+ Anadolu Studios 52       | Hidden Kingdom             |         25 |   7499.75 |    1
 (20 rows)
 
-Time: 933,283 ms
+Time: 863,052 ms

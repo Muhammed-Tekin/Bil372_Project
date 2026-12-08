@@ -1,5 +1,5 @@
 -- Adım 10: analitik sorgu 7 (ilk 20 satır; süre \timing satırında)
--- Üretildi: 02.12.2026 19:28, demo/yedek_uret.py
+-- Üretildi: 08.12.2026 17:50, demo/yedek_uret.py
 
 SET search_path TO store;
 SET
@@ -84,4 +84,4 @@ SELECT sp.username,
  elvin9257      | TR      | 37678.49 |     2482.38 | Aksiyon
 (20 rows)
 
-Time: 1826,694 ms (00:01,827)
+Time: 1967,158 ms (00:01,967)
